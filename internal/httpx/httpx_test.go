@@ -23,12 +23,14 @@ Disallow: /search$
 Disallow: /*/raw/
 Disallow: /topics/*/*?q=*
 Disallow: /private
+Disallow: /*?since=*
 Crawl-delay: 2
 `)
 	r := parseRobots(body, "lacuna")
 	cases := map[string]bool{
 		"/":                       true,
-		"/trending?since=daily":   true,
+		"/trending":               true,
+		"/trending?since=daily":   false, // github.com: Disallow: /*?since=*
 		"/search":                 false,
 		"/search?q=x":             true, // $ anchors
 		"/owner/repo/raw/main/x":  false,

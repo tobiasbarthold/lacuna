@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash # -eo pipefail: a failing test is not masked by the grep filter
+
 jobs:
   live:
     runs-on: ubuntu-latest

@@ -162,7 +162,8 @@ func ghReposToItems(repos []ghRepo, field model.Field, now time.Time) []model.It
 
 // ---- Trending page (second signal) ----
 
-// GitHubTrending parses https://github.com/trending (allowed by robots.txt) once per crawl.
+// GitHubTrending parses https://github.com/trending (daily is the default range) once per crawl.
+// robots.txt allows /trending but disallows "/*?since=*", so no query string is sent.
 type GitHubTrending struct {
 	env  Env
 	Base string // default https://github.com
@@ -177,7 +178,7 @@ func (g *GitHubTrending) Name() string          { return "github-trending" }
 func (g *GitHubTrending) Fields() []model.Field { return model.AllFields }
 
 func (g *GitHubTrending) Fetch(ctx context.Context, since time.Time) ([]model.Item, error) {
-	resp, err := g.env.HTTP.Get(ctx, g.Base+"/trending?since=daily", httpx.WithHeader("Accept", "text/html"), withTTL(time.Hour))
+	resp, err := g.env.HTTP.Get(ctx, g.Base+"/trending", httpx.WithHeader("Accept", "text/html"), withTTL(time.Hour))
 	if err != nil {
 		return nil, fmt.Errorf("github-trending: %w", err)
 	}

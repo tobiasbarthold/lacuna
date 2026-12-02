@@ -50,7 +50,9 @@ func checkItems(t *testing.T, src string, items []model.Item, min int) {
 		if it.ID == "" || it.Title == "" || it.URL == "" || it.Kind == "" {
 			t.Errorf("%s: incomplete item %+v", src, it)
 		}
-		if len(it.Fields) == 0 {
+		// HN stories linking an arXiv paper without field keywords take their fields from the
+		// arXiv record when merged in a crawl (and are dropped otherwise).
+		if len(it.Fields) == 0 && !(src == "hn" && strings.HasPrefix(it.ID, "arxiv:")) {
 			t.Errorf("%s: item %s without field", src, it.ID)
 		}
 		if seen[it.ID] {
