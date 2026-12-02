@@ -234,8 +234,19 @@ Inputs in Go: pageviews = Wikimedia REST per-article user views summed over the 
 `lacuna rank` through `internal/httpx` (cached 20 h, `wikimedia.org` 200 ms spacing) for every wiki-backed problem
 (meta `wiki_article` of Wikipedia-list entries, `en.wikipedia.org` URLs in meta `wikipedia` of formal-conjectures /
 Erdős entries; max over a problem's articles), stored as problem signal `wiki_pageviews_30d`; offline runs use the
-latest stored value, else the catalog crawl's 90-day sum / 3. Citations = INSPIRE citations of the stating paper for
-paper questions (0 otherwise: no other source gives a citation count yet). Momentum counts papers published in the 90
+latest stored value, else the catalog crawl's 90-day sum / 3. Since R3 the Wikipedia links among the references of
+formal-conjectures / Erdős entries count too (wiki-backed problems 440 → 998, 470 distinct articles).
+Citations = max of (a) INSPIRE citations of the stating paper for paper questions and (b) OpenAlex `cited_by_count` of
+the problem's stating literature (`rank.StatingWorks`): the arXiv paper of a lefttosolve "arXiv abstracts" entry
+(`lts:arxiv-<id>`, 3,355 problems) and the arXiv / DOI links among the references of formal-conjectures and Erdős
+entries (1,402 problems, 542 distinct works); max over a problem's works. Fetched keyless by `lacuna rank` (100 DOIs
+per request, arXiv DataCite DOIs resolve merged journal versions, ≤ 200 requests per run, stored as problem signal
+`openalex_citations` and refreshed weekly). Coverage of the fame inputs (64,857 problems): before R3 (snapshot
+2026-12-02 18:29) fame > 0 for 768 problems (1.2 %; pageviews 440, prize 269, INSPIRE citations 61; 387 distinct
+fame values); after R3 the candidates are 998 wiki-backed problems (pageviews) and 4,757 problems with stating works
+(3,355 lts arXiv entries + 1,402 formal-conjectures/Erdős) – the measured after-coverage comes from the first run with
+the new code (run 46973432817, handoff R3). The 35.7k MathOverflow- and 18.4k OEIS-derived lefttosolve problems still
+have no fame signal except prizes. Momentum counts papers published in the 90
 days before the reference time that address the problem (best embedding hit ≥ threshold) or are linked by an
 exact/community/LLM edge – the same rule as `lacuna link`'s momentum_7d/30d. Centrality = percentile of `pagerank`.
 Partial results = status partial (no other source marks partial progress yet).
@@ -293,9 +304,10 @@ with a period filter the UI sorts by `impact` inside the period. **New** = feed 
 `centrality`, `tractability`, `momentum_90d` (count), `pageviews_30d` (count; wiki-backed problems only), plus link's
 `pagerank`, `momentum_7d`, `momentum_30d`. Meta: `rank.scorer.<kind>`, `rank.ref_time`, `rank.last_summary`.
 
-Caveat: novelty and topic-growth reference windows are 90 days; until the daily snapshots cover 90 days of papers the
-corpus is shorter than in training (novelty biased up, growth counts small). The LightGBM order inside a day is still
-driven mostly by cat_rate / cluster_rate / text form (§4), which do not depend on history.
+Novelty and topic growth look at the 90 days before a paper; the DB alone holds only what the crawler has seen, so
+`lacuna rank` reads the arXiv reference corpus (§10). A window the corpus does not cover gets the field's training
+medians for novelty / topic_growth / topic_share instead of values from a partial window, and such papers are rescored
+once the coverage grows (meta `rank.corpus_cover`).
 
 **Run on GitHub Actions** (link workflow, run [46927505811](https://github.com/tobiasbarthold/lacuna/actions/runs/46927505811),
 4-CPU runner, reused crawl DB + fresh feed crawl: 3,044 items, 64,768 problems; after `lacuna link`):
@@ -337,7 +349,72 @@ Sanity check – top 10 of that run (`lacuna rank --top 10`, abbreviated titles)
 
 Reading: titles look sensible – the AI Top mixes the day's most discussed HN posts, trending repos/models and the
 model's top papers (each at its kind's percentile); the paper model favours benchmarks/systems/open-model papers in AI
-and large surveys/catalogues in astrophysics, consistent with 12-month citations. "Math" includes information-theory /
-signal-processing papers cross-listed to math.IT (arXiv's own mapping, same as in training; cs.IT has the highest
-cat_rate, 0.65). Pageviews of formal-conjectures problems use the max over all articles a file cites, so several
+and large surveys/catalogues in astrophysics, consistent with 12-month citations. (This run still put information-theory /
+signal-processing papers into "Math" through the automatic math.IT alias of cs.IT; since R3 the item fields come from
+the primary category plus genuine cross-lists – aliases math.IT, math.MP, stat.TH, cs.NA only count as primary –, see
+§10 for the Math top list afterwards. The model features keep the training mapping.) Pageviews of formal-conjectures problems use the max over all articles a file cites, so several
 problems of one file share a generic article's views (e.g. three at 48k); fame is capped at 100k views anyway.
+
+## 10. arXiv reference corpus: live features vs training (review I3)
+
+The paper model's `novelty`, `topic_growth` and `topic_share` compare a paper with the papers of its field in the 90
+days before its v1 date; training used the complete arXiv corpus (§2). Live, the DB only holds what the crawler has
+seen, so before R3 the first scored papers had a window of 0–1 days. Since R3:
+
+- **Corpus** (`internal/corpus`, `lacuna corpus update`): every arXiv paper of the last 100 days whose categories map
+  to a Lacuna field with the training mapping (`feed.ArxivFields`, biology excluded as in `fetch_arxiv.py`), with its
+  v1 day and the potion-science-32M int8 vector of `title + ". " + abstract` (= `pipeline/embed.py` doc text).
+  Source: arXiv OAI-PMH (`oaipmh.arxiv.org/oai`, metadata format arXivRaw, sets cs/math/physics/stat; records listed
+  by datestamp, so the first run harvests the 100-day window and later runs only the days since the last run).
+  Stored in `<data-dir>/data/corpus.db`, published by the daily workflow as release asset `corpus-<version>.db.zst`
+  and not shipped in the user snapshot (≈ 45k–75k vectors; users only need it to rank a self-crawled DB).
+- **Ranker**: corpus papers join the window (deduplicated with DB papers by arXiv id); a target paper is featurised
+  on its v1 day from the corpus (as in training, also for the HN/HF observation windows), else its feed date.
+- **Fallback**: a window the corpus does not cover (no corpus file, seed not finished, or a DB-only run before the
+  first DB paper + 90 days) gets the field's training medians (`internal/rank/model/corpus_fallback.json`, made by
+  `pipeline/corpus_stats.py`) for the three corpus features; `cluster_rate` and the PCs need no history. The last 4
+  days of a window may still lack not-yet-announced papers (`CoversMostly`).
+- **Rescoring**: meta `rank.corpus_cover` records the coverage the scores were computed with; papers whose window was
+  not fully covered then are rescored when the coverage grows (e.g. once after the seed, and fresh papers for a few
+  days while their last days fill in). Unchanged scores are not rewritten (M2).
+- Every run writes the quantiles of the scored papers' corpus features to meta `rank.paper_feature_stats`.
+
+Quantiles (5 / 25 / 50 / 75 / 95 %) of the corpus features: training = labelled 2022–2024 sample
+(`pipeline/results/corpus_feature_stats.json`); "before" = the 2,499 papers of the 2026-12-02 snapshot featurised
+against the DB alone (the pre-R3 behaviour, reproduced offline with `lacuna rank --full` and a corpus file that
+declares everything covered but holds no papers).
+
+| field | feature | training | before (DB only) |
+|---|---|---|---|
+| AI | novelty | 0.117 / 0.145 / **0.167** / 0.193 / 0.244 | 0.159 / 0.198 / **0.225** / 0.258 / 0.321 |
+| AI | topic_growth | −0.336 / −0.126 / **0.009** / 0.148 / 0.387 | −5.09 / −3.30 / **−2.61** / −1.87 / −1.12 |
+| AI | topic_share | −4.25 / −3.46 / **−3.12** / −2.89 / −2.55 | −5.50 / −3.71 / **−3.01** / −2.20 / −1.53 |
+| Math | novelty | 0.129 / 0.180 / **0.221** / 0.264 / 0.338 | 0.247 / 0.295 / **0.335** / 0.380 / 0.453 |
+| Math | topic_growth | −0.195 / −0.069 / **0.001** / 0.067 / 0.179 | −2.79 / −2.79 / **−2.79** / −1.69 / −1.00 |
+| Math | topic_share | −4.77 / −3.24 / **−3.00** / −2.83 / −2.56 | −3.89 / −3.89 / **−3.89** / −2.79 / −2.10 |
+| Physics | novelty | 0.147 / 0.190 / **0.221** / 0.253 / 0.309 | 0.204 / 0.263 / **0.311** / 0.373 / 0.467 |
+| Physics | topic_growth | −0.213 / −0.076 / **−0.001** / 0.077 / 0.212 | −2.52 / −2.52 / **−1.42** / −0.52 / 0.02 |
+| Physics | topic_share | −5.11 / −3.62 / **−3.38** / −3.15 / −2.89 | −5.56 / −5.56 / **−4.46** / −2.26 / −1.10 |
+
+Reading "before": with one day of history every paper's cluster looked like it had shrunk (topic_growth ≈ −2.6 instead
+of ≈ 0, i.e. far outside the training range) and novelty was biased up by 0.06–0.11; the model's third most important
+feature (§4) was out of distribution for every live paper.
+
+**After (corpus):** the first workflow run with the corpus is
+[46973432817](https://github.com/tobiasbarthold/lacuna/actions/runs/46973432817) (dispatched 2026-12-02 21:27 UTC; still
+running when package R3 stopped). Its quantiles are in the published snapshot's meta `rank.paper_feature_stats`
+(`sqlite3 lacuna.db "SELECT value FROM meta WHERE key='rank.paper_feature_stats'"`) and its corpus size in the step
+log (`lacuna corpus status`); the column belongs here (handoff R3). By construction the live window now has the training
+population (all arXiv papers of the categories, v1 days, same encoder and text); the remaining expected difference is
+corpus density: 2026 has ~1.4–2× the papers per 90 days of 2022–2024 (training: AI 16.2k, Math 11.7k, Physics 17.7k
+per 90 days), which lowers novelty somewhat (more near neighbours) and leaves topic_growth/topic_share (ratios) about
+unchanged.
+
+**Math top list after the field fix (I9)**, 2026-12-02 data (`lacuna repair` + `lacuna rank --offline`, Top view,
+papers with field Mathematics): Spectral Frontiers (math.QA); Joint Spaceport Support Network Planning (eess.SY
+primary, genuine math.OC cross-list); Deep Hilbert–Galerkin Methods (math.OC); FLEX-E linear feasibility solver
+(math.OC); partitioned BEM-FEM fluid–structure (math.NA cross-list); Secant Acceleration of DC Iterations (math.OC);
+Sharp error asymptotics for batch optimal transport (math.ST); portfolio fourth moments (math.ST); high excursion
+clusters of Gaussian random fields (math.PR); Glueball mass gap in SU(2) lattice gauge theory (math-ph cross-list).
+No information-theory/wireless paper is left (before: MIMO detection, UAV offloading, movable antennas, OTFS pilot
+reordering in the top 10).
