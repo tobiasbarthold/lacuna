@@ -1,0 +1,580 @@
+{
+  "ollama:qwen3:0.6b": {
+    "Alcubierre warp drive": [
+      "quantum energy teleportation",
+      "stability of the vacuum state",
+      "zero-point energy of the quantum vacuum",
+      "extracting energy from the Casimir effect",
+      "second law of thermodynamics violations"
+    ],
+    "a superconductor that works at room temperature": [
+      "extracting energy from the Casimir effect",
+      "zero-point energy of the quantum vacuum",
+      "stability of the vacuum state"
+    ],
+    "are there infinitely many pairs of primes that differ by 2": [
+      "extracting energy from the Casimir effect",
+      "zero-point energy of the quantum vacuum",
+      "second law of thermodynamics violations"
+    ],
+    "building a working fusion power plant": [
+      "quantum vacuum energy extraction",
+      "stability of quantum vacuum state",
+      "second law of thermodynamics violation"
+    ],
+    "can every problem whose answer is easy to check also be solved quickly": [
+      "extracting energy from the Casimir effect",
+      "zero-point energy of the quantum vacuum",
+      "second law of thermodynamics violations"
+    ],
+    "deciding quickly whether two networks are the same up to relabelling the nodes": [
+      "extracting energy from the Casimir effect",
+      "zero-point energy of the quantum vacuum",
+      "second law of thermodynamics violations"
+    ],
+    "every even number is the sum of two primes": [
+      "extracting energy from the Casimir effect",
+      "zero-point energy of the quantum vacuum",
+      "second law of thermodynamics violations"
+    ],
+    "how many colours are needed so that no two points of the plane at distance one share a colour": [
+      "extracting energy from the Casimir effect",
+      "zero-point energy of the quantum vacuum",
+      "second law of thermodynamics violations"
+    ],
+    "how much do neutrinos weigh": [
+      "extracting energy from the Casimir effect",
+      "zero-point energy of the quantum vacuum",
+      "second law of thermodynamics violations",
+      "quantum energy teleportation",
+      "stability of the vacuum state"
+    ],
+    "measuring how capable large language models really are": [
+      "quantum energy teleportation",
+      "stability of the vacuum state",
+      "zero-point energy of the quantum vacuum"
+    ],
+    "multiplying matrices faster than Strassen": [
+      "extracting energy from the Casimir effect",
+      "zero-point energy of the quantum vacuum",
+      "stability of the vacuum state"
+    ],
+    "predicting chaotic fluid flow": [
+      "chaotic fluid flow",
+      "chaos in fluid dynamics",
+      "fluid flow prediction",
+      "chaotic system analysis",
+      "fluid dynamics prediction"
+    ],
+    "stopping chatbots from making things up": [
+      "extracting energy from the Casimir effect",
+      "zero-point energy of the quantum vacuum",
+      "second law of thermodynamics violations"
+    ],
+    "telling whether a tangled loop of string can be undone without cutting": [
+      "string tangle stability",
+      "string tangle unbreakability",
+      "string tangle unclenching",
+      "string tangle unbreakable",
+      "string tangle unclenching conditions",
+      "string tangle unclenching obstacle"
+    ],
+    "the 3n+1 problem: halve even numbers, triple odd ones and add one": [
+      "extracting energy from the Casimir effect",
+      "zero-point energy of the quantum vacuum",
+      "stability of the vacuum state"
+    ],
+    "the best learning rate schedule for training with gradient descent": [
+      "extracting energy from the Casimir effect",
+      "zero-point energy of the quantum vacuum",
+      "second law of thermodynamics violations"
+    ],
+    "the densest way to stack balls in many dimensions": [
+      "extracting energy from the Casimir effect",
+      "zero-point energy of the quantum vacuum",
+      "second law of thermodynamics violations"
+    ],
+    "unifying general relativity with quantum mechanics": [
+      "underlying theory of quantum gravity",
+      "equations governing quantum field theory",
+      "conditions for quantum entanglement",
+      "conjectures in quantum field theory",
+      "theoretical framework for quantum gravity"
+    ],
+    "what happens to information that falls into a black hole": [
+      "extracting energy from the Casimir effect",
+      "zero-point energy of the quantum vacuum",
+      "second law of thermodynamics violations"
+    ],
+    "what really happens when a measurement collapses the wavefunction": [
+      "quantum wavefunction collapse",
+      "measurement of quantum state",
+      "underlying theory of wavefunction collapse",
+      "stability of quantum state under measurement",
+      "zero-point energy of quantum system",
+      "second law of thermodynamics in quantum mechanics"
+    ],
+    "what the invisible mass that holds galaxies together is made of": [
+      "extracting energy from the Casimir effect",
+      "zero-point energy of the quantum vacuum",
+      "stability of the vacuum state"
+    ],
+    "where the zeros of the zeta function lie": [
+      "zero-point energy of the quantum vacuum",
+      "stability of the vacuum state",
+      "second law of thermodynamics violations"
+    ],
+    "which functions ReLU neural networks can represent exactly": [
+      "extracting energy from the Casimir effect",
+      "zero-point energy of the quantum vacuum",
+      "second law of thermodynamics violations"
+    ],
+    "which whole numbers can be written as x^3 + y^3 + z^3": [
+      "extracting energy from the Casimir effect",
+      "zero-point energy of the quantum vacuum",
+      "stability of the vacuum state"
+    ],
+    "why huge neural networks generalize instead of memorizing": [
+      "extracting energy from the Casimir effect",
+      "zero-point energy of the quantum vacuum",
+      "second law of thermodynamics violations"
+    ],
+    "why the expansion of the universe is speeding up": [
+      "extracting energy from the cosmic expansion",
+      "cosmic expansion's driving force",
+      "stability of the universe's expansion"
+    ],
+    "why the universe contains more matter than antimatter": [
+      "extracting energy from the Casimir effect",
+      "zero-point energy of the quantum vacuum",
+      "second law of thermodynamics violations"
+    ]
+  },
+  "ollama:qwen3:4b": {
+    "Alcubierre warp drive": [
+      "Alcubierre metric stability conditions",
+      "exotic matter energy conditions",
+      "warp drive energy requirements",
+      "causality violation in spacetime metrics",
+      "negative energy density in general relativity",
+      "horizon formation in warp drive configurations"
+    ],
+    "a superconductor that works at room temperature": [
+      "room-temperature superconductivity mechanism",
+      "high-temperature superconductors critical temperature",
+      "BCS theory limitations for unconventional superconductors",
+      "measuring superconducting critical current at room temperature",
+      "pairing symmetry in cuprate superconductors",
+      "macroscopic quantum coherence in room-temperature systems"
+    ],
+    "are there infinitely many pairs of primes that differ by 2": [
+      "twin prime conjecture",
+      "prime number theorem",
+      "Goldbach's conjecture",
+      "strong prime pair conjecture",
+      "prime gaps"
+    ],
+    "building a working fusion power plant": [
+      "net energy gain in magnetic confinement fusion",
+      "plasma stability in tokamak reactors",
+      "breakeven point for deuterium-tritium fusion",
+      "quantum tunneling in fusion plasma",
+      "thermal conductivity in high-temperature superconductors"
+    ],
+    "can every problem whose answer is easy to check also be solved quickly": [
+      "NP-completeness of decision problems",
+      "polynomial-time verification versus computation",
+      "Cook-Levin theorem implications",
+      "P versus NP problem",
+      "NP-hard problems with polynomial-time solutions",
+      "polynomial hierarchy separation"
+    ],
+    "deciding quickly whether two networks are the same up to relabelling the nodes": [
+      "graph isomorphism problem",
+      "node relabeling equivalence",
+      "network canonical representation",
+      "graph canonical form",
+      "isomorphism testing complexity"
+    ],
+    "every even number is the sum of two primes": [
+      "Goldbach conjecture",
+      "even number representation as sum of primes",
+      "prime number theorem",
+      "twin prime conjecture",
+      "strong Goldbach conjecture",
+      "prime gaps"
+    ],
+    "how many colours are needed so that no two points of the plane at distance one share a colour": [
+      "graph coloring of unit distance graphs",
+      "chromatic number of the plane",
+      "unit distance graph chromatic number",
+      "infinite graph coloring conjectures",
+      "planar graph coloring lower bounds",
+      "unit distance graph independence number"
+    ],
+    "how much do neutrinos weigh": [
+      "neutrino mass eigenstates",
+      "neutrino oscillation parameters",
+      "neutrino mass hierarchy",
+      "neutrino absolute mass scale",
+      "neutrino mass measurement techniques",
+      "neutrino seesaw mechanism"
+    ],
+    "measuring how capable large language models really are": [
+      "capability metrics for large language models",
+      "generalization performance in transformer architectures",
+      "in-context learning limits for language models",
+      "data efficiency in large language model training",
+      "reasoning capacity of transformer-based models",
+      "benchmarking metrics for language model capabilities"
+    ],
+    "multiplying matrices faster than Strassen": [
+      "matrix multiplication complexity lower bounds",
+      "Strassen's algorithm limitations",
+      "circuit complexity for matrix multiplication",
+      "algebraic group theory for matrix multiplication",
+      "tensor rank of matrix multiplication"
+    ],
+    "predicting chaotic fluid flow": [
+      "Navier-Stokes equations regularity",
+      "chaotic advection in fluid dynamics",
+      "Kolmogorov turbulence cascade",
+      "fluid turbulence energy dissipation",
+      "invariant manifolds for chaotic systems",
+      "predictive modeling of turbulent flows"
+    ],
+    "stopping chatbots from making things up": [
+      "truth preservation in language models",
+      "hallucination mitigation in generative AI",
+      "factual consistency in large language models",
+      "ground truth alignment for language models",
+      "plausible reasoning constraints in AI systems"
+    ],
+    "telling whether a tangled loop of string can be undone without cutting": [
+      "unknotting number of a knot",
+      "knot invariants in 3-manifolds",
+      "knot deformation retraction",
+      "knot polynomial invariants",
+      "knot slicing conjecture",
+      "knot concordance"
+    ],
+    "the 3n+1 problem: halve even numbers, triple odd ones and add one": [
+      "Collatz conjecture",
+      "odd numbers in Collatz sequences",
+      "convergence of Collatz sequences",
+      "divergence of Collatz sequences",
+      "3n+1 conjecture",
+      "Collatz conjecture counterexamples"
+    ],
+    "the best learning rate schedule for training with gradient descent": [
+      "convergence rate of gradient descent",
+      "learning rate decay strategies",
+      "non-convex optimization landscapes",
+      "local minima in deep neural networks",
+      "stochastic gradient descent stability",
+      "global convergence guarantees for gradient descent"
+    ],
+    "the densest way to stack balls in many dimensions": [
+      "high-dimensional sphere packing",
+      "optimal lattice packing in n dimensions",
+      "sphere packing bound in high dimensions",
+      "densest packing of hyperspheres",
+      "Minkowski's theorem in lattice theory"
+    ],
+    "unifying general relativity with quantum mechanics": [
+      "quantum gravity effective field theory",
+      "non-perturbative quantum gravity",
+      "holographic principle in quantum gravity",
+      "renormalization group flow in gravity",
+      "black hole information paradox",
+      "quantum entanglement entropy in AdS/CFT"
+    ],
+    "what happens to information that falls into a black hole": [
+      "black hole information paradox",
+      "hawking radiation entropy",
+      "quantum entanglement in black holes",
+      "firewall hypothesis",
+      "adS/cft correspondence constraints"
+    ],
+    "what really happens when a measurement collapses the wavefunction": [
+      "quantum measurement postulate",
+      "wavefunction collapse mechanism",
+      "projective measurement in quantum mechanics",
+      "quantum decoherence theory",
+      "Born rule justification",
+      "quantum state reduction"
+    ],
+    "what the invisible mass that holds galaxies together is made of": [
+      "dark matter halo formation",
+      "gravitational lensing anomalies",
+      "cold dark matter models",
+      "weakly interacting massive particles",
+      "cosmic microwave background constraints",
+      "dynamical friction in galaxy clusters"
+    ],
+    "where the zeros of the zeta function lie": [
+      "Riemann hypothesis",
+      "critical line conjecture",
+      "zeta function zeros distribution",
+      "Riemann zeta function non-trivial zeros",
+      "Riem: zeta function critical strip"
+    ],
+    "which functions ReLU neural networks can represent exactly": [
+      "exact representability of ReLU networks",
+      "universal approximation theorem for ReLU",
+      "capacity of shallow ReLU networks",
+      "ReLU network expressivity bounds",
+      "critical depth for exact function representation",
+      "nonlinear activation functions in neural networks"
+    ],
+    "which whole numbers can be written as x^3 + y^3 + z^3": [
+      "Waring's problem for cubes",
+      "integer solutions to x^3 + y^3 + z^3 = n",
+      "taxicab numbers and cubic sums",
+      "Davenport's theorem for cubic forms",
+      "Smarandache conjecture on cubic representations",
+      "cubic Diophantine equations with three variables"
+    ],
+    "why huge neural networks generalize instead of memorizing": [
+      "generalization gap in deep learning",
+      "capacity-regularization tradeoff",
+      "overfitting in high-dimensional spaces",
+      "statistical consistency of neural networks",
+      "implicit bias in optimization dynamics",
+      "uniform convergence for large models"
+    ],
+    "why the expansion of the universe is speeding up": [
+      "cosmological constant problem",
+      "dark energy equation of state",
+      "accelerating universe observations",
+      "Hubble tension in cosmology",
+      "late-time cosmic acceleration"
+    ],
+    "why the universe contains more matter than antimatter": [
+      "baryon asymmetry generation mechanisms",
+      "CP violation in the Standard Model",
+      "sphaleron transitions and baryogenesis",
+      "leptogenesis mechanisms",
+      "matter-antimatter annihilation rates",
+      "cosmic microwave background baryon fraction"
+    ]
+  },
+  "opencode:opencode/deepseek-v4.1-flash-free": {
+    "Alcubierre warp drive": [
+      "Einstein field equations for warp metrics",
+      "violation of the energy conditions",
+      "quantum inequalities for negative energy",
+      "superluminal travel and causality",
+      "chronology protection conjecture",
+      "stability of warp bubble spacetimes"
+    ],
+    "a superconductor that works at room temperature": [
+      "room-temperature superconductivity at ambient pressure",
+      "electron-phonon coupling and Migdal-Eliashberg theory",
+      "McMillan-Allen-Dynes Tc limit",
+      "metallic hydrogen and hydride superconductors",
+      "unconventional pairing from spin fluctuations",
+      "pseudogap and phase fluctuations in cuprates"
+    ],
+    "are there infinitely many pairs of primes that differ by 2": [
+      "twin prime conjecture",
+      "bounded gaps between primes",
+      "Hardy-Littlewood prime tuples conjecture",
+      "parity problem in sieve theory",
+      "Maynard-Tao multidimensional sieve",
+      "Elliott-Halberstam conjecture"
+    ],
+    "building a working fusion power plant": [
+      "Lawson criterion and triple product ignition",
+      "tokamak magnetohydrodynamic stability limits",
+      "anomalous turbulent transport in magnetized plasmas",
+      "divertor heat flux exhaust and detachment",
+      "tritium breeding blanket and fuel self-sufficiency",
+      "alpha particle self-heating in burning plasmas"
+    ],
+    "can every problem whose answer is easy to check also be solved quickly": [
+      "P versus NP problem",
+      "NP-completeness of Boolean satisfiability",
+      "circuit lower bounds for NP",
+      "polynomial hierarchy collapse",
+      "one-way functions and cryptography",
+      "relativization and natural proofs barriers"
+    ],
+    "deciding quickly whether two networks are the same up to relabelling the nodes": [
+      "graph isomorphism problem complexity",
+      "Weisfeiler-Leman algorithm distinguishing power",
+      "canonical labeling of graphs",
+      "graph automorphism group computation",
+      "bounded-degree graph isomorphism",
+      "permutation equivalence of neural networks"
+    ],
+    "every even number is the sum of two primes": [
+      "binary Goldbach conjecture",
+      "Hardy-Littlewood circle method",
+      "sieve parity barrier",
+      "exceptional set Goldbach representations",
+      "Chen's theorem prime semiprime",
+      "weak Goldbach conjecture"
+    ],
+    "how many colours are needed so that no two points of the plane at distance one share a colour": [
+      "Hadwiger-Nelson problem",
+      "chromatic number of the plane",
+      "unit-distance graph colouring",
+      "de Bruijn-Erdős compactness theorem",
+      "measurable chromatic number of the plane",
+      "finite unit-distance graphs"
+    ],
+    "how much do neutrinos weigh": [
+      "absolute neutrino mass scale",
+      "neutrino oscillation mass-squared differences",
+      "neutrinoless double beta decay effective mass",
+      "cosmological sum of neutrino masses",
+      "neutrino mass ordering normal inverted",
+      "seesaw mechanism for neutrino masses"
+    ],
+    "measuring how capable large language models really are": [
+      "emergent abilities of large language models",
+      "benchmark contamination and data leakage",
+      "construct validity of LLM benchmarks",
+      "scaling laws for downstream performance",
+      "elicitation gap in capability evaluation",
+      "task-horizon scaling of agentic capabilities"
+    ],
+    "multiplying matrices faster than Strassen": [
+      "matrix multiplication exponent omega",
+      "asymptotic rank of matrix multiplication tensor",
+      "laser method for matrix multiplication",
+      "group-theoretic approach to matrix multiplication",
+      "Strassen's asymptotic rank conjecture",
+      "cap set barrier for matrix multiplication"
+    ],
+    "predicting chaotic fluid flow": [
+      "Navier-Stokes existence and smoothness",
+      "Kolmogorov turbulence energy cascade",
+      "Lyapunov exponents of chaotic flows",
+      "reliable ensemble weather forecasting",
+      "predictability horizon of turbulent fluids",
+      "data-driven surrogate models for turbulence"
+    ],
+    "stopping chatbots from making things up": [
+      "hallucination in large language models",
+      "retrieval-augmented generation grounding",
+      "calibrated abstention under uncertainty",
+      "semantic entropy for hallucination detection",
+      "faithfulness of chain-of-thought reasoning",
+      "knowledge editing and factual recall"
+    ],
+    "telling whether a tangled loop of string can be undone without cutting": [
+      "unknot recognition problem",
+      "computational complexity of unknotting",
+      "Reidemeister moves and knot equivalence",
+      "unknotting number and crossing changes",
+      "Jones polynomial and unknot detection",
+      "knot group word problem"
+    ],
+    "the 3n+1 problem: halve even numbers, triple odd ones and add one": [
+      "Collatz conjecture total stopping time",
+      "Syracuse function parity vectors",
+      "cycles in the 3x+1 map",
+      "generalized Collatz maps undecidability",
+      "p-adic formulation of Collatz iteration",
+      "stochastic models of Collatz trajectories"
+    ],
+    "the best learning rate schedule for training with gradient descent": [
+      "optimal step-size selection for gradient descent",
+      "convergence rates under smoothness and strong convexity",
+      "edge of stability and sharpness-dependent step sizes",
+      "Polyak step size without Lipschitz constants",
+      "step-size schedules for stochastic gradient descent",
+      "learning rate warmup and batch size scaling"
+    ],
+    "the densest way to stack balls in many dimensions": [
+      "asymptotic sphere packing density in high dimensions",
+      "lattice versus non-lattice sphere packings",
+      "kissing number problem",
+      "Cohn-Elkies linear programming bounds",
+      "Minkowski-Hlawka lattice packing bound",
+      "random close packing and jamming transition"
+    ],
+    "unifying general relativity with quantum mechanics": [
+      "nonrenormalizability of quantum gravity",
+      "asymptotic safety of gravity",
+      "string theory as a quantum gravity framework",
+      "AdS/CFT correspondence and holography",
+      "information loss paradox in black hole evaporation",
+      "problem of time in canonical quantum gravity"
+    ],
+    "what happens to information that falls into a black hole": [
+      "unitarity of black hole evaporation",
+      "Page curve and entanglement entropy",
+      "island formula for entanglement entropy",
+      "entanglement wedge reconstruction and quantum extremal surfaces",
+      "AMPS firewall paradox",
+      "Hayden-Preskill decoding and black hole scrambling"
+    ],
+    "what really happens when a measurement collapses the wavefunction": [
+      "quantum measurement problem",
+      "wavefunction collapse dynamics",
+      "decoherence and pointer states",
+      "Born rule derivation",
+      "objective collapse models",
+      "no-signalling and collapse locality"
+    ],
+    "what the invisible mass that holds galaxies together is made of": [
+      "dark matter particle candidates",
+      "WIMP direct detection experiments",
+      "axion and axion-like particles",
+      "cold dark matter structure formation",
+      "galaxy rotation curves",
+      "modified Newtonian dynamics"
+    ],
+    "where the zeros of the zeta function lie": [
+      "Riemann hypothesis critical line",
+      "nontrivial zeros of the zeta function",
+      "zero-free regions of the Riemann zeta function",
+      "pair correlation of zeta zeros",
+      "Montgomery-Odlyzko law",
+      "Hilbert-Pólya conjecture self-adjoint operator"
+    ],
+    "which functions ReLU neural networks can represent exactly": [
+      "continuous piecewise-linear functions",
+      "max-affine spline representation theorem",
+      "linear region counting in ReLU networks",
+      "depth-width trade-offs in neural networks",
+      "tropical geometry of ReLU networks",
+      "bivariate spline space dimension"
+    ],
+    "which whole numbers can be written as x^3 + y^3 + z^3": [
+      "sum of three cubes problem",
+      "local solubility modulo nine",
+      "Hardy-Littlewood circle method for cubic forms",
+      "Brauer-Manin obstruction on diagonal cubic surfaces",
+      "Waring's problem for positive cubes",
+      "density of sums of three positive cubes"
+    ],
+    "why huge neural networks generalize instead of memorizing": [
+      "benign overfitting and double descent",
+      "overparameterization and implicit regularization",
+      "generalization bounds uniform convergence",
+      "neural tangent kernel approximation regime",
+      "memorization versus generalization in deep networks",
+      "effective dimension of loss landscape"
+    ],
+    "why the expansion of the universe is speeding up": [
+      "cosmological constant problem",
+      "dark energy equation of state",
+      "Type Ia supernovae distance calibration",
+      "Hubble tension measurements",
+      "quintessence scalar field models",
+      "modified gravity cosmic acceleration"
+    ],
+    "why the universe contains more matter than antimatter": [
+      "baryogenesis and Sakharov conditions",
+      "CP violation in the Standard Model",
+      "electroweak baryogenesis and sphaleron transitions",
+      "leptogenesis and CP-violating neutrino decays",
+      "strong CP problem and axion models",
+      "neutron electric dipole moment bounds"
+    ]
+  }
+}

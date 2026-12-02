@@ -132,7 +132,8 @@ func (s *Server) handleIdea(w http.ResponseWriter, r *http.Request) {
 	k := intParam(r, "k", 20, 1, 50)
 	xctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
-	srch := idea.Searcher{Problems: problemSearch{enc: enc, ix: sn.probIx}, Expander: s.opt.Expander, Indexed: sn.probIx.Len()}
+	// hybrid: embeddings + FTS5 (BM25) fused, optional LLM sub-queries (package F, docs/llm.md)
+	srch := idea.Searcher{Problems: idea.NewIndex(enc, sn.probIx), Lexical: idea.FTS{DB: sn.st.DB}, Expander: s.opt.Expander, Indexed: sn.probIx.Len()}
 	res := srch.Search(xctx, q, k)
 	rowsFor := func(hits []idea.Hit) ([]problemJSON, error) {
 		var ids []string

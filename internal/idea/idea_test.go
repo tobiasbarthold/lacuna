@@ -75,3 +75,65 @@ func TestExpanderErrorFallsBack(t *testing.T) {
 		t.Fatalf("empty idea: %+v", r)
 	}
 }
+
+type simTable struct {
+	table
+	sims map[string]float32
+}
+
+func (s simTable) Similarity(text string, ids []string) []float32 {
+	out := make([]float32, len(ids))
+	for i, id := range ids {
+		out[i] = s.sims[text+"|"+id]
+	}
+	return out
+}
+
+type lexTable map[string][]string
+
+func (l lexTable) ProblemIDs(_ context.Context, q string, k int) ([]string, error) {
+	ids := l[q]
+	if len(ids) > k {
+		ids = ids[:k]
+	}
+	return ids, nil
+}
+
+func TestHybridFusesTextAndEmbeddings(t *testing.T) {
+	s := Searcher{
+		Problems: simTable{
+			table: table{"warp drive": {{ID: "gene", Score: 0.31}, {ID: "x", Score: 0.30}}},
+			sims:  map[string]float32{"warp drive|ctc": 0.42},
+		},
+		Lexical: lexTable{"warp drive": {"ctc", "x"}},
+	}
+	hits, res := s.Rank(context.Background(), "warp drive", 10)
+	if res.Expander != "embeddings" || len(hits) != 3 {
+		t.Fatalf("%+v %+v", hits, res)
+	}
+	// x is found by both rankings, so it beats the embedding-only top hit
+	if hits[0].ID != "x" || hits[0].Score != 0.30 {
+		t.Fatalf("fused order: %+v", hits)
+	}
+	for _, h := range hits {
+		if h.ID == "ctc" && (h.Score != 0.42 || h.Strength != Weak) {
+			t.Fatalf("lexical-only hit not scored by cosine: %+v", h)
+		}
+	}
+	r := s.Search(context.Background(), "warp drive", 10)
+	if len(r.Matches) != 0 || len(r.Weak) != 3 || r.Best != 0.42 {
+		t.Fatalf("search: %+v", r)
+	}
+}
+
+func TestORQuery(t *testing.T) {
+	for in, want := range map[string]string{
+		"The Alcubierre warp-drive, and why?": `"alcubierre" OR "warp-drive"`,
+		"x^3 + y^3 + z^3 cubes":               `"cubes"`,
+		"what is it":                          ``,
+	} {
+		if got := ORQuery(in); got != want {
+			t.Errorf("ORQuery(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

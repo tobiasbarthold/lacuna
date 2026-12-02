@@ -1,0 +1,65 @@
+{
+  "about": "Idea -> problems eval set (docs/llm.md). Ideas are phrased the way a non-specialist would ask; relevant problems were checked by hand in the 2026-12-02 catalog (64,768 problems). A query scores a hit when any relevant id (or an alias resolving to it) is in the top 10.",
+  "ideas": [
+    {"field": "physics", "idea": "Alcubierre warp drive", "relevant": [
+      "wiki:List_of_unsolved_problems_in_physics#the_cosmic_censorship_hypothesis_and_the_chronology_protection_conjecture",
+      "lts:wpc-weak-cosmic-censorship", "lts:wpc-strong-cosmic-censorship", "lts:mo-373973", "lts:mo-365403"]},
+    {"field": "physics", "idea": "a superconductor that works at room temperature", "relevant": [
+      "wiki:List_of_unsolved_problems_in_physics#High-temperature_superconductivity"]},
+    {"field": "physics", "idea": "why the universe contains more matter than antimatter", "relevant": [
+      "wiki:List_of_unsolved_problems_in_physics#Matter–antimatter_asymmetry"]},
+    {"field": "physics", "idea": "what the invisible mass that holds galaxies together is made of", "relevant": [
+      "wiki:List_of_unsolved_problems_in_physics#Dark_matter", "wiki:List_of_unsolved_problems_in_physics#Galaxy_rotation_problem"]},
+    {"field": "physics", "idea": "unifying general relativity with quantum mechanics", "relevant": [
+      "wiki:List_of_unsolved_problems_in_physics#Quantum_gravity", "paper:2611.03347#q1"]},
+    {"field": "physics", "idea": "predicting chaotic fluid flow", "relevant": [
+      "wiki:List_of_unsolved_problems_in_physics#Turbulence", "lts:mo-424667",
+      "wiki:List_of_unsolved_problems_in_physics#under_what_conditions_do_smooth_solutions_exist_for_the_navier_stokes_equations",
+      "fc:NavierStokes.navier_stokes_existence_and_smoothness_R3"]},
+    {"field": "physics", "idea": "what happens to information that falls into a black hole", "relevant": [
+      "wiki:List_of_unsolved_problems_in_physics#Black_hole"]},
+    {"field": "physics", "idea": "building a working fusion power plant", "relevant": [
+      "wiki:List_of_unsolved_problems_in_physics#Plasma_(physics)"]},
+    {"field": "physics", "idea": "why the expansion of the universe is speeding up", "relevant": [
+      "wiki:List_of_unsolved_problems_in_physics#Dark_energy", "wiki:List_of_unsolved_problems_in_physics#cosmological_constant_problem"]},
+    {"field": "physics", "idea": "how much do neutrinos weigh", "relevant": [
+      "wiki:List_of_unsolved_problems_in_physics#Neutrino_mass"]},
+    {"field": "physics", "idea": "what really happens when a measurement collapses the wavefunction", "relevant": [
+      "wiki:List_of_unsolved_problems_in_physics#Interpretation_of_quantum_mechanics", "lts:mo-107846"]},
+    {"field": "math", "idea": "are there infinitely many pairs of primes that differ by 2", "relevant": [
+      "fc:TwinPrimes.twin_primes", "lts:mo-416389", "lts:mse-823134"]},
+    {"field": "math", "idea": "multiplying matrices faster than Strassen", "relevant": [
+      "lts:wpc-omega-equals-two", "lts:aist-rank-3x3-matrix-multiplication", "lts:aist-border-rank-3x3-matrix-multiplication"]},
+    {"field": "math", "idea": "can every problem whose answer is easy to check also be solved quickly", "relevant": [
+      "fc:ComplexityTheory.P_ne_NP", "lts:opg-p-vs-np"]},
+    {"field": "math", "idea": "the densest way to stack balls in many dimensions", "relevant": [
+      "wiki:List_of_unsolved_problems_in_mathematics#Sphere_packing", "lts:arxiv-2206.15373",
+      "wiki:List_of_unsolved_problems_in_mathematics#the_kissing_number_problem_for_dimensions_other_than_1_2_3_4_8_and_24"]},
+    {"field": "math", "idea": "the 3n+1 problem: halve even numbers, triple odd ones and add one", "relevant": [
+      "fc:CollatzConjecture.collatz_conjecture", "lts:mo-472479", "lts:mo-456471"]},
+    {"field": "math", "idea": "how many colours are needed so that no two points of the plane at distance one share a colour", "relevant": [
+      "wiki:List_of_unsolved_problems_in_mathematics#the_hadwiger_nelson_problem_on_the_chromatic_number_of_unit_distance_graphs",
+      "erdos:508", "fc:Erdos508.HadwigerNelsonAtLeastFive", "lts:arxiv-2311.10069"]},
+    {"field": "math", "idea": "where the zeros of the zeta function lie", "relevant": [
+      "wiki:List_of_unsolved_problems_in_mathematics#riemann_hypothesis", "fc:RiemannHypothesis.riemannHypothesis",
+      "fc:GRH.generalized_riemann_hypothesis"]},
+    {"field": "math", "idea": "telling whether a tangled loop of string can be undone without cutting", "relevant": [
+      "wiki:List_of_unsolved_problems_in_mathematics#Unknotting_problem", "lts:wpc-jones-unknot"]},
+    {"field": "math", "idea": "which whole numbers can be written as x^3 + y^3 + z^3", "relevant": [
+      "fc:SumOfThreeCubes.isSumOfThreeCubes_iff_mod_9", "lts:oeis-a332201", "lts:mo-320124"]},
+    {"field": "math", "idea": "every even number is the sum of two primes", "relevant": [
+      "wiki:List_of_unsolved_problems_in_mathematics#Goldbach_conjecture"]},
+    {"field": "math", "idea": "deciding quickly whether two networks are the same up to relabelling the nodes", "relevant": [
+      "fc:GraphIsomorphism.isPolyTime_graphIsomorphic", "lts:mo-495083", "lts:mo-335002"]},
+    {"field": "ai", "idea": "the best learning rate schedule for training with gradient descent", "relevant": [
+      "lts:arxiv-2407.11739", "lts:arxiv-2410.16249", "lts:arxiv-2309.09961"]},
+    {"field": "ai", "idea": "which functions ReLU neural networks can represent exactly", "relevant": [
+      "lts:arxiv-2610.13931", "lts:arxiv-2411.03006"]},
+    {"field": "ai", "idea": "stopping chatbots from making things up", "relevant": [
+      "paper:2612.01543#q1"]},
+    {"field": "ai", "idea": "why huge neural networks generalize instead of memorizing", "relevant": [
+      "lts:arxiv-2103.09177"]},
+    {"field": "ai", "idea": "measuring how capable large language models really are", "relevant": [
+      "paper:2612.01089#q1"]}
+  ]
+}

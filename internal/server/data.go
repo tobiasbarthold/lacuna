@@ -314,16 +314,6 @@ func (sn *snapshot) vectors(ctx context.Context) error {
 
 const vecDim = 256
 
-// problemSearch adapts the problem vector index to idea.ProblemSearcher.
-type problemSearch struct {
-	enc interface{ Encode(string) []float32 }
-	ix  *embed.Index
-}
-
-func (p problemSearch) Problems(text string, k int) []embed.Hit {
-	return p.ix.Search(p.enc.Encode(text), k, nil)
-}
-
 // itemRows loads display rows for item ids, preserving order.
 func (sn *snapshot) itemRows(ctx context.Context, ids []string) ([]itemJSON, error) {
 	if len(ids) == 0 {
