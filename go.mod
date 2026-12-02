@@ -3,12 +3,13 @@ module github.com/tobiasbarthold/lacuna
 go 1.27.1
 
 require (
+	github.com/dmitryikh/leaves v0.0.0-20230708180554-25d19a787328
+	github.com/klauspost/compress v1.20.4
 	golang.org/x/text v0.44.0
 	modernc.org/sqlite v1.64.0
 )
 
 require (
-	github.com/dmitryikh/leaves v0.0.0-20230708180554-25d19a787328
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
