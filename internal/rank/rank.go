@@ -48,6 +48,9 @@ type Options struct {
 	Full     bool     // recompute every paper model score
 	// Pageviews fetches Wikipedia pageviews before scoring problems (nil = offline: use stored values).
 	Pageviews *Pageviews
+	// Citations fetches OpenAlex citation counts of the problems' stating literature (nil =
+	// offline: use stored values).
+	Citations *Citations
 	VecModel  string // vectors.model of doc embeddings (default embed.DefaultModel)
 	Workers   int
 	Now       time.Time // computed_at of written scores (default time.Now)
@@ -73,6 +76,7 @@ type Stats struct {
 	WikiProblems    int                      `json:"wiki_problems"`
 	PageviewsTitles int                      `json:"pageviews_titles"`
 	PageviewsErr    string                   `json:"pageviews_error,omitempty"`
+	CitedProblems   int                      `json:"cited_problems"` // problems with a citation count > 0 (INSPIRE / OpenAlex)
 	Timings         map[string]string        `json:"timings"`
 }
 
@@ -285,6 +289,24 @@ func rankProblems(ctx context.Context, st *store.Store, opt Options, ref int64, 
 	cites, err := paperCitations(ctx, st, ps)
 	if err != nil {
 		return err
+	}
+	var oa map[string]float64
+	if opt.Citations != nil {
+		oa, err = fetchCitations(ctx, st, opt.Citations, ps, opt.Now, opt.Logf)
+		lap("citations")
+	} else {
+		oa, err = latestProblemSignals(ctx, st, SignalCitations)
+	}
+	if err != nil {
+		return err
+	}
+	for id, v := range oa {
+		cites[id] = max(cites[id], v)
+	}
+	for _, v := range cites {
+		if v > 0 {
+			stats.CitedProblems++
+		}
 	}
 	rows := make([]ProblemInput, len(ps))
 	pageviews := map[string]float64{}

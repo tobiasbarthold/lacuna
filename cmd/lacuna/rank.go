@@ -27,7 +27,7 @@ func runRank(ctx context.Context, args []string, stdout, stderr io.Writer) error
 	dataDir := fs.String("data-dir", "", "data directory (default ~/.lacuna; respects $LACUNA_DATA_DIR, $XDG_DATA_HOME, %APPDATA%)")
 	dbPath := fs.String("db", "", "database file (default <data-dir>/data/lacuna.db)")
 	full := fs.Bool("full", false, "recompute every paper model score (default: new papers and the last 10 days)")
-	offline := fs.Bool("offline", false, "do not fetch Wikipedia pageviews (use stored values)")
+	offline := fs.Bool("offline", false, "do not fetch Wikipedia pageviews or OpenAlex citations (use stored values)")
 	pvLimit := fs.Int("pageviews-limit", 0, "fetch pageviews for at most this many articles (0 = all)")
 	top := fs.Int("top", 0, "after ranking, print the top N items per field (Top view) and problems")
 	corpusFile := fs.String("corpus", "", "arXiv reference corpus for the paper model (default <data-dir>/data/corpus.db when it exists; lacuna corpus update)")
@@ -73,6 +73,7 @@ func runRank(ctx context.Context, args []string, stdout, stderr io.Writer) error
 	if !*offline {
 		client := httpx.New(httpx.Options{CacheDir: paths.HTTPCache(dir), Logf: logf, HostIntervals: catalog.HostIntervals()})
 		opt.Pageviews = &rank.Pageviews{HTTP: client, Limit: *pvLimit}
+		opt.Citations = &rank.Citations{HTTP: client}
 	}
 	stats, err := rank.Run(ctx, st, opt)
 	if err != nil {

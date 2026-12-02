@@ -134,8 +134,8 @@ const (
 )
 
 // WikiTitles returns the English Wikipedia article titles a problem is backed by: meta
-// wiki_article (Wikipedia list entries) and the en.wikipedia.org URLs in meta wikipedia
-// (formal-conjectures / Erdős references).
+// wiki_article (Wikipedia list entries) and the en.wikipedia.org URLs in meta wikipedia and
+// meta references (formal-conjectures / Erdős references).
 func WikiTitles(meta map[string]any) []string {
 	var out []string
 	add := func(t string) {
@@ -158,13 +158,17 @@ func WikiTitles(meta map[string]any) []string {
 		add(a)
 	}
 	var refs []string
-	switch w := meta["wikipedia"].(type) {
-	case string:
-		refs = append(refs, w)
-	case []any:
-		for _, x := range w {
-			if s, ok := x.(string); ok {
-				refs = append(refs, s)
+	// meta.wikipedia (Wikipedia links of formal-conjectures / Erdős entries) and Wikipedia
+	// articles among their references (review I6: more problems with pageviews).
+	for _, key := range []string{"wikipedia", "references"} {
+		switch w := meta[key].(type) {
+		case string:
+			refs = append(refs, w)
+		case []any:
+			for _, x := range w {
+				if s, ok := x.(string); ok {
+					refs = append(refs, s)
+				}
 			}
 		}
 	}
