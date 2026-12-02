@@ -1,0 +1,20 @@
+{
+  "kind": "new-problem",
+  "issue": 1,
+  "url": "https://github.com/tobiasbarthold/lacuna/issues/1",
+  "author": "tobiasbarthold",
+  "created_at": "2026-12-02T17:40:58Z",
+  "test": true,
+  "problem": {
+    "title": "TEST – Lacuna contribution bot check (new problem form)",
+    "statement": "TEST ISSUE, please ignore: this checks that the contribution bot parses, validates and stores a new-problem form. It is labelled `test` and never imported.",
+    "fields": [
+      "math"
+    ],
+    "status": "open",
+    "source": "https://github.com/tobiasbarthold/lacuna/blob/main/docs/snapshot.md",
+    "tags": [
+      "test"
+    ]
+  }
+}
