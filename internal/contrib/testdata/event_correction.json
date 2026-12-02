@@ -1,0 +1,28 @@
+{
+ "action": "opened",
+ "issue": {
+  "number": 103,
+  "title": "[Correction] twin primes",
+  "body": "### Problem\n\nlts:2\n\n### What is wrong\n\nstatus\n\n### Correct value\n\npartial\n\n### Evidence\n\nhttps://arxiv.org/abs/1311.4600 (bounded gaps)\n\n### License\n\n- [X] I license this contribution under CC BY 4.0.",
+  "html_url": "https://github.com/tobiasbarthold/lacuna/issues/103",
+  "state": "open",
+  "state_reason": null,
+  "created_at": "2026-12-01T10:00:00Z",
+  "user": {
+   "login": "carol"
+  },
+  "labels": [
+   {
+    "name": "contribution"
+   },
+   {
+    "name": "correction"
+   }
+  ],
+  "reactions": {
+   "+1": 0,
+   "-1": 0,
+   "total_count": 0
+  }
+ }
+}

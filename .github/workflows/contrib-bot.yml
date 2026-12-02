@@ -1,0 +1,79 @@
+name: contrib-bot
+
+# Contribution bot (docs/snapshot.md#contributions): checks issue-form submissions (new problem, paper↔problem link,
+# correction, vote issue) against the latest data snapshot and contrib/, commits accepted contributions as JSON to
+# contrib/, withdraws them when an edit breaks them or the issue is closed as "not planned", and answers with a
+# comment and labels. Issue text is only read by `lacuna contrib check` from the event file (never interpolated
+# into shell commands).
+on:
+  issues:
+    types: [opened, edited, reopened, closed]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: contrib-bot
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    if: ${{ !github.event.issue.pull_request }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main # the newest contrib/ (runs are serialized; an older event sha could miss earlier contributions)
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: build
+        run: go build -o "$RUNNER_TEMP/lacuna" ./cmd/lacuna
+      - name: latest data snapshot (catalog for validation and dedupe)
+        run: |
+          "$RUNNER_TEMP/lacuna" update --data-dir "$RUNNER_TEMP/data" || echo "::warning::no snapshot available; validating against an empty catalog"
+      - name: check the issue
+        run: |
+          "$RUNNER_TEMP/lacuna" contrib check --data-dir "$RUNNER_TEMP/data" --event "$GITHUB_EVENT_PATH" --dir contrib --out "$RUNNER_TEMP/result.json"
+          jq 'del(.comment)' "$RUNNER_TEMP/result.json"
+      - name: commit contrib/ changes
+        run: |
+          if [ "$(jq -r .changed "$RUNNER_TEMP/result.json")" != "true" ]; then echo "no file change"; exit 0; fi
+          git config user.name "lacuna-contrib-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A contrib
+          git commit -q -m "contrib: $(jq -r '.action + " " + .kind' "$RUNNER_TEMP/result.json") #$ISSUE"
+          for i in 1 2 3; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
+      - name: labels and comment
+        run: |
+          r="$RUNNER_TEMP/result.json"
+          if [ "$(jq -r .action "$r")" = "ignored" ]; then exit 0; fi
+          for l in contribution new-problem paper-link correction vote accepted needs-fix duplicate test; do
+            gh label create "$l" --color "$(case $l in accepted) echo 2da44e;; needs-fix) echo d93f0b;; duplicate) echo cfd3d7;; test) echo fbca04;; *) echo 1d76db;; esac)" 2>/dev/null || true
+          done
+          add="$(jq -r '.add_labels | join(",")' "$r")"
+          remove="$(jq -r '.remove_labels | join(",")' "$r")"
+          if [ -n "$add" ]; then gh issue edit "$ISSUE" --add-label "$add"; fi
+          current="$(gh issue view "$ISSUE" --json labels -q '.labels[].name')"
+          for l in ${remove//,/ }; do
+            if grep -qxF "$l" <<< "$current"; then gh issue edit "$ISSUE" --remove-label "$l"; fi
+          done
+          if [ -n "$(jq -r '.comment // empty' "$r")" ]; then
+            jq -r .comment "$r" > "$RUNNER_TEMP/comment.md"
+            gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/comment.md"
+          fi

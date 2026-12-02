@@ -1,0 +1,12 @@
+name: Vote issue
+description: Collects votes (reactions) for one problem or feed item. The Lacuna app opens these for you.
+title: "[Vote] "
+labels: ["contribution", "vote"]
+body:
+  - type: input
+    id: target
+    attributes:
+      label: Target
+      description: "problem:<id> or item:<id>, e.g. problem:erdos:20"
+    validations:
+      required: true

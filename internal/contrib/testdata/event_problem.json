@@ -1,0 +1,28 @@
+{
+ "action": "opened",
+ "issue": {
+  "number": 101,
+  "title": "[Problem] Unit distance graphs with chromatic number seven",
+  "body": "### Problem title\n\nUnit distance graphs of the plane with chromatic number seven\n\n### Statement\n\nDetermine whether the chromatic number of the plane (the Hadwiger\u2013Nelson problem variant for unit distance graphs) can be seven.\n\n### Field\n\nmath\n\n### Status\n\nopen\n\n### Source\n\nhttps://en.wikipedia.org/wiki/Hadwiger%E2%80%93Nelson_problem\n\n### Tags\n\ncombinatorics, graph coloring\n\n### Prize\n\n_No response_\n\n### Notes\n\n_No response_\n\n### License\n\n- [X] I license this contribution under CC BY 4.0 and it contains no biology.",
+  "html_url": "https://github.com/tobiasbarthold/lacuna/issues/101",
+  "state": "open",
+  "state_reason": null,
+  "created_at": "2026-12-01T10:00:00Z",
+  "user": {
+   "login": "alice"
+  },
+  "labels": [
+   {
+    "name": "contribution"
+   },
+   {
+    "name": "new-problem"
+   }
+  ],
+  "reactions": {
+   "+1": 0,
+   "-1": 0,
+   "total_count": 0
+  }
+ }
+}

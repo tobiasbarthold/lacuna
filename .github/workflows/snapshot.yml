@@ -1,0 +1,178 @@
+name: snapshot
+
+# Daily data pipeline (docs/snapshot.md): start from the previous release snapshot, crawl the feed (and the catalog:
+# cheap sources daily, everything on Sundays), import accepted contributions (contrib/), link, rank, collect
+# reaction votes, build the snapshot + delta, verify, publish to the release "data-latest", then install the
+# published snapshot like a user would (full and delta). Timings and sizes go to the job summary.
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+    inputs:
+      full_catalog:
+        description: "crawl every catalog source (otherwise only on Sundays)"
+        type: boolean
+        default: false
+      bootstrap:
+        description: "ignore the previous release snapshot (start from the latest crawl-db artifact or crawl from scratch)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # release assets
+  actions: read # crawl-db artifact for bootstrapping
+  issues: read # reaction votes
+
+concurrency:
+  group: snapshot
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  TAG: data-latest
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: build
+        run: |
+          echo "PIPELINE_START=$(date +%s)" >> "$GITHUB_ENV"
+          go build -trimpath -ldflags "-X github.com/tobiasbarthold/lacuna/internal/version.Version=snapshot-${GITHUB_SHA::7}" -o lacuna ./cmd/lacuna
+          echo "| step | seconds |" > times.md; echo "|---|---:|" >> times.md
+          nproc; free -g | head -2; df -h . | tail -1
+      - name: previous snapshot (lacuna update from the release)
+        id: prev
+        if: ${{ !inputs.bootstrap }}
+        run: |
+          t0=$(date +%s); mkdir -p work/data prev
+          if ./lacuna update --data-dir work -v 2>&1 | tail -5 && [ -f work/data/lacuna.db ]; then
+            cp work/data/lacuna.db prev/lacuna.db
+            gh release download "$TAG" -p manifest.json -D prev
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "no previous snapshot"
+          fi
+          echo "| previous snapshot (update) | $(( $(date +%s) - t0 )) |" >> times.md
+      - name: bootstrap from the latest crawl-db artifact
+        id: boot
+        if: ${{ steps.prev.outputs.ok != '1' }}
+        run: |
+          mkdir -p work/data
+          id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=crawl-db&per_page=1" -q '.artifacts[] | select(.expired == false) | .workflow_run.id' || true)"
+          if [ -n "$id" ] && gh run download "$id" --repo "$GITHUB_REPOSITORY" -n crawl-db -D work/data; then
+            echo "bootstrapped from crawl-db of run $id"; echo "ok=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "crawling from scratch"
+          fi
+      - name: crawl feed
+        run: |
+          t0=$(date +%s)
+          ./lacuna crawl --data-dir work 2>&1 | tail -25
+          echo "| crawl feed | $(( $(date +%s) - t0 )) |" >> times.md
+      - name: crawl catalog
+        run: |
+          t0=$(date +%s)
+          if [ "${{ inputs.full_catalog }}" = "true" ] || [ "$(date -u +%u)" = "7" ] || { [ "${{ steps.prev.outputs.ok }}" != "1" ] && [ "${{ steps.boot.outputs.ok }}" != "1" ]; }; then
+            ./lacuna crawl --catalog --data-dir work 2>&1 | tail -15; what="all sources"
+          else
+            ./lacuna crawl --catalog --data-dir work --sources formal-conjectures,erdosproblems,paper-questions 2>&1 | tail -15; what="formal-conjectures, erdosproblems, paper-questions"
+          fi
+          echo "| crawl catalog ($what) | $(( $(date +%s) - t0 )) |" >> times.md
+      - name: import accepted contributions (contrib/)
+        run: |
+          t0=$(date +%s)
+          ./lacuna contrib import --data-dir work --dir contrib
+          echo "| import contributions | $(( $(date +%s) - t0 )) |" >> times.md
+      - name: link
+        run: |
+          t0=$(date +%s)
+          ./lacuna link --data-dir work -v 2>&1 | grep -E 'link:|^(embedded|linked|edges|pagerank|timings|total)' | tail -20
+          echo "| link | $(( $(date +%s) - t0 )) |" >> times.md
+      - name: rank
+        run: |
+          t0=$(date +%s)
+          ./lacuna rank --data-dir work -v 2>&1 | grep -E 'rank:|^(reference|items|problems|pageviews|timings|total)' | tail -20
+          echo "| rank | $(( $(date +%s) - t0 )) |" >> times.md
+      - name: reaction votes
+        run: |
+          t0=$(date +%s)
+          ./lacuna contrib votes --data-dir work --dir contrib
+          echo "| votes | $(( $(date +%s) - t0 )) |" >> times.md
+      - name: build snapshot (+ delta against the previous one)
+        run: |
+          t0=$(date +%s)
+          prev=()
+          if [ -f prev/lacuna.db ] && [ -f prev/manifest.json ]; then prev=(--prev prev/lacuna.db --prev-manifest prev/manifest.json); fi
+          ./lacuna snapshot build --data-dir work --out out --max-item-age 365d "${prev[@]}" -v
+          size="$(jq .full.size out/manifest.json)"
+          if [ "$size" -gt 140000000 ]; then
+            echo "::warning::snapshot is $size bytes (> 140 MB): rebuilding without item vectors"
+            ./lacuna snapshot build --data-dir work --out out --max-item-age 365d --drop-item-vectors "${prev[@]}" -v
+          fi
+          echo "| snapshot build | $(( $(date +%s) - t0 )) |" >> times.md
+          ls -l out
+      - name: verify
+        run: |
+          t0=$(date +%s)
+          base=()
+          if [ "$(jq '.deltas | length' out/manifest.json)" -gt 0 ]; then base=(--base prev/lacuna.db); fi
+          ./lacuna snapshot verify --dir out "${base[@]}"
+          echo "| snapshot verify | $(( $(date +%s) - t0 )) |" >> times.md
+      - name: publish to release data-latest
+        run: |
+          t0=$(date +%s)
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --title "Daily data snapshot" --latest=false \
+              --notes "Daily Lacuna data snapshot (manifest.json, lacuna.db.zst and deltas), replaced every day by the snapshot workflow. Install with \`lacuna update\`. Data licenses: see DATA_SOURCES.md."
+          fi
+          files=(out/lacuna.db.zst)
+          new_delta="$(jq -r '.deltas[-1].name // empty' out/manifest.json)"
+          if [ -n "$new_delta" ]; then files+=("out/$new_delta"); fi
+          gh release upload "$TAG" "${files[@]}" --clobber
+          gh release upload "$TAG" out/manifest.json --clobber # last: clients only see complete sets
+          keep="$(jq -r '[.full.name, (.deltas[].name), "manifest.json"] | .[]' out/manifest.json)"
+          for a in $(gh release view "$TAG" --json assets -q '.assets[].name'); do
+            if ! grep -qxF "$a" <<< "$keep"; then echo "delete old asset $a"; gh release delete-asset "$TAG" "$a" -y; fi
+          done
+          gh release view "$TAG" --json assets -q '.assets[] | "\(.name) \(.size)"'
+          echo "| publish | $(( $(date +%s) - t0 )) |" >> times.md
+      - name: install the published snapshot like a user (full, and delta from yesterday's)
+        run: |
+          t0=$(date +%s)
+          ./lacuna update --data-dir check-full -v 2>&1 | tail -4
+          if [ -f prev/lacuna.db ]; then
+            mkdir -p check-delta/data && cp prev/lacuna.db check-delta/data/lacuna.db
+            ./lacuna update --data-dir check-delta --json | tee update-delta.json
+          fi
+          echo "| install check | $(( $(date +%s) - t0 )) |" >> times.md
+      - name: job summary
+        if: always()
+        run: |
+          {
+            echo "## Lacuna data snapshot"
+            if [ -f out/manifest.json ]; then
+              jq -r '"version **\(.version)** · schema \(.schema) · full **\(.full.size / 1e6 * 10 | round / 10) MB** compressed (\(.full.raw_size / 1e6 | round) MB raw) · build \(.build_seconds | round) s"' out/manifest.json
+              echo
+              jq -r '"deltas: " + ([.deltas[] | "\(.name) \(.size / 1e6 * 100 | round / 100) MB (\(.upserts) upserts, \(.deletes) deletes)"] | join(", "))' out/manifest.json
+              echo
+              jq -r '"rows: " + (.tables | to_entries | map("\(.key) \(.value)") | join(", "))' out/manifest.json
+              echo
+              jq -r '"pruned: \(.pruned // {})"' out/manifest.json
+            fi
+            if [ -f update-delta.json ]; then echo; echo "user update from yesterday: \`$(cat update-delta.json)\`"; fi
+            echo
+            cat times.md
+            echo "| **total** | **$(( $(date +%s) - PIPELINE_START ))** |"
+          } >> "$GITHUB_STEP_SUMMARY"

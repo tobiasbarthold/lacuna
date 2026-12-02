@@ -1,0 +1,50 @@
+name: Correction
+description: Fix the title, statement, status, prize, source, fields or tags of a catalog problem.
+title: "[Correction] "
+labels: ["contribution", "correction"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One correction per issue. A status change (e.g. solved) needs evidence. Accepted corrections apply with the
+        next daily snapshot; votes are reactions on this issue.
+  - type: input
+    id: problem
+    attributes:
+      label: Problem
+      description: The problem id shown in Lacuna (e.g. `erdos:20`).
+    validations:
+      required: true
+  - type: dropdown
+    id: field
+    attributes:
+      label: What is wrong
+      options:
+        - title
+        - statement
+        - status
+        - prize
+        - source_url
+        - fields
+        - tags
+    validations:
+      required: true
+  - type: textarea
+    id: value
+    attributes:
+      label: Correct value
+      description: "The new value. status: open, partial, solved or unknown; fields/tags: comma-separated (fields: ai, math, physics)."
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Links or references that support the correction.
+  - type: checkboxes
+    id: license
+    attributes:
+      label: License
+      options:
+        - label: I license this contribution under CC BY 4.0.
+          required: true

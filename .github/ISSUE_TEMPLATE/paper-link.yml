@@ -1,0 +1,53 @@
+name: Paper ↔ problem link
+description: Tell Lacuna that a paper works on (or mentions) an open problem in the catalog.
+title: "[Link] "
+labels: ["contribution", "paper-link"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The bot checks that the problem exists and that the link is not already contributed. Accepted links appear
+        with the next daily snapshot ("movement" on the problem page). Votes are reactions on this issue.
+  - type: input
+    id: paper
+    attributes:
+      label: Paper
+      description: arXiv id or URL (arXiv, DOI, journal page).
+      placeholder: 2412.01234 or https://arxiv.org/abs/2412.01234
+    validations:
+      required: true
+  - type: input
+    id: paper_title
+    attributes:
+      label: Paper title
+      description: Needed when the paper is not in Lacuna's feed yet.
+  - type: input
+    id: problem
+    attributes:
+      label: Problem
+      description: The problem id shown in Lacuna (e.g. `erdos:20`, `lts:…`, `wiki:…`).
+      placeholder: erdos:20
+    validations:
+      required: true
+  - type: dropdown
+    id: relation
+    attributes:
+      label: Relation
+      options:
+        - addresses
+        - mentions
+      default: 0
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Where in the paper (section, theorem) and what it shows.
+  - type: checkboxes
+    id: license
+    attributes:
+      label: License
+      options:
+        - label: I license this contribution under CC BY 4.0.
+          required: true

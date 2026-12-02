@@ -1,0 +1,79 @@
+name: New open problem
+description: Propose an open problem in AI, mathematics or physics for the Lacuna catalog.
+title: "[Problem] "
+labels: ["contribution", "new-problem"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The contribution bot checks the form and looks for duplicates in the catalog. Accepted problems enter the
+        catalog with the next daily snapshot as `community:<issue number>`. Votes are reactions on this issue
+        (👍 ❤️ 🎉 🚀 up, 👎 down). Biology is out of scope.
+  - type: input
+    id: title
+    attributes:
+      label: Problem title
+      description: The common name of the problem (8–200 characters).
+      placeholder: e.g. Hadwiger–Nelson problem
+    validations:
+      required: true
+  - type: textarea
+    id: statement
+    attributes:
+      label: Statement
+      description: A precise statement (Markdown and LaTeX with $…$ are fine).
+    validations:
+      required: true
+  - type: dropdown
+    id: field
+    attributes:
+      label: Field
+      multiple: true
+      options:
+        - ai
+        - math
+        - physics
+    validations:
+      required: true
+  - type: dropdown
+    id: status
+    attributes:
+      label: Status
+      options:
+        - open
+        - partial
+        - solved
+        - unknown
+      default: 0
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: A URL where the problem is posed or surveyed (paper, survey, problem list).
+      placeholder: https://arxiv.org/abs/…
+  - type: input
+    id: tags
+    attributes:
+      label: Tags
+      description: Comma-separated keywords.
+      placeholder: combinatorics, graph coloring
+  - type: input
+    id: prize
+    attributes:
+      label: Prize
+      description: Prize money, if any (as stated by the source).
+      placeholder: $500
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything else (known partial results, why it matters).
+  - type: checkboxes
+    id: license
+    attributes:
+      label: License
+      options:
+        - label: I license this contribution under CC BY 4.0 and it contains no biology.
+          required: true
