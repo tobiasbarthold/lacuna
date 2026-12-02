@@ -43,6 +43,13 @@ paper↔problem and problem↔problem edges, potion only for interactive queries
 "movement" lists are noisy. Fix: implement the hybrid (`vectors.model` already supports a second model) or get the
 criterion formally changed. (Criterion 4.)
 
+Fixed in c0af5d2, 36159d8, a8e57ac, 3a1fabf (R2): hybrid – SPECTER2 (proximity adapter, CPU) vectors computed on the
+runner (`pipeline/embed/specter_link.py`, Actions cache, never in the snapshot) drive paper→problem edges and, with
+potion as an ensemble, problem↔problem edges and therefore movement/momentum (`lacuna link --knn`); potion stays for
+Go queries. Measured: paper→problem recall@5 0.501 [0.459, 0.543] vs 0.341, problem↔problem +0.053 [+0.013, +0.092],
+blind-judged `addresses` precision on real data 0.57 [0.42, 0.71] vs 0.17; runs 46986152680 (full cache, 32 min on
+6 runners) and 46992182014 (daily, 29.6 min, green). docs/embeddings.md §3–§4b.
+
 ### Important
 
 **I1. Contributions are auto-accepted from any GitHub account without review and flow into every user's
@@ -91,6 +98,12 @@ problems per paper before top-k). The problem screenshot (`problem-full-page-144
 a platform to realize the moments of quantum metric" as NEW movement on *Quantum gravity* (cos 0.67), and the
 watchlist badge counts all of these as "new". Fix: SPECTER2 doc vectors (B2), a higher `mentions` threshold, and
 count only `addresses`/exact/community edges for watchlist "new" badges and momentum.
+
+Fixed in c0af5d2, b6cf45a, 3a1fabf (R2): SPECTER2 thresholds recalibrated (`calibrate.py`: addresses ≥ 0.94, mentions
+≥ 0.93, potion fallback mentions 0.65 → 0.70); "new" badges/watchlist counts and momentum use only
+addresses/exact/community/LLM edges (`strongLink`); the movement list hides embedding mentions (judged 15 % relevant);
+on the published snapshot the Quantum-gravity page no longer lists the flat-band paper (no false links; falls back
+to "close by meaning (not linked)"). docs/embeddings.md §4b.
 
 **I5. Jev-alternative evaluation is incomplete.** `docs/ranking.md:200-215`: no held-out (test-year) result exists
 ("the partial run scored no test papers"), the throughput was measured on a MacBook "as a 4-CPU proxy" rather than

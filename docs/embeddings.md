@@ -54,34 +54,121 @@ Notes:
   well below potion-science-32M.
 - potion-base-8M (general English) is significantly below potion-science-32M on both sets.
 
-**Decision: `minishlab/potion-science-32M` for documents and queries** (MIT; also D1's ranking
-encoder, so the stored vectors serve ranking features too). Full SPECTER2 is significantly better as a
-doc↔doc encoder (+0.08 / +0.09 recall@10, CIs exclude 0), but no static model shares its space, so
-it cannot serve the Go query side; it would also need a BERT-base pass in the daily pipeline (here
-≈ 40 min on CPU for 23k abstracts, and ~70k problems on a full rebuild). Rejected for now; the
-`vectors.model` column allows adding SPECTER2 doc vectors later purely for paper↔problem edges
-(hybrid: SPECTER2 for linking, potion for queries) if link quality becomes the bottleneck.
+**Decision (updated 2026-12-02, review B2): hybrid.** `minishlab/potion-science-32M` stays the
+encoder for everything that embeds text at query time in Go (idea → problems, search, For you; also
+D1's ranking features), because no static model shares SPECTER2's space (`cross` row). The **graph** –
+paper↔problem and problem↔problem edges, and therefore movement and momentum – is built from **full
+SPECTER2** (base + proximity adapter, CLS), computed in Python on the Actions runner
+(`pipeline/embed/specter_link.py`, §4a): +0.077 [+0.056, +0.098] recall@10 paper→paper and +0.089
+[+0.049, +0.130] problem→paper over potion, and on the linking task itself (paper → 1,603 problems)
+recall@5 0.501 [0.459, 0.543] vs 0.341 [0.301, 0.378]. problem↔problem uses the ensemble of both spaces
+(§4), which is measurably better than either alone. SPECTER2 vectors never enter the snapshot.
 
-## 4. Linking thresholds (`pipeline/embed/thresholds.py`, `paper2problem.py`)
+## 4. Linking thresholds (`pipeline/embed/calibrate.py`; `thresholds.py`, `paper2problem.py`)
 
-Static cosines are compressed (random scientific pairs have median 0.28–0.40), so global thresholds
-alone separate poorly; Lacuna uses **top-k + threshold**:
+Lacuna uses **top-k + threshold**. The published graph is built with SPECTER2 (hybrid, §4a); the potion
+thresholds apply only to local `lacuna link` runs without a kNN file. All numbers below come from
+`calibrate.py` (95 % bootstrap CIs, 2,000 resamples of papers / problems; no model is loaded, it reads
+the embeddings cached by `eval.py` and `paper2problem.py`).
 
-| | value | evidence |
+| edge | SPECTER2 (published) | potion-science-32M (local fallback) |
 |---|---|---|
-| item→problem `mentions` | top 5 per item, cos ≥ 0.65 | paper→problem retrieval over all 1,603 formal-conjectures problems: recall@5 0.341; hits below 0.65 are 19 % of top-5 hits but only 11 % of the true ones |
-| item→problem `addresses` | the item's best problem, cos ≥ 0.75 | best hits ≥ 0.75 are a citing problem in 24–28 % of cases vs 5–8 % below 0.65 (lower bound: related but uncited problems count as false) |
-| problem↔problem `related` | mutual top 5 with cos ≥ 0.70 (or one-sided if cos ≥ 0.90, near-duplicates), stored once per pair | median cosine of citing paper pairs 0.685; random pairs exceed 0.70 with rate 1.2 %; one-sided kNN made hubs (see §5) |
+| item→problem `addresses` | the item's best problem, SPECTER2 cos ≥ **0.94** | best problem, cos ≥ 0.75 |
+| item→problem `mentions` | top 5 per item, cos ≥ **0.93** | top 5, cos ≥ **0.70** (was 0.65) |
+| problem↔problem `related` | mutual top 5 by the ensemble score ≥ **6.0**, one-sided if ≥ 8.5 (near-duplicates); weight = SPECTER2 cos | mutual top 5, cos ≥ 0.70 (one-sided ≥ 0.90) |
 
-Threshold table (problem→cited paper vs random paper, 70k problems per paper):
+Ensemble score = (cos_potion − 0.2930) / 0.1309 + (cos_specter2 − 0.7977) / 0.0431 (each space
+normalised by mean / std of random problem–paper pairs of eval set b); 6.0 ≈ potion 0.70 and SPECTER2
+0.925 together.
 
-| t | recall of true pairs | random pairs ≥ t | spurious problems per paper before top-k |
+**Paper → problem** (526 cited papers → all 1,603 formal-conjectures problems; "citing" = the problem
+cites the paper, a *lower bound* on precision because related but uncited problems count as false):
+
+| | recall@5 | `addresses`: papers linked | `addresses`: best problem is citing | `mentions` per paper | `mentions` citing | true top-5 hits kept |
+|---|---|---|---|---|---|---|
+| potion, 0.75 / 0.65 (old) | 0.341 [0.301, 0.378] | 57.4 % | 0.265 [0.213, 0.314] | 4.05 | 0.078 [0.068, 0.088] | 89 % |
+| potion, 0.75 / 0.70 (new fallback) | | 57.4 % | 0.265 [0.213, 0.314] | 3.35 | 0.081 [0.070, 0.093] | 77 % |
+| **SPECTER2, 0.94 / 0.93** | **0.501 [0.459, 0.543]** | 34.0 % | **0.514 [0.442, 0.587]** | 1.95 | **0.163 [0.141, 0.185]** | 60 % |
+| SPECTER2, 0.935 / 0.925 | | 46.8 % | 0.472 [0.413, 0.532] | 2.63 | 0.141 [0.125, 0.157] | 70 % |
+| SPECTER2, 0.95 / 0.94 | | 14.4 % | 0.684 [0.579, 0.789] | 0.84 | 0.242 [0.202, 0.287] | 39 % |
+
+At matched recall SPECTER2 halves the noise: potion at 0.75 keeps 55 % of the true top-5 hits at
+citing share 0.082, SPECTER2 at 0.935 keeps 49 % at 0.198. The chosen `addresses` cut is the first one
+where even the lower bound says *most* best hits are real (0.51). Momentum and "new" badges count only
+`addresses` and exact/community/LLM edges (§5).
+
+**Random pairs** (eval set b, problem vs random paper, expected spurious problems per paper among 65k
+before top-k):
+
+| potion t | true pairs kept | random ≥ t | spurious / paper | | SPECTER2 t | true pairs kept | random ≥ t | spurious / paper |
+|---|---|---|---|---|---|---|---|---|
+| 0.65 | 0.597 | 1.3 % | 862 | | 0.92 | 0.492 | 0.12 % | 77 |
+| 0.70 | 0.438 | 0.54 % | 347 | | 0.93 | 0.321 | 0.030 % | 19 |
+| 0.75 | 0.267 | 0.15 % | 98 | | 0.94 | 0.187 | 0.0046 % | 3 |
+| 0.80 | 0.145 | 0.023 % | 15 | | 0.95 | 0.097 | 0.0004 % | 0 |
+
+SPECTER2 cosines are compressed into ~[0.8, 0.97] (random pairs: median 0.79, 99.9th percentile 0.92);
+mean-centring spreads them but separates *worse* (more random pairs at equal recall), so raw cosines are used.
+
+**Problem ↔ problem** (truth: two of the 1,603 problems cite a common paper; 129 problems have such a partner):
+
+| space | recall@5 of co-citing problems | Δ vs potion | mutual top-5 edges at the threshold: share co-citing |
 |---|---|---|---|
-| 0.60 | 0.696 | 2.7 % | 1,879 |
-| 0.65 | 0.597 | 1.3 % | 929 |
-| 0.70 | 0.438 | 0.54 % | 374 |
-| 0.75 | 0.267 | 0.15 % | 105 |
-| 0.80 | 0.145 | 0.023 % | 16 |
+| potion-science-32M | 0.383 [0.307, 0.464] | – | 0.450 [0.349, 0.550] (cos ≥ 0.70) |
+| SPECTER2 | 0.375 [0.306, 0.446] | −0.008 [−0.073, +0.054] | 0.388 [0.302, 0.474] (cos ≥ 0.925) |
+| **ensemble** | **0.436 [0.358, 0.518]** | **+0.053 [+0.013, +0.092]** | 0.488 [0.400, 0.576] (score ≥ 6.0) |
+
+SPECTER2 alone is no better than potion between short problem statements (it was trained on
+title + abstract), so problem↔problem uses the ensemble, the only variant measurably better than potion.
+Between formal-conjectures problems most mutual top-5 pairs pass any threshold (the pool is dense);
+the threshold matters for isolated problems in the broad 65k catalog.
+
+### 4a. Hybrid on the Actions runner
+
+Daily (`snapshot.yml`, block "SPECTER2 hybrid linking"): `lacuna link --embed-only` (potion vectors) →
+`specter_link.py` restores the vector cache from the Actions cache (`specter2-v1-*`, float16, 68,003 rows =
+103 MB; HF model cache 782 MB), embeds only rows whose text hash is new (problems + items of the last 60 days;
+budget 20 min, checked every 512 rows), saves the cache, writes the kNN file (3.8 MB gzip) → `lacuna link
+--knn`. If any of this fails, `lacuna link` runs without `--knn`: the stored SPECTER2 edges stay and only new
+items are linked with potion. A kNN file that still lacks problems never switches a potion graph to SPECTER2.
+
+Runner throughput (BERT-base, 4 vCPUs, torch 2.8 CPU): 2.1–2.8 abstracts/s, 6–15 problem statements/s
+(depends on the runner CPU). Measurements:
+
+| run | what | time |
+|---|---|---|
+| [46973432817](https://github.com/tobiasbarthold/lacuna/actions/runs/46973432817) | first daily run without cache: install 0.5 min, 4,096 of 68,003 rows in the 20-min budget (chunks of 2,048 overshot to 25 min; now 512) | step 25.4 min, workflow green |
+| [46986152680](https://github.com/tobiasbarthold/lacuna/actions/runs/46986152680) | one-off full embedding (`specter2.yml`): 6 parallel shards × ~10.6k rows, 11.5–28 min each; merge + kNN (problem↔problem 38 s, item→problem 1.7 s) 2 min; `lacuna link --knn` 4.2 s, 306 MB RSS | 32 min wall |
+| [46992182014](https://github.com/tobiasbarthold/lacuna/actions/runs/46992182014) | daily run with the full cache: 65 new rows embedded (6 s), kNN 88 s, step 131 s; `lacuna link --knn` 10 s; LLM questions 21 min | workflow 29.6 min, green |
+
+`lacuna link` itself drops from ~7.5 min (Go problem↔problem brute force at 256-d) to seconds. A normal day
+brings ~2,500 new items, of which ~2,000 papers/questions are embedded (posts, repos, models and articles
+are title-only and get no SPECTER2 edges, see §4b): ~13–16 min at 2.1–2.8 abstracts/s, capped by the
+20-min budget, so the daily workflow is estimated at ~45–50 min (< 1 h; measured so far: 29.6 min with 65 new rows, 47 min for the budget-capped first run); a backlog (e.g. a lost cache) is
+worked off within the budget each day, or at once with `specter2.yml` (~32 min wall on 6 runners).
+
+### 4b. Real data (snapshot of 2026-12-02: 64,925 problems, 3,078 items)
+
+| | potion (published before) | SPECTER2 hybrid (run 46986152680) |
+|---|---|---|
+| edges `addresses` / `mentions` / `related` (embed) | 389 / 6,267 / 57,212 | 224 / 1,450 / 63,773 |
+| items with an embedding edge | 1,751 | 602 |
+| max papers linked to one problem (hub) | 77 | 21 |
+| max PageRank / max momentum 30d | 8.35 / 11 | 10.15 / 4 |
+| "Quantum gravity" movement | 18 papers incl. "Flat-band systems: … quantum metric" (cos 0.67) | none linked (page falls back to "close by meaning (not linked)") |
+| **blind-judged relevant: random `addresses`** | **7/40 = 0.17 [0.09, 0.32]** | **23/40 = 0.57 [0.42, 0.71]** |
+| blind-judged relevant: random `mentions` | 1/40 = 0.03 [0.00, 0.13] | 6/40 = 0.15 [0.07, 0.29] |
+
+Judging: 160 random paper→problem pairs (40 per row, from `scripts/specter2-report.sh`), shuffled, model and
+cosine hidden, judged by a separate model instance ("same specific topic, a researcher following the problem
+would want to see it", unsure = no); 95 % Wilson intervals. Consequences: momentum and *new* badges count only
+`addresses` and exact/community/LLM edges, and the problem page's movement list hides embedding `mentions`
+(still in the graph for export/MCP neighbours) – at 15 % they are not "mostly real". On the published
+snapshot (run 46992182014) title-only items still produced spurious `addresses` (HF model
+"lrahimi24/applio-fp8" → "Tic-tac-toe variants", HN titles → generic paper questions), so SPECTER2 links only
+`paper` and `question` items (the eval sets and the judged sample are papers). Remaining hubs are
+generic LLM/heuristic paper questions ("We ask whether …"); recall for broad problems such as quantum
+gravity is lower (a reverse problem→paper top-k would help).
 
 So the embedding edges are *suggestions ranked by similarity*; exact edges carry the certainty:
 
@@ -102,7 +189,9 @@ So the embedding edges are *suggestions ranked by similarity*; exact edges carry
   `A implies B` the arc B→A. Stored scaled to mean 1.
 - `momentum_7d` / `momentum_30d`: distinct papers published in the last 7 / 30 days that `address` the
   problem or are linked by an exact / community / LLM edge (plain embedding `mentions` do not count),
-  per problem (only non-zero rows are stored).
+  per problem (only non-zero rows are stored). The same rule decides which linked papers the app flags
+  as *new* (watchlist badges, "n new since your last visit"; `internal/server` `strongLink`): mentions
+  are listed on the problem page but never counted (review I4).
 - Hubness (measured on the Actions crawl, 64,768 problems / 3,031 items): with one-sided top-5
   `related` edges and all mentions counted, a few generic problems collected most links (max PageRank
   20.1, momentum up to 202 papers in 30 days). Mutual top-k plus the momentum rule above bring this to

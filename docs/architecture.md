@@ -15,8 +15,12 @@ GitHub Actions (daily, public repo = free)
   lacuna crawl --catalog --sources paper-questions --extractor llm
                     → open questions from ≤ 40 new AI/physics papers (Ollama + qwen3:1.7b on the runner, docs/llm.md)
   lacuna contrib import → accepted community contributions (contrib/) into the catalog/graph
-  lacuna link       → Go embeddings for new rows (potion-science-32M, int8), paper↔problem and
-                      problem↔problem edges, PageRank, momentum (docs/embeddings.md)
+  lacuna link --embed-only → Go embeddings for new rows (potion-science-32M, int8; the query space)
+  specter_link.py   → SPECTER2 vectors for new/changed rows (Python, CPU; Actions cache, never in the
+                      snapshot) → kNN file: paper→problem by SPECTER2, problem↔problem by the
+                      potion+SPECTER2 ensemble (pipeline/embed/, docs/embeddings.md §4)
+  lacuna link --knn → paper↔problem and problem↔problem edges from the kNN file (measured
+                      thresholds), exact/source edges, PageRank, momentum (docs/embeddings.md)
   lacuna rank       → feature extraction + LightGBM inference (Go) + problem ranking
   lacuna contrib votes → issue reactions → `votes` scores
   lacuna snapshot build → lacuna.db.zst + manifest.json (+ daily delta) → release "data-latest" (docs/snapshot.md)
@@ -40,7 +44,7 @@ internal/httpx/      shared HTTP client: User-Agent "lacuna/<version> (+https://
                      per-host rate limit, retries with backoff, robots.txt respect, on-disk response cache
 internal/feed/       feed Source interface + one file per source + dedupe/merge
 internal/catalog/    open-problem sources + dedupe/merge
-internal/embed/      pure-Go encoder for docs and queries (static/model2vec-style, one vector space; docs/embeddings.md),
+internal/embed/      pure-Go encoder for docs and queries (static/model2vec-style; SPECTER2 only on the runner for edges; docs/embeddings.md),
                      vector storage (float16/int8 blobs), brute-force cosine top-k
 internal/link/       linking + graph + PageRank + "movement" (new papers per problem)
 internal/rank/       features, baselines, LightGBM inference (github.com/dmitryikh/leaves), problem ranking
