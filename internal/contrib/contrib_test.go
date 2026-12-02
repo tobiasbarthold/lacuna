@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -73,7 +74,7 @@ func TestTemplatesMatchForms(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		s := string(b)
+		s := strings.ReplaceAll(string(b), "\r\n", "\n") // Windows checkouts may convert line endings
 		if !strings.Contains(s, `title: "`+k.TitlePrefix()+`"`) || !strings.Contains(s, `"`+string(k)+`"`) {
 			t.Errorf("%s: title prefix or kind label missing", k)
 		}
@@ -443,7 +444,7 @@ func TestDeviceFlowAndToken(t *testing.T) {
 		t.Fatal(err)
 	}
 	fi, err := os.Stat(TokenPath(dir))
-	if err != nil || fi.Mode().Perm() != 0o600 {
+	if err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600) { // Windows has no POSIX modes (the profile dir is private)
 		t.Fatalf("token file mode %v %v", fi.Mode(), err)
 	}
 	got, err := LoadToken(dir)

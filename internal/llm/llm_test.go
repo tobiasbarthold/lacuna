@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -180,6 +181,9 @@ func TestOpenAIFixture(t *testing.T) {
 // arguments and working directory.
 func fakeOpencode(t *testing.T, lines ...string) (bin, argsFile string) {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake opencode binary is a shell script")
+	}
 	dir := t.TempDir()
 	argsFile = filepath.Join(dir, "args")
 	var sb strings.Builder

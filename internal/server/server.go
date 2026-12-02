@@ -73,6 +73,7 @@ type Server struct {
 	walSeen   string    // WAL state waiting for the quiet period
 	walSince  time.Time // when walSeen was first observed
 	walFirst  time.Time // first unseen WAL change of the current write burst
+	retired   []*snapshot
 	clock     func() time.Time
 
 	encMu  sync.Mutex
@@ -154,6 +155,10 @@ func (s *Server) Close() error {
 		s.snap.close()
 		s.snap = nil
 	}
+	for _, r := range s.retired {
+		r.close()
+	}
+	s.retired = nil
 	return s.user.Close()
 }
 
@@ -282,8 +287,7 @@ func (s *Server) reload(ctx context.Context, force bool) {
 	}
 	if sig.main == "" {
 		if s.snap != nil {
-			old := s.snap
-			time.AfterFunc(time.Minute, old.close)
+			s.retire(s.snap)
 			s.snap = nil
 		}
 		s.snapErr = errNoSnapshot
@@ -312,10 +316,27 @@ func (s *Server) reload(ctx context.Context, force bool) {
 	}
 	s.opt.Logf("serve: snapshot loaded: %d items, %d problems in %v", len(sn.items), len(sn.problems), time.Since(start).Round(time.Millisecond))
 	if s.snap != nil {
-		old := s.snap
-		time.AfterFunc(time.Minute, old.close) // in-flight requests may still use it
+		s.retire(s.snap) // in-flight requests may still use it
 	}
 	s.snap, s.snapErr = sn, nil
+}
+
+// retire closes a replaced snapshot after a minute (in-flight requests may still use it); Close
+// closes retired ones at once, so no handle survives the server (Windows cannot swap or delete
+// an open file). Called with s.mu held.
+func (s *Server) retire(old *snapshot) {
+	s.retired = append(s.retired, old)
+	time.AfterFunc(time.Minute, func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		for i, r := range s.retired {
+			if r == old {
+				s.retired = append(s.retired[:i], s.retired[i+1:]...)
+				old.close()
+				return
+			}
+		}
+	})
 }
 
 // snapshot returns the current snapshot or errNoSnapshot.
