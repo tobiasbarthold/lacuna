@@ -68,7 +68,7 @@ func TestFromEnvAndNew(t *testing.T) {
 
 func TestExtractJSON(t *testing.T) {
 	for in, want := range map[string]string{
-		`{"a":1}`:                                    `{"a":1}`,
+		`{"a":1}`: `{"a":1}`,
 		"<think>hmm {no}</think>\n```json\n[1,2]\n```": `[1,2]`,
 		`Sure! Here: {"queries": ["x"]} hope it helps`: `{"queries": ["x"]}`,
 		`{broken {"ok":true}`:                          `{"ok":true}`,
