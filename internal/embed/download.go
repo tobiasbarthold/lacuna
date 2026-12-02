@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -16,8 +17,12 @@ import (
 // DefaultModel is the production encoder (chosen by measurement, docs/embeddings.md).
 const DefaultModel = "potion-science-32M"
 
-// ReleaseBase is where model files are published (scripts/publish-model.sh); a var for tests.
-var ReleaseBase = "https://github.com/tobiasbarthold/lacuna/releases/download/models/"
+// ReleaseAPI is the GitHub API URL of the release holding the model files
+// (scripts/publish-model.sh); a var for tests. The browser URL
+// github.com/<owner>/<repo>/releases/download/... is disallowed for robots by
+// github.com/robots.txt (Disallow: /*/*/download/*), so the asset is fetched via the
+// REST API (api.github.com has no robots.txt), which redirects to the asset host.
+var ReleaseAPI = "https://api.github.com/repos/tobiasbarthold/lacuna/releases/tags/models"
 
 // ModelInfo pins a published model file.
 type ModelInfo struct {
@@ -52,7 +57,33 @@ func Ensure(ctx context.Context, client *httpx.Client, dataDir, name string) (st
 			MaxBodyBytes: 512 << 20,
 		})
 	}
-	resp, err := client.Get(ctx, ReleaseBase+"model-"+name, httpx.NoCache())
+	var auth []httpx.Option
+	if tok := os.Getenv("GITHUB_TOKEN"); tok != "" {
+		auth = append(auth, httpx.WithHeader("Authorization", "Bearer "+tok))
+	}
+	rel, err := client.Get(ctx, ReleaseAPI, append(auth, httpx.NoCache(), httpx.WithHeader("Accept", "application/vnd.github+json"))...)
+	if err != nil {
+		return "", fmt.Errorf("embed: model release: %w", err)
+	}
+	var release struct {
+		Assets []struct {
+			Name string `json:"name"`
+			URL  string `json:"url"`
+		} `json:"assets"`
+	}
+	if err := json.Unmarshal(rel.Body, &release); err != nil {
+		return "", fmt.Errorf("embed: model release: %w", err)
+	}
+	assetURL := ""
+	for _, a := range release.Assets {
+		if a.Name == "model-"+name {
+			assetURL = a.URL
+		}
+	}
+	if assetURL == "" {
+		return "", fmt.Errorf("embed: release has no asset model-%s", name)
+	}
+	resp, err := client.Get(ctx, assetURL, append(auth, httpx.NoCache(), httpx.WithHeader("Accept", "application/octet-stream"))...)
 	if err != nil {
 		return "", fmt.Errorf("embed: download model %s: %w", name, err)
 	}
