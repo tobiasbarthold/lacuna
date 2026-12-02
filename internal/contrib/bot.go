@@ -15,7 +15,7 @@ type Event struct {
 
 // BotResult tells the workflow what to do on GitHub.
 type BotResult struct {
-	Action       string   `json:"action"` // accepted | rejected | removed | unchanged | ignored
+	Action       string   `json:"action"` // accepted | pending | rejected | rate-limited | removed | unchanged | ignored
 	Kind         Kind     `json:"kind,omitempty"`
 	Issue        int      `json:"issue"`
 	File         string   `json:"file,omitempty"` // contribution file (relative to the contrib dir's parent)
@@ -25,11 +25,13 @@ type BotResult struct {
 	Comment      string   `json:"comment,omitempty"` // markdown to post ("" = none)
 }
 
-// Check processes one issue event against the catalog and the contrib dir: valid
-// contributions are written to dir (accepted), invalid or duplicate ones are reported
-// (rejected, and an earlier accepted file is withdrawn), issues closed as "not planned"
-// are withdrawn (removed). Ordinary issues are ignored.
-func Check(ctx context.Context, cat Catalog, ev Event, dir string) (BotResult, error) {
+// Check processes one issue event against the catalog and the contrib dir. Valid
+// contributions that a maintainer approved (rv, see Review) are written to dir (accepted);
+// valid but unapproved ones wait (pending, and an earlier approved file is withdrawn, e.g.
+// after an edit); invalid or duplicate ones are reported (rejected, earlier file withdrawn);
+// issues closed as "not planned" are withdrawn (removed); authors over the rate limit are
+// not processed (rate-limited). Vote issues need no approval. Ordinary issues are ignored.
+func Check(ctx context.Context, cat Catalog, ev Event, dir string, rv Review) (BotResult, error) {
 	is := ev.Issue
 	res := BotResult{Issue: is.Number, AddLabels: []string{}, RemoveLabels: []string{}}
 	c, ok, formErrs := Parse(is)
@@ -61,6 +63,16 @@ func Check(ctx context.Context, cat Catalog, ev Event, dir string) (BotResult, e
 		return res, nil
 	}
 	res.AddLabels = []string{LabelContribution, string(c.Kind)}
+	if rv.RateLimited() {
+		res.Action = "rate-limited"
+		res.AddLabels = append(res.AddLabels, LabelRateLimited)
+		if !is.hasLabel(LabelRateLimited) {
+			res.Comment = botComment(fmt.Sprintf("@%s opened %d issues in the 24 hours up to this one; the bot processes at most %d per author and day, "+
+				"so this one is skipped. A maintainer can still approve it (label `approved`).", c.Author, rv.RecentIssues, MaxIssuesPerDay))
+		}
+		return res, nil
+	}
+	res.RemoveLabels = append(res.RemoveLabels, LabelRateLimited)
 	reject := func(errs []string, dup string) (BotResult, error) {
 		removed, err := Remove(dir, is.Number)
 		if err != nil {
@@ -68,7 +80,7 @@ func Check(ctx context.Context, cat Catalog, ev Event, dir string) (BotResult, e
 		}
 		res.Action, res.Changed = "rejected", removed
 		res.AddLabels = append(res.AddLabels, LabelNeedsFix)
-		res.RemoveLabels = append(res.RemoveLabels, LabelAccepted)
+		res.RemoveLabels = append(res.RemoveLabels, LabelAccepted, LabelPending)
 		if dup != "" {
 			res.AddLabels = append(res.AddLabels, LabelDuplicate)
 		}
@@ -100,13 +112,20 @@ func Check(ctx context.Context, cat Catalog, ev Event, dir string) (BotResult, e
 	if len(errs) > 0 {
 		return reject(errs, dup)
 	}
+	res.RemoveLabels = append(res.RemoveLabels, LabelNeedsFix, LabelDuplicate)
+	if c.Kind != KindVote && !rv.Approved {
+		return pending(res, c, is, rv, dir)
+	}
+	if c.Kind != KindVote {
+		c.Approval = &Approval{By: rv.By, At: rv.At.UTC()}
+	}
 	changed, err := c.Save(dir)
 	if err != nil {
 		return res, err
 	}
 	res.Changed = changed
 	res.AddLabels = append(res.AddLabels, LabelAccepted)
-	res.RemoveLabels = append(res.RemoveLabels, LabelNeedsFix, LabelDuplicate)
+	res.RemoveLabels = append(res.RemoveLabels, LabelPending)
 	if !changed {
 		res.Action = "unchanged"
 		return res, nil
@@ -116,9 +135,48 @@ func Check(ctx context.Context, cat Catalog, ev Event, dir string) (BotResult, e
 	return res, nil
 }
 
+// pending handles a valid contribution without a valid approval: an earlier approved file is
+// withdrawn, an approved label that no longer counts (edit after approval) is removed.
+func pending(res BotResult, c Contribution, is Issue, rv Review, dir string) (BotResult, error) {
+	removed, err := Remove(dir, is.Number)
+	if err != nil {
+		return res, err
+	}
+	res.Action, res.Changed = "pending", removed
+	res.AddLabels = append(res.AddLabels, LabelPending)
+	res.RemoveLabels = append(res.RemoveLabels, LabelAccepted)
+	var b strings.Builder
+	switch {
+	case rv.EditedAfterApproval:
+		res.RemoveLabels = append(res.RemoveLabels, LabelApproved)
+		b.WriteString("This issue was edited after a maintainer approved it, so the approval no longer applies")
+		if removed {
+			b.WriteString(" and the approved version is withdrawn from the next daily snapshot")
+		}
+		b.WriteString(". A maintainer needs to review the new text and apply the `approved` label again.")
+	case rv.Reason != "":
+		res.RemoveLabels = append(res.RemoveLabels, LabelApproved)
+		b.WriteString("The `approved` label does not count: " + rv.Reason + ". Only maintainers can approve contributions.")
+	case removed:
+		b.WriteString("The approval was withdrawn; the contribution leaves the next daily snapshot until a maintainer approves it again.")
+	case !is.hasLabel(LabelPending):
+		fmt.Fprintf(&b, "Thanks @%s – the form is complete and no duplicate was found. ", c.Author)
+		b.WriteString("A maintainer reviews every contribution before it enters the catalog (label `approved`); ")
+		b.WriteString("until then it is pending. Edits are welcome – every edit is checked again (and needs a new approval once approved).")
+	}
+	if b.Len() > 0 {
+		res.Comment = botComment(b.String())
+	}
+	return res, nil
+}
+
 func acceptedText(c Contribution) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Thanks @%s – accepted. ", c.Author)
+	fmt.Fprintf(&b, "Thanks @%s – accepted", c.Author)
+	if c.Approval != nil && c.Approval.By != "" {
+		fmt.Fprintf(&b, " (approved by @%s)", c.Approval.By)
+	}
+	b.WriteString(". ")
 	switch c.Kind {
 	case KindProblem:
 		fmt.Fprintf(&b, "**%s** (%s, %s) enters the catalog as `%s` with the next daily snapshot.", c.Problem.Title,

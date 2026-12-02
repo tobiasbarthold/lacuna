@@ -163,32 +163,35 @@ func TestRenderBodyRoundTripAndURL(t *testing.T) {
 	}
 }
 
+// ok is a valid maintainer approval.
+var ok = Review{Approved: true, By: "maintainer", At: time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)}
+
 func TestBotCheckFlow(t *testing.T) {
 	st := catalogDB(t)
 	cat := StoreCatalog{st}
 	dir := filepath.Join(t.TempDir(), "contrib")
 
-	res, err := Check(ctx, cat, loadEvent(t, "event_problem.json"), dir)
+	res, err := Check(ctx, cat, loadEvent(t, "event_problem.json"), dir, ok)
 	if err != nil || res.Action != "accepted" || !res.Changed || res.File != "contrib/problems/101.json" || !strings.Contains(res.Comment, "community:101") {
 		t.Fatalf("problem: %+v %v", res, err)
 	}
 	// Editing without changes: no new comment.
 	ev := loadEvent(t, "event_problem.json")
 	ev.Action = "edited"
-	if res, _ := Check(ctx, cat, ev, dir); res.Action != "unchanged" || res.Comment != "" {
+	if res, _ := Check(ctx, cat, ev, dir, ok); res.Action != "unchanged" || res.Comment != "" {
 		t.Fatalf("unchanged edit: %+v", res)
 	}
 	// A second issue with the same problem is a duplicate of #101.
 	dup := loadEvent(t, "event_problem.json")
 	dup.Issue.Number = 110
-	if res, _ := Check(ctx, cat, dup, dir); res.Action != "rejected" || !contains(res.AddLabels, LabelDuplicate) || !strings.Contains(res.Comment, "#101") {
+	if res, _ := Check(ctx, cat, dup, dir, ok); res.Action != "rejected" || !contains(res.AddLabels, LabelDuplicate) || !strings.Contains(res.Comment, "#101") {
 		t.Fatalf("duplicate contribution: %+v", res)
 	}
 	// A problem already in the catalog (same title as lts:2) is a duplicate.
 	tp := loadEvent(t, "event_problem.json")
 	tp.Issue.Number = 111
 	tp.Issue.Body = strings.Replace(tp.Issue.Body, "Unit distance graphs of the plane with chromatic number seven", "The twin prime conjecture", 1)
-	if res, _ := Check(ctx, cat, tp, dir); res.Action != "rejected" || !strings.Contains(res.Comment, "lts:2") {
+	if res, _ := Check(ctx, cat, tp, dir, ok); res.Action != "rejected" || !strings.Contains(res.Comment, "lts:2") {
 		t.Fatalf("catalog duplicate: %+v", res)
 	}
 	// Same source URL as a catalog record.
@@ -196,62 +199,62 @@ func TestBotCheckFlow(t *testing.T) {
 	su.Issue.Number = 112
 	su.Issue.Body = strings.Replace(su.Issue.Body, "Unit distance graphs of the plane with chromatic number seven", "A completely different long problem title", 1)
 	su.Issue.Body = strings.Replace(su.Issue.Body, "https://en.wikipedia.org/wiki/Hadwiger%E2%80%93Nelson_problem", "https://www.erdosproblems.com/1", 1)
-	if res, _ := Check(ctx, cat, su, dir); res.Action != "rejected" || !strings.Contains(res.Comment, "same source URL") {
+	if res, _ := Check(ctx, cat, su, dir, ok); res.Action != "rejected" || !strings.Contains(res.Comment, "same source URL") {
 		t.Fatalf("source URL duplicate: %+v", res)
 	}
 
-	if res, _ := Check(ctx, cat, loadEvent(t, "event_link.json"), dir); res.Action != "accepted" {
+	if res, _ := Check(ctx, cat, loadEvent(t, "event_link.json"), dir, ok); res.Action != "accepted" {
 		t.Fatalf("link: %+v", res)
 	}
 	link2 := loadEvent(t, "event_link.json")
 	link2.Issue.Number = 120
 	link2.Issue.Body = strings.Replace(link2.Issue.Body, "https://arxiv.org/abs/2612.00001v2", "2612.00001", 1)
-	if res, _ := Check(ctx, cat, link2, dir); res.Action != "rejected" || !strings.Contains(res.Comment, "#102") {
+	if res, _ := Check(ctx, cat, link2, dir, ok); res.Action != "rejected" || !strings.Contains(res.Comment, "#102") {
 		t.Fatalf("duplicate link: %+v", res)
 	}
 	unknown := loadEvent(t, "event_link.json")
 	unknown.Issue.Number = 121
 	unknown.Issue.Body = strings.Replace(unknown.Issue.Body, "erdos:1", "erdos:99999", 1)
-	if res, _ := Check(ctx, cat, unknown, dir); res.Action != "rejected" || !strings.Contains(res.Comment, "Unknown problem") {
+	if res, _ := Check(ctx, cat, unknown, dir, ok); res.Action != "rejected" || !strings.Contains(res.Comment, "Unknown problem") {
 		t.Fatalf("unknown problem: %+v", res)
 	}
-	if res, _ := Check(ctx, cat, loadEvent(t, "event_correction.json"), dir); res.Action != "accepted" {
+	if res, _ := Check(ctx, cat, loadEvent(t, "event_correction.json"), dir, ok); res.Action != "accepted" {
 		t.Fatalf("correction: %+v", res)
 	}
 	noop := loadEvent(t, "event_correction.json")
 	noop.Issue.Number = 130
 	noop.Issue.Body = strings.Replace(noop.Issue.Body, "partial", "open", 1)
-	if res, _ := Check(ctx, cat, noop, dir); res.Action != "rejected" || !strings.Contains(res.Comment, "already") {
+	if res, _ := Check(ctx, cat, noop, dir, ok); res.Action != "rejected" || !strings.Contains(res.Comment, "already") {
 		t.Fatalf("no-op correction: %+v", res)
 	}
 	// Vote issues: valid target, then a second one for the same target is a duplicate.
 	vote := Event{Action: "opened", Issue: Issue{Number: 140, Title: VoteTitle(VoteTarget{"problem", "erdos:1"}, "Erdős problem 1"),
 		Body: RenderBody(KindVote, map[string]string{"target": "`problem:erdos:1`"})}}
-	if res, _ := Check(ctx, cat, vote, dir); res.Action != "accepted" {
+	if res, _ := Check(ctx, cat, vote, dir, ok); res.Action != "accepted" {
 		t.Fatalf("vote: %+v", res)
 	}
 	vote.Issue.Number = 141
-	if res, _ := Check(ctx, cat, vote, dir); res.Action != "rejected" || !strings.Contains(res.Comment, "#140") {
+	if res, _ := Check(ctx, cat, vote, dir, ok); res.Action != "rejected" || !strings.Contains(res.Comment, "#140") {
 		t.Fatalf("duplicate vote issue: %+v", res)
 	}
 	// An edit that breaks an accepted contribution withdraws it.
 	br := loadEvent(t, "event_link.json")
 	br.Action = "edited"
 	br.Issue.Body = strings.Replace(br.Issue.Body, "erdos:1", "_No response_", 1)
-	if res, _ := Check(ctx, cat, br, dir); res.Action != "rejected" || !res.Changed {
+	if res, _ := Check(ctx, cat, br, dir, ok); res.Action != "rejected" || !res.Changed {
 		t.Fatalf("broken edit: %+v", res)
 	}
 	// Closing as not planned withdraws; closing as completed keeps.
 	cl := loadEvent(t, "event_correction.json")
 	cl.Action, cl.Issue.State, cl.Issue.StateReason = "closed", "closed", "completed"
-	if res, _ := Check(ctx, cat, cl, dir); res.Action != "unchanged" {
+	if res, _ := Check(ctx, cat, cl, dir, ok); res.Action != "unchanged" {
 		t.Fatalf("closed completed: %+v", res)
 	}
 	cl.Issue.StateReason = "not_planned"
-	if res, _ := Check(ctx, cat, cl, dir); res.Action != "removed" || !res.Changed {
+	if res, _ := Check(ctx, cat, cl, dir, ok); res.Action != "removed" || !res.Changed {
 		t.Fatalf("closed not planned: %+v", res)
 	}
-	if res, _ := Check(ctx, cat, loadEvent(t, "event_bug.json"), dir); res.Action != "ignored" || res.Comment != "" {
+	if res, _ := Check(ctx, cat, loadEvent(t, "event_bug.json"), dir, ok); res.Action != "ignored" || res.Comment != "" {
 		t.Fatalf("bug: %+v", res)
 	}
 	cs, err := Load(dir)
@@ -274,7 +277,7 @@ func TestImportAndVotes(t *testing.T) {
 	cat := StoreCatalog{st}
 	dir := filepath.Join(t.TempDir(), "contrib")
 	for _, f := range []string{"event_problem.json", "event_link.json", "event_correction.json"} {
-		if res, err := Check(ctx, cat, loadEvent(t, f), dir); err != nil || res.Action != "accepted" {
+		if res, err := Check(ctx, cat, loadEvent(t, f), dir, ok); err != nil || res.Action != "accepted" {
 			t.Fatalf("%s: %+v %v", f, res, err)
 		}
 	}
@@ -284,7 +287,7 @@ func TestImportAndVotes(t *testing.T) {
 	l2.Issue.Body = strings.Replace(l2.Issue.Body, "erdos:1", "lts:2", 1)
 	l2.Issue.Body = strings.Replace(l2.Issue.Body, "https://arxiv.org/abs/2612.00001v2", "https://doi.org/10.4007/annals.2014.179.3.7", 1)
 	l2.Issue.Body = strings.Replace(l2.Issue.Body, "Spectral gaps of random graphs", "Bounded gaps between primes", 1)
-	if res, _ := Check(ctx, cat, l2, dir); res.Action != "accepted" {
+	if res, _ := Check(ctx, cat, l2, dir, ok); res.Action != "accepted" {
 		t.Fatalf("doi link: %+v", res)
 	}
 	tst := loadEvent(t, "event_problem.json")
@@ -293,7 +296,7 @@ func TestImportAndVotes(t *testing.T) {
 		Name string `json:"name"`
 	}{LabelTest})
 	tst.Issue.Body = strings.Replace(tst.Issue.Body, "Unit distance graphs of the plane with chromatic number seven", "TEST: a clearly marked test problem title", 1)
-	if res, _ := Check(ctx, cat, tst, dir); res.Action != "accepted" || !strings.Contains(res.Comment, "test issue") {
+	if res, _ := Check(ctx, cat, tst, dir, ok); res.Action != "accepted" || !strings.Contains(res.Comment, "test issue") {
 		t.Fatalf("test issue: %+v", res)
 	}
 	cs, err := Load(dir)

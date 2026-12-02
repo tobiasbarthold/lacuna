@@ -1,13 +1,15 @@
 name: contrib-bot
 
 # Contribution bot (docs/snapshot.md#contributions): checks issue-form submissions (new problem, paper↔problem link,
-# correction, vote issue) against the latest data snapshot and contrib/, commits accepted contributions as JSON to
-# contrib/, withdraws them when an edit breaks them or the issue is closed as "not planned", and answers with a
-# comment and labels. Issue text is only read by `lacuna contrib check` from the event file (never interpolated
-# into shell commands).
+# correction, vote issue) against the latest data snapshot and contrib/. Valid contributions stay "pending" until a
+# maintainer applies the label "approved"; the bot then verifies via the API that the labeler has write access and
+# that the issue was not edited after the label, and only then commits the contribution as JSON to contrib/. An edit
+# after approval withdraws it until it is approved again; "closed as not planned" withdraws it; authors with more than
+# 10 issues in 24 h are skipped. Pending issues cause no commit. Issue text is only read by `lacuna contrib check`
+# through the API (never interpolated into shell commands).
 on:
   issues:
-    types: [opened, edited, reopened, closed]
+    types: [opened, edited, reopened, closed, labeled, unlabeled]
   workflow_dispatch: # re-check an existing issue (e.g. when GitHub dropped the issue event)
     inputs:
       issue:
@@ -30,7 +32,10 @@ defaults:
 
 jobs:
   check:
-    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.issue.pull_request }}
+    # label events only matter for the approval label (the bot's own label changes trigger no runs)
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' || (!github.event.issue.pull_request &&
+      ((github.event.action != 'labeled' && github.event.action != 'unlabeled') || github.event.label.name == 'approved')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -38,10 +43,10 @@ jobs:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       ISSUE: ${{ github.event.issue.number || inputs.issue }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main # the newest contrib/ (an older event sha could miss earlier contributions)
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: go.mod
           cache: true
@@ -52,13 +57,9 @@ jobs:
           "$RUNNER_TEMP/lacuna" update --data-dir "$RUNNER_TEMP/data" || echo "::warning::no snapshot available; validating against an empty catalog"
       - name: check the issue
         run: |
-          ev="$GITHUB_EVENT_PATH"
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            if ! [[ "$ISSUE" =~ ^[0-9]+$ ]]; then echo "bad issue number"; exit 1; fi
-            ev="$RUNNER_TEMP/event.json"
-            gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE" | jq '{action: (if .state == "closed" then "closed" else "opened" end), issue: .}' > "$ev"
-          fi
-          "$RUNNER_TEMP/lacuna" contrib check --data-dir "$RUNNER_TEMP/data" --event "$ev" --dir contrib --out "$RUNNER_TEMP/result.json"
+          if ! [[ "$ISSUE" =~ ^[0-9]+$ ]]; then echo "bad issue number"; exit 1; fi
+          # the issue, its labels and the approval state are read from the API at this moment (not from the event)
+          "$RUNNER_TEMP/lacuna" contrib check --data-dir "$RUNNER_TEMP/data" --issue "$ISSUE" --repo "$GITHUB_REPOSITORY" --dir contrib --out "$RUNNER_TEMP/result.json"
           jq 'del(.comment)' "$RUNNER_TEMP/result.json"
       - name: commit contrib/ changes
         run: |
@@ -76,8 +77,8 @@ jobs:
         run: |
           r="$RUNNER_TEMP/result.json"
           if [ "$(jq -r .action "$r")" = "ignored" ]; then exit 0; fi
-          for l in contribution new-problem paper-link correction vote accepted needs-fix duplicate test; do
-            gh label create "$l" --color "$(case $l in accepted) echo 2da44e;; needs-fix) echo d93f0b;; duplicate) echo cfd3d7;; test) echo fbca04;; *) echo 1d76db;; esac)" 2>/dev/null || true
+          for l in contribution new-problem paper-link correction vote accepted pending approved rate-limited needs-fix duplicate test; do
+            gh label create "$l" --color "$(case $l in accepted) echo 2da44e;; approved) echo 0e8a16;; pending) echo fbca04;; needs-fix|rate-limited) echo d93f0b;; duplicate) echo cfd3d7;; test) echo fef2c0;; *) echo 1d76db;; esac)" 2>/dev/null || true
           done
           add="$(jq -r '.add_labels | join(",")' "$r")"
           remove="$(jq -r '.remove_labels | join(",")' "$r")"

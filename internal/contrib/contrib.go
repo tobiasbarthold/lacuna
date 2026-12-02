@@ -23,12 +23,14 @@ const DefaultRepo = "tobiasbarthold/lacuna"
 
 // Contribution is one accepted contribution as committed to contrib/<kind dir>/<issue>.json.
 type Contribution struct {
-	Kind       Kind        `json:"kind"`
-	Issue      int         `json:"issue"`
-	URL        string      `json:"url"`
-	Author     string      `json:"author"`
-	CreatedAt  time.Time   `json:"created_at"`
-	Test       bool        `json:"test,omitempty"` // issues labelled "test": validated and stored, never imported
+	Kind      Kind      `json:"kind"`
+	Issue     int       `json:"issue"`
+	URL       string    `json:"url"`
+	Author    string    `json:"author"`
+	CreatedAt time.Time `json:"created_at"`
+	Test      bool      `json:"test,omitempty"` // issues labelled "test": validated and stored, never imported
+	// Approval: the maintainer approval this version was accepted with (votes need none).
+	Approval   *Approval   `json:"approval,omitempty"`
 	Problem    *NewProblem `json:"problem,omitempty"`
 	Link       *Link       `json:"link,omitempty"`
 	Correction *Correction `json:"correction,omitempty"`

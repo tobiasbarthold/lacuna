@@ -26,10 +26,12 @@ type ImportStats struct {
 	Corrections int      `json:"corrections"`     // corrections that changed a row
 	Votes       int      `json:"vote_targets"`
 	Test        int      `json:"test_skipped"`
+	Unapproved  int      `json:"unapproved_skipped"`
 	Unresolved  []string `json:"unresolved,omitempty"`
 }
 
-// Import applies accepted contributions to the pipeline database idempotently: contributed
+// Import applies accepted (maintainer-approved) contributions to the pipeline database
+// idempotently; files without an approval are skipped. Contributed
 // problems become problem_records of source "community" (merged into the catalog like any
 // source), links become community edges (with a stub paper item when the paper is not in
 // the feed), corrections overwrite one problem attribute. Contributions marked Test are
@@ -41,6 +43,10 @@ func Import(ctx context.Context, st *store.Store, cs []Contribution, now time.Ti
 	for _, c := range cs {
 		if c.Test {
 			stats.Test++
+			continue
+		}
+		if c.Kind != KindVote && (c.Approval == nil || c.Approval.By == "") {
+			stats.Unapproved++ // defence in depth: the bot only writes approved files
 			continue
 		}
 		live = append(live, c)

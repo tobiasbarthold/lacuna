@@ -362,15 +362,21 @@ func (g *GitHub) FindVoteIssue(ctx context.Context, t VoteTarget) (int, error) {
 // Vote reacts on target's vote issue (👍 for up, 👎 for down), opening the issue first if
 // nobody voted on target yet. It returns the issue number.
 func (g *GitHub) Vote(ctx context.Context, t VoteTarget, label string, up bool) (int, error) {
+	n, _, err := g.CastVote(ctx, t, label, up)
+	return n, err
+}
+
+// CastVote is Vote that also returns the reaction id (to take the vote back with Unreact).
+func (g *GitHub) CastVote(ctx context.Context, t VoteTarget, label string, up bool) (int, int64, error) {
 	n, err := g.FindVoteIssue(ctx, t)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	if n == 0 {
 		is, err := g.CreateIssue(ctx, Draft{Kind: KindVote, Title: strings.TrimPrefix(VoteTitle(t, label), KindVote.TitlePrefix()),
 			Values: map[string]string{"target": "`" + t.String() + "`"}})
 		if err != nil {
-			return 0, err
+			return 0, 0, err
 		}
 		n = is.Number
 	}
@@ -378,6 +384,14 @@ func (g *GitHub) Vote(ctx context.Context, t VoteTarget, label string, up bool) 
 	if !up {
 		content = "-1"
 	}
-	_, err = g.React(ctx, n, content)
-	return n, err
+	id, err := g.React(ctx, n, content)
+	return n, id, err
+}
+
+// LicenseConsent renders a ticked license box for kind k (the user agreed in the app).
+func LicenseConsent(k Kind) string {
+	if k == KindProblem {
+		return "- [X] I license this contribution under CC BY 4.0 and it contains no biology."
+	}
+	return "- [X] I license this contribution under CC BY 4.0."
 }

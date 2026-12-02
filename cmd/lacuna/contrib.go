@@ -32,9 +32,12 @@ func runContrib(ctx context.Context, args []string, stdout, stderr io.Writer) er
 	dbPath := fs.String("db", "", "database file (default <data-dir>/data/lacuna.db)")
 	dir := fs.String("dir", "contrib", "contributions directory (contrib/ of the repo)")
 	var event, out, issuesJSON, repo *string
+	var issueN *int
 	switch sub {
 	case "check":
-		event = fs.String("event", os.Getenv("GITHUB_EVENT_PATH"), "issues webhook payload (JSON)")
+		event = fs.String("event", "", "issues webhook payload (JSON; offline check, never approved)")
+		issueN = fs.Int("issue", 0, "read issue N and its review state (approved label, edits) from the GitHub API with $GITHUB_TOKEN")
+		repo = fs.String("repo", contrib.DefaultRepo, "repository of --issue")
 		out = fs.String("out", "", "write the result JSON here (default stdout)")
 	case "import":
 	case "votes":
@@ -61,15 +64,34 @@ func runContrib(ctx context.Context, args []string, stdout, stderr io.Writer) er
 	defer st.Close()
 	switch sub {
 	case "check":
-		b, err := os.ReadFile(*event)
-		if err != nil {
-			return fmt.Errorf("event: %w", err)
-		}
 		var ev contrib.Event
-		if err := json.Unmarshal(b, &ev); err != nil {
-			return fmt.Errorf("event: %w", err)
+		var rv contrib.Review
+		switch {
+		case *issueN > 0:
+			// The issue, its labels and the approval are read in one consistent API query at check
+			// time (never from the event payload), so a late run cannot approve newer text.
+			rc := &contrib.ReviewClient{HTTP: httpx.New(httpx.Options{Logf: log.New(stderr, "", log.LstdFlags).Printf}),
+				Repo: *repo, Token: os.Getenv("GITHUB_TOKEN")}
+			if ev.Issue, rv, err = rc.Fetch(ctx, *issueN); err != nil {
+				return err
+			}
+			ev.Action = "opened"
+			if ev.Issue.State == "closed" {
+				ev.Action = "closed"
+			}
+			fmt.Fprintf(stderr, "issue #%d: approved=%t by=%q reason=%q recent=%d trusted=%t\n", *issueN, rv.Approved, rv.By, rv.Reason, rv.RecentIssues, rv.AuthorTrusted)
+		case *event != "":
+			b, err := os.ReadFile(*event)
+			if err != nil {
+				return fmt.Errorf("event: %w", err)
+			}
+			if err := json.Unmarshal(b, &ev); err != nil {
+				return fmt.Errorf("event: %w", err)
+			}
+		default:
+			return fmt.Errorf("contrib check: need --issue N (GitHub API) or --event FILE")
 		}
-		res, err := contrib.Check(ctx, contrib.StoreCatalog{St: st}, ev, *dir)
+		res, err := contrib.Check(ctx, contrib.StoreCatalog{St: st}, ev, *dir, rv)
 		if err != nil {
 			return err
 		}
