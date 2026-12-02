@@ -201,10 +201,14 @@ func TestRunEndToEnd(t *testing.T) {
 			t.Errorf("non-finite score %s", k)
 		}
 	}
-	for _, s := range []string{ScorerRaw, ScorerImpact, ScorerTop} {
+	for _, s := range []string{ScorerRaw, ScorerImpact} {
 		if count["item|"+s] != nItems {
 			t.Errorf("item scorer %s: %d of %d items", s, count["item|"+s], nItems)
 		}
+	}
+	// Top is stored only for items of the last TopMaxAgeDays days.
+	if n := count["item|"+ScorerTop]; n == 0 || n >= nItems {
+		t.Errorf("item scorer top: %d of %d items (want only recent ones)", n, nItems)
 	}
 	for _, s := range []string{ScorerProblem, ScorerFame, ScorerMomentum, ScorerCentrality, ScorerTractability} {
 		if count["problem|"+s] != 4 {

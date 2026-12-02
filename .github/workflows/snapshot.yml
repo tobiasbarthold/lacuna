@@ -24,7 +24,7 @@ on:
 
 permissions:
   contents: write # release assets
-  actions: read # crawl-db artifact for bootstrapping
+  actions: write # crawl-db artifact for bootstrapping; keepalive (re-enable this workflow, docs/snapshot.md)
   issues: read # reaction votes
 
 concurrency:
@@ -80,6 +80,8 @@ jobs:
           else
             echo "crawling from scratch"
           fi
+      - name: repair stored data (idempotent, docs/snapshot.md)
+        run: ./lacuna repair --data-dir work
       - name: crawl feed
         run: |
           t0=$(date +%s)
@@ -136,12 +138,12 @@ jobs:
           t0=$(date +%s)
           prev=()
           if [ -f prev/lacuna.db ] && [ -f prev/manifest.json ]; then prev=(--prev prev/lacuna.db --prev-manifest prev/manifest.json); fi
-          ./lacuna snapshot build --data-dir work --out out --max-item-age 365d "${prev[@]}" -v
-          size="$(jq .full.size out/manifest.json)"
-          if [ "$size" -gt 140000000 ]; then
-            echo "::warning::snapshot is $size bytes (> 140 MB): rebuilding without item vectors"
-            ./lacuna snapshot build --data-dir work --out out --max-item-age 365d --drop-item-vectors "${prev[@]}" -v
-          fi
+          # Retention from the measured item size (docs/snapshot.md "Size"): 60 days of feed items, problem-addressing
+          # papers 90 days (problem momentum); hard limit 150 MB: the build prunes further and fails below 30 days.
+          ./lacuna snapshot build --data-dir work --out out --max-item-age 60d --linked-item-age 90d \
+            --max-size 150000000 --min-item-age 30d "${prev[@]}" -v
+          age="$(jq '.item_age_days // 0' out/manifest.json)"
+          if [ "${age%.*}" -lt 60 ]; then echo "::warning::size guard lowered the item retention to $age days"; fi
           echo "| snapshot build | $(( $(date +%s) - t0 )) |" >> times.md
           ls -l out
       - name: verify
@@ -158,7 +160,9 @@ jobs:
             gh release create "$TAG" --title "Daily data snapshot" --latest=false \
               --notes "Daily Lacuna data snapshot (manifest.json, lacuna.db.zst and deltas), replaced every day by the snapshot workflow. Install with \`lacuna update\`. Data licenses: see DATA_SOURCES.md."
           fi
-          files=(out/lacuna.db.zst)
+          # Versioned names (lacuna-<version>.db.zst, delta-<from>-<to>.db.zst): new files first, then the manifest,
+          # then old files are deleted – a client always finds every file its manifest names.
+          files=("out/$(jq -r .full.name out/manifest.json)")
           new_delta="$(jq -r '(.deltas // [])[-1].name // empty' out/manifest.json)"
           if [ -n "$new_delta" ]; then files+=("out/$new_delta"); fi
           gh release upload "$TAG" "${files[@]}" --clobber
@@ -178,6 +182,10 @@ jobs:
             ./lacuna update --data-dir check-delta --json | tee update-delta.json
           fi
           echo "| install check | $(( $(date +%s) - t0 )) |" >> times.md
+      - name: keepalive (GitHub disables scheduled workflows after 60 days without repository activity)
+        if: always()
+        continue-on-error: true
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/snapshot.yml/enable" && echo "workflow enabled (keepalive)"
       - name: job summary
         if: always()
         run: |
@@ -190,7 +198,7 @@ jobs:
               echo
               jq -r '"rows: " + (.tables | to_entries | map("\(.key) \(.value)") | join(", "))' out/manifest.json
               echo
-              jq -r '"pruned: \(.pruned // {})"' out/manifest.json
+              jq -r '"pruned: \(.pruned // {}) · item retention \(.item_age_days // "all") days"' out/manifest.json
             fi
             if [ -f update-delta.json ]; then echo; echo "user update from yesterday: \`$(cat update-delta.json)\`"; fi
             echo

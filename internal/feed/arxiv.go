@@ -76,7 +76,7 @@ func parseArxivFeed(body []byte, now time.Time) ([]model.Item, error) {
 				continue
 			}
 		}
-		fields := ArxivFields(e.Categories)
+		fields := ArxivItemFields(e.Categories)
 		if len(fields) == 0 || arxivIsBio(e.Categories, e.Title) {
 			continue
 		}
@@ -111,7 +111,30 @@ func parseArxivFeed(body []byte, now time.Time) ([]model.Item, error) {
 	return out, nil
 }
 
-// ArxivFields maps arXiv categories to Lacuna fields. Cross-listed papers keep all fields.
+// arxivAliasCross are arXiv category aliases that arXiv adds automatically next to their
+// canonical twin (cs.IT ↔ math.IT, math-ph ↔ math.MP, math.ST ↔ stat.TH, math.NA ↔ cs.NA).
+// As a cross-list they say nothing about the paper's field: every cs.IT paper (MIMO, UAV,
+// wireless) is also math.IT, which must not put it into Mathematics.
+var arxivAliasCross = map[string]bool{"math.IT": true, "math.MP": true, "stat.TH": true, "cs.NA": true}
+
+// ArxivItemFields are the Lacuna fields of a paper with categories cats (primary first): the
+// primary category's fields plus those of genuine cross-lists; alias cross-lists
+// (arxivAliasCross) only count as the primary category. Papers whose primary category is
+// outside Lacuna's fields and that have no genuine in-scope cross-list get no field.
+func ArxivItemFields(cats []string) []model.Field {
+	keep := make([]string, 0, len(cats))
+	for i, c := range cats {
+		if c = strings.TrimSpace(c); i > 0 && arxivAliasCross[c] {
+			continue
+		}
+		keep = append(keep, c)
+	}
+	return ArxivFields(keep)
+}
+
+// ArxivFields maps arXiv categories to Lacuna fields; every category counts (the mapping the
+// ranking model was trained with: features n_fields / field_id). Item fields use
+// ArxivItemFields.
 func ArxivFields(cats []string) []model.Field {
 	var fs []model.Field
 	for _, c := range cats {

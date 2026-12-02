@@ -232,7 +232,7 @@ func inspireToItems(r inspireResponse, now time.Time) []model.Item {
 				it.Aliases = append(it.Aliases, it.ID)
 				it.ID = "arxiv:" + id
 				it.URL = "https://arxiv.org/abs/" + id
-				it.Fields = model.NormalizeFields(append(it.Fields, ArxivFields(md.ArxivEprints[0].Categories)...))
+				it.Fields = model.NormalizeFields(append(it.Fields, ArxivItemFields(md.ArxivEprints[0].Categories)...))
 				it.Tags = append(it.Tags, md.ArxivEprints[0].Categories...)
 			}
 		}

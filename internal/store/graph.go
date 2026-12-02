@@ -3,6 +3,8 @@ package store
 import (
 	"context"
 	"database/sql"
+	"math"
+	"sort"
 	"strings"
 	"time"
 
@@ -206,14 +208,52 @@ func (s *Store) CountEdges(ctx context.Context) (map[string]int, error) {
 	return out, rows.Err()
 }
 
-// ReplaceScores replaces all scores of scorer for kind with values.
+// ReplaceScores replaces all scores of scorer for kind with values. Only rows whose value
+// changed are written (with computed_at = now); unchanged rows keep their computed_at, and
+// rows absent from values are deleted. A daily rerun with mostly equal scores therefore
+// leaves the table (and a snapshot delta) almost untouched.
 func ReplaceScores(ctx context.Context, q Querier, kind, scorer string, values map[string]float64, now time.Time) error {
-	if _, err := q.ExecContext(ctx, `DELETE FROM scores WHERE owner_kind = ? AND scorer = ?`, kind, scorer); err != nil {
+	rows, err := q.QueryContext(ctx, `SELECT owner_id, value FROM scores WHERE owner_kind = ? AND scorer = ?`, kind, scorer)
+	if err != nil {
 		return err
 	}
+	old := map[string]float64{}
+	for rows.Next() {
+		var id string
+		var v float64
+		if err := rows.Scan(&id, &v); err != nil {
+			rows.Close()
+			return err
+		}
+		old[id] = v
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	ids := make([]string, 0, len(old))
+	for id := range old {
+		if _, keep := values[id]; !keep {
+			ids = append(ids, id)
+		}
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		if _, err := q.ExecContext(ctx, `DELETE FROM scores WHERE owner_kind = ? AND owner_id = ? AND scorer = ?`, kind, id, scorer); err != nil {
+			return err
+		}
+	}
+	ids = ids[:0]
 	for id, v := range values {
-		if _, err := q.ExecContext(ctx, `INSERT INTO scores(owner_kind, owner_id, scorer, value, computed_at) VALUES(?,?,?,?,?)`,
-			kind, id, scorer, v, unix(now)); err != nil {
+		if o, ok := old[id]; !ok || o != v && !(math.IsNaN(o) && math.IsNaN(v)) {
+			ids = append(ids, id)
+		}
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		if _, err := q.ExecContext(ctx, `INSERT INTO scores(owner_kind, owner_id, scorer, value, computed_at) VALUES(?,?,?,?,?)
+			ON CONFLICT(owner_kind, owner_id, scorer) DO UPDATE SET value = excluded.value, computed_at = excluded.computed_at`,
+			kind, id, scorer, values[id], unix(now)); err != nil {
 			return err
 		}
 	}

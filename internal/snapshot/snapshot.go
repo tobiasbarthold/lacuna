@@ -27,11 +27,17 @@ const FormatVersion = 1
 // Asset names inside a snapshot directory / release.
 const (
 	ManifestName = "manifest.json"
-	FullName     = "lacuna.db.zst"
+	// FullName was the unversioned full asset of format-1 builds before 2026-12-03; builds now
+	// name it FullNameFor(version) so a client never sees a full file replaced under a
+	// manifest that does not describe it (clients read the name from the manifest).
+	FullName = "lacuna.db.zst"
 	// RawName is the uncompressed snapshot database the build leaves next to the assets
 	// (not uploaded; the next build's delta base when the directory is reused).
 	RawName = "lacuna.db"
 )
+
+// FullNameFor is the full snapshot's asset name for version v (lacuna-<v>.db.zst).
+func FullNameFor(v string) string { return "lacuna-" + v + ".db.zst" }
 
 // Meta keys the build writes into the snapshot database.
 const (
@@ -62,18 +68,21 @@ type Delta struct {
 
 // Manifest describes the latest snapshot and the deltas leading to it.
 type Manifest struct {
-	Format       int               `json:"format"`
-	Version      string            `json:"version"` // e.g. 20261202T031500Z (UTC build time)
-	Schema       int               `json:"schema"`  // store schema version (PRAGMA user_version)
-	BuiltAt      time.Time         `json:"built_at"`
-	BuiltBy      string            `json:"built_by"`     // lacuna version
-	ContentHash  string            `json:"content_hash"` // logical hash of all shipped rows
-	Full         File              `json:"full"`
-	Deltas       []Delta           `json:"deltas"` // oldest first; consecutive (Deltas[i].To == Deltas[i+1].From)
-	Tables       map[string]int64  `json:"tables"` // rows per shipped table
-	Models       map[string]string `json:"models"` // embedding / ranking model versions
-	Pruned       map[string]int64  `json:"pruned,omitempty"`
-	BuildSeconds float64           `json:"build_seconds"`
+	Format      int               `json:"format"`
+	Version     string            `json:"version"` // e.g. 20261202T031500Z (UTC build time)
+	Schema      int               `json:"schema"`  // store schema version (PRAGMA user_version)
+	BuiltAt     time.Time         `json:"built_at"`
+	BuiltBy     string            `json:"built_by"`     // lacuna version
+	ContentHash string            `json:"content_hash"` // logical hash of all shipped rows
+	Full        File              `json:"full"`
+	Deltas      []Delta           `json:"deltas"` // oldest first; consecutive (Deltas[i].To == Deltas[i+1].From)
+	Tables      map[string]int64  `json:"tables"` // rows per shipped table
+	Models      map[string]string `json:"models"` // embedding / ranking model versions
+	Pruned      map[string]int64  `json:"pruned,omitempty"`
+	// ItemAgeDays is the feed-item retention the build used (0 = all kept); lower than
+	// requested when the size guard had to prune further.
+	ItemAgeDays  float64 `json:"item_age_days,omitempty"`
+	BuildSeconds float64 `json:"build_seconds"`
 }
 
 // ReadManifest parses a manifest file.

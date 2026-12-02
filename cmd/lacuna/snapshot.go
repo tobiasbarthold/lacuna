@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -38,6 +39,9 @@ func runSnapshot(ctx context.Context, args []string, stdout, stderr io.Writer) e
 	prevManifest := fs.String("prev-manifest", "", "previous manifest.json (its deltas are carried over)")
 	keep := fs.Int("keep-deltas", 7, "deltas kept in the manifest")
 	maxAge := fs.String("max-item-age", "", "drop feed items first seen and published longer ago (e.g. 365d; default keep all)")
+	linkedAge := fs.String("linked-item-age", "", "keep items that address a problem up to this age (e.g. 90d; default = max-item-age)")
+	maxSize := fs.Int64("max-size", 0, "hard limit of the compressed snapshot in bytes: prune items further, fail at --min-item-age (0 = no limit)")
+	minAge := fs.String("min-item-age", "30d", "item retention the size guard never goes below")
 	dropVec := fs.Bool("drop-item-vectors", false, "drop item embeddings (recomputable with lacuna link)")
 	level := fs.Int("level", int(snapshot.DefaultLevel), "zstd level 1 (fastest) .. 4 (best)")
 	ver := fs.String("version", "", "snapshot version (default UTC build time, 20061212T150405Z)")
@@ -64,7 +68,16 @@ func runSnapshot(ctx context.Context, args []string, stdout, stderr io.Writer) e
 	if err != nil {
 		return err
 	}
+	lage, err := parseAge(*linkedAge)
+	if err != nil {
+		return err
+	}
+	mage, err := parseAge(*minAge)
+	if err != nil {
+		return err
+	}
 	opt := snapshot.BuildOptions{Source: *dbPath, OutDir: *out, PrevDB: *prev, KeepDeltas: *keep, MaxItemAge: age,
+		LinkedItemAge: lage, MaxBytes: *maxSize, MinItemAge: mage,
 		DropItemVectors: *dropVec, Version: *ver, Level: snapshot.Level(*level)}
 	if *verbose {
 		opt.Logf = log.New(stderr, "", log.LstdFlags).Printf
@@ -88,7 +101,7 @@ func runSnapshot(ctx context.Context, args []string, stdout, stderr io.Writer) e
 	for _, d := range m.Deltas {
 		fmt.Fprintf(stdout, "  %-40s %s (%d upserts, %d deletes)\n", d.Name, mb(d.Size), d.Upserts, d.Deletes)
 	}
-	fmt.Fprintf(stdout, "  content hash %s\n  tables %v\n  pruned %v\n  models %v\n", m.ContentHash, m.Tables, m.Pruned, m.Models)
+	fmt.Fprintf(stdout, "  content hash %s\n  tables %v\n  pruned %v (item retention %.0f days)\n  models %v\n", m.ContentHash, m.Tables, m.Pruned, m.ItemAgeDays, m.Models)
 	return nil
 }
 
@@ -121,6 +134,7 @@ func runUpdate(ctx context.Context, args []string, stdout, stderr io.Writer) err
 	dbPath := fs.String("db", "", "database file (default <data-dir>/data/lacuna.db)")
 	from := fs.String("from", "", "snapshot source: GitHub release API URL, http(s) base URL or local directory (default the data-latest release)")
 	full := fs.Bool("full", false, "always download the full snapshot")
+	replaceLocal := fs.Bool("replace-local", false, "replace a locally crawled database (not from a snapshot) with the snapshot")
 	jsonOut := fs.Bool("json", false, "print the result as JSON")
 	verbose := fs.Bool("v", false, "log progress to stderr")
 	if err := parseFlags(fs, args); err != nil {
@@ -142,7 +156,10 @@ func runUpdate(ctx context.Context, args []string, stdout, stderr io.Writer) err
 	if err != nil {
 		return err
 	}
-	res, err := snapshot.Update(ctx, snapshot.UpdateOptions{DB: *dbPath, Source: src, Full: *full, Logf: logf})
+	res, err := snapshot.Update(ctx, snapshot.UpdateOptions{DB: *dbPath, Source: src, Full: *full, ReplaceLocal: *replaceLocal, Logf: logf})
+	if errors.Is(err, snapshot.ErrLocalDatabase) {
+		return fmt.Errorf("%w.\nYour crawl would be lost: copy the file elsewhere (or use --data-dir for the snapshot), then rerun with --replace-local", err)
+	}
 	if err != nil {
 		return err
 	}

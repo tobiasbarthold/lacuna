@@ -35,6 +35,10 @@ const (
 	ImpactWindowDays = 30  // trailing window of the impact percentile
 	ImpactShrink     = 5.0 // percentiles of n items are shrunk to 0.5 by n/(n+ImpactShrink)
 	TopHalfLifeDays  = 3.0
+	// TopMaxAgeDays: items older than this get no stored Top score (the server reads a missing
+	// one as 0). At 7 half-lives even a top-0.1 % item scores below a fresh median item, and
+	// not rewriting the decayed scores of every old item keeps daily snapshot deltas small.
+	TopMaxAgeDays = 21
 )
 
 // Options configures Run.
@@ -158,7 +162,7 @@ func Run(ctx context.Context, st *store.Store, opt Options) (Stats, error) {
 	impact := Impact(items, raw)
 	top := map[string]float64{}
 	for _, it := range items {
-		if p, ok := impact[it.ID]; ok {
+		if p, ok := impact[it.ID]; ok && ref-it.Date() <= TopMaxAgeDays*day {
 			top[it.ID] = TopScore(p, ref-it.Date())
 		}
 	}

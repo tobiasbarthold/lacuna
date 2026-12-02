@@ -300,11 +300,31 @@ func (a *app) runUpdate(interactive bool) {
 	var res snapshot.UpdateResult
 	if err == nil {
 		_ = os.MkdirAll(filepath.Dir(paths.SnapshotDB(a.dir)), 0o755)
-		res, err = snapshot.Update(ctx, snapshot.UpdateOptions{
+		opt := snapshot.UpdateOptions{
 			DB: paths.SnapshotDB(a.dir), Source: src, Logf: a.logf,
 			BeforeSwap: a.closeServer,
 			AfterSwap:  func() { a.initServer(ctx) },
-		})
+		}
+		res, err = snapshot.Update(ctx, opt)
+		// A locally crawled database is only replaced when the user says so (never on the
+		// automatic update at start).
+		if errors.Is(err, snapshot.ErrLocalDatabase) && interactive {
+			answer, _ := runtime.MessageDialog(ctx, runtime.MessageDialogOptions{
+				Type:  runtime.QuestionDialog,
+				Title: "Replace your local data?",
+				Message: "Your data was crawled locally (lacuna crawl), not downloaded as a snapshot. Updating replaces it " +
+					"with the daily snapshot and your crawl is lost (watchlist, notes and settings are kept).\n\nDatabase: " + paths.SnapshotDB(a.dir),
+				Buttons:       []string{"Replace", "Cancel"},
+				DefaultButton: "Cancel",
+				CancelButton:  "Cancel",
+			})
+			if answer != "Replace" && answer != "Yes" && answer != "Ok" && answer != "OK" {
+				a.logf("update: kept the locally crawled database")
+				return
+			}
+			opt.ReplaceLocal = true
+			res, err = snapshot.Update(ctx, opt)
+		}
 	}
 	if err != nil {
 		a.logf("update: %v", err)

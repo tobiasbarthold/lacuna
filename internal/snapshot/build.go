@@ -35,6 +35,15 @@ type BuildOptions struct {
 	// MaxItemAge drops feed items first seen and published longer ago (0 = keep all),
 	// except items with community (contributed) edges.
 	MaxItemAge time.Duration
+	// LinkedItemAge keeps items that address a problem (edge type addresses, or a citation /
+	// LLM / exact link) up to this age when it exceeds MaxItemAge: problem momentum counts
+	// them over 90 days, plain embedding "mentions" do not count.
+	LinkedItemAge time.Duration
+	// MaxBytes is the hard size limit of the compressed full snapshot (0 = none). Above it
+	// Build lowers the item retention step by step (never below MinItemAge, default 30 days)
+	// and fails when even that is too big.
+	MaxBytes   int64
+	MinItemAge time.Duration
 	// DropItemVectors drops item embeddings (recomputable locally with `lacuna link`).
 	DropItemVectors bool
 
@@ -70,6 +79,66 @@ func Build(ctx context.Context, opt BuildOptions) (*Manifest, error) {
 		return nil, err
 	}
 	raw := filepath.Join(opt.OutDir, RawName)
+	if opt.MinItemAge <= 0 {
+		opt.MinItemAge = 30 * 24 * time.Hour
+	}
+	age := opt.MaxItemAge
+	var m *Manifest
+	for {
+		var err error
+		if m, err = buildFull(ctx, opt, raw, now, age); err != nil {
+			return nil, err
+		}
+		if opt.MaxBytes <= 0 || m.Full.Size <= opt.MaxBytes {
+			break
+		}
+		if age > 0 && age <= opt.MinItemAge {
+			return nil, fmt.Errorf("snapshot: %d bytes compressed exceeds the limit of %d bytes even with feed items limited to %.0f days",
+				m.Full.Size, opt.MaxBytes, age.Hours()/24)
+		}
+		next := 365 * 24 * time.Hour
+		if age > 0 {
+			next = (age * 4 / 5).Truncate(24 * time.Hour)
+		}
+		next = max(next, opt.MinItemAge)
+		opt.Logf("size guard: %d bytes > %d with item age %v: rebuilding with %.0f days", m.Full.Size, opt.MaxBytes, age, next.Hours()/24)
+		age = next
+	}
+
+	// 4. Delta from the previous snapshot, carrying over the previous chain.
+	if opt.PrevDB != "" {
+		d, err := buildDelta(ctx, opt, raw, m)
+		switch {
+		case errors.Is(err, errNoDelta):
+			opt.Logf("no delta: %v (clients download the full snapshot)", err)
+		case err != nil:
+			return nil, err
+		default:
+			if opt.PrevManifest != nil && opt.PrevManifest.Version == d.From {
+				for _, pd := range opt.PrevManifest.Deltas {
+					m.Deltas = append(m.Deltas, pd)
+				}
+			}
+			m.Deltas = append(m.Deltas, d)
+			m.Deltas = chainTo(m.Deltas, m.Version)
+			if len(m.Deltas) > opt.KeepDeltas {
+				m.Deltas = m.Deltas[len(m.Deltas)-opt.KeepDeltas:]
+			}
+		}
+	}
+	if m.Deltas == nil {
+		m.Deltas = []Delta{} // "deltas": [] (never null) for jq and other clients
+	}
+	m.BuildSeconds = time.Since(t0).Seconds()
+	if err := writeManifest(filepath.Join(opt.OutDir, ManifestName), m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+// buildFull makes the raw snapshot database (pipeline DB without local-only rows, items
+// older than age pruned) and its compressed full asset (steps 1–3 of Build).
+func buildFull(ctx context.Context, opt BuildOptions, raw string, now time.Time, age time.Duration) (*Manifest, error) {
 	for _, p := range []string{raw, raw + "-wal", raw + "-shm", raw + "-journal"} {
 		os.Remove(p)
 	}
@@ -105,12 +174,14 @@ func Build(ctx context.Context, opt BuildOptions) (*Manifest, error) {
 		if _, err := db.ExecContext(ctx, `DELETE FROM sqlite_sequence`); err != nil && !strings.Contains(err.Error(), "no such table") {
 			return err
 		}
-		if opt.MaxItemAge > 0 {
-			n, err := pruneItems(ctx, db, now.Add(-opt.MaxItemAge).Unix())
+		if age > 0 {
+			linked := now.Add(-max(age, opt.LinkedItemAge)).Unix()
+			n, err := pruneItems(ctx, db, now.Add(-age).Unix(), linked)
 			if err != nil {
 				return fmt.Errorf("prune items: %w", err)
 			}
 			m.Pruned["items"] = n
+			m.ItemAgeDays = age.Hours() / 24
 		}
 		if opt.DropItemVectors {
 			res, err := db.ExecContext(ctx, `DELETE FROM vectors WHERE owner_kind = 'item'`)
@@ -151,41 +222,12 @@ func Build(ctx context.Context, opt BuildOptions) (*Manifest, error) {
 	opt.Logf("snapshot %s: schema %d, hash %s, tables %v", opt.Version, m.Schema, m.ContentHash[:12], m.Tables)
 
 	// 3. Compress.
-	m.Full, err = compressFile(raw, filepath.Join(opt.OutDir, FullName), opt.Level)
-	if err != nil {
+	if m.Full, err = compressFile(raw, filepath.Join(opt.OutDir, FullNameFor(opt.Version)), opt.Level); err != nil {
 		return nil, fmt.Errorf("compress: %w", err)
 	}
 	opt.Logf("full: %d → %d bytes", m.Full.RawSize, m.Full.Size)
-
-	// 4. Delta from the previous snapshot, carrying over the previous chain.
-	if opt.PrevDB != "" {
-		d, err := buildDelta(ctx, opt, raw, m)
-		switch {
-		case errors.Is(err, errNoDelta):
-			opt.Logf("no delta: %v (clients download the full snapshot)", err)
-		case err != nil:
-			return nil, err
-		default:
-			if opt.PrevManifest != nil && opt.PrevManifest.Version == d.From {
-				for _, pd := range opt.PrevManifest.Deltas {
-					m.Deltas = append(m.Deltas, pd)
-				}
-			}
-			m.Deltas = append(m.Deltas, d)
-			m.Deltas = chainTo(m.Deltas, m.Version)
-			if len(m.Deltas) > opt.KeepDeltas {
-				m.Deltas = m.Deltas[len(m.Deltas)-opt.KeepDeltas:]
-			}
-		}
-	}
-	if m.Deltas == nil {
-		m.Deltas = []Delta{} // "deltas": [] (never null) for jq and other clients
-	}
-	m.BuildSeconds = time.Since(t0).Seconds()
-	if err := writeManifest(filepath.Join(opt.OutDir, ManifestName), m); err != nil {
-		return nil, err
-	}
 	return m, nil
+
 }
 
 func buildDelta(ctx context.Context, opt BuildOptions, raw string, m *Manifest) (Delta, error) {
@@ -253,13 +295,15 @@ func chainTo(ds []Delta, to string) []Delta {
 	return append([]Delta(nil), ds[i:]...)
 }
 
-// pruneItems deletes items first seen and published before cutoff (unix seconds) that
-// have no community edge, with their sources, signals, aliases, vectors, scores and edges.
-func pruneItems(ctx context.Context, db *sql.DB, cutoff int64) (int64, error) {
+// pruneItems deletes items first seen and published before cutoff (unix seconds) that have
+// no community edge and – unless older than linkedCutoff – no problem-addressing edge, with
+// their sources, signals, aliases, vectors, scores and edges.
+func pruneItems(ctx context.Context, db *sql.DB, cutoff, linkedCutoff int64) (int64, error) {
 	stmts := []string{
 		`CREATE TEMP TABLE pruned AS SELECT id FROM items WHERE published_at < ?1 AND first_seen_at < ?1
 			AND id NOT IN (SELECT src FROM edges WHERE origin = 'community')
-			AND id NOT IN (SELECT dst FROM edges WHERE origin = 'community')`,
+			AND id NOT IN (SELECT dst FROM edges WHERE origin = 'community')
+			AND NOT (published_at >= ?2 AND id IN (SELECT src FROM edges WHERE type = 'addresses' OR origin != 'embed'))`,
 		`DELETE FROM item_sources WHERE item_id IN (SELECT id FROM temp.pruned)`,
 		`DELETE FROM signals WHERE item_id IN (SELECT id FROM temp.pruned)`,
 		`DELETE FROM item_aliases WHERE item_id IN (SELECT id FROM temp.pruned)`,
@@ -277,7 +321,7 @@ func pruneItems(ctx context.Context, db *sql.DB, cutoff int64) (int64, error) {
 	for i, s := range stmts {
 		var args []any
 		if i == 0 {
-			args = []any{cutoff}
+			args = []any{cutoff, linkedCutoff}
 		}
 		res, err := tx.ExecContext(ctx, s, args...)
 		if err != nil {

@@ -2,9 +2,11 @@ package snapshot
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/tobiasbarthold/lacuna/internal/store"
@@ -15,7 +17,10 @@ type UpdateOptions struct {
 	DB     string // database to update (paths.SnapshotDB(dataDir))
 	Source Source
 	Full   bool // skip deltas
-	Logf   func(format string, args ...any)
+	// ReplaceLocal allows replacing a database that is not a snapshot (built locally with
+	// lacuna crawl/link/rank) by the snapshot; without it Update returns ErrLocalDatabase.
+	ReplaceLocal bool
+	Logf         func(format string, args ...any)
 	// BeforeSwap/AfterSwap let a running server close and reopen its handle on DB
 	// around the atomic rename (required on Windows, recommended everywhere).
 	BeforeSwap func() error
@@ -32,6 +37,10 @@ type UpdateResult struct {
 	Fallback   string        `json:"fallback,omitempty"` // why a possible delta update fell back to full
 	Duration   time.Duration `json:"duration"`
 }
+
+// ErrLocalDatabase: the database to update was built locally (no snapshot version) and holds
+// data; replacing it needs UpdateOptions.ReplaceLocal.
+var ErrLocalDatabase = errors.New("the database was built locally (lacuna crawl), not from a snapshot; updating replaces it with the snapshot")
 
 // Update brings opt.DB to the source's latest snapshot: nothing if it is current, a
 // chain of deltas when the local content hash matches the chain's base and the deltas
@@ -74,6 +83,13 @@ func Update(ctx context.Context, opt UpdateOptions) (UpdateResult, error) {
 		return res, err
 	}
 	res.From = localVersion
+	if exists && localVersion == "" && !opt.ReplaceLocal {
+		if n, err := localRows(ctx, opt.DB); err != nil {
+			return res, err
+		} else if n > 0 {
+			return res, fmt.Errorf("%s: %w", opt.DB, ErrLocalDatabase)
+		}
+	}
 	if exists && localVersion == m.Version && !opt.Full {
 		res.Mode, res.Duration = "up-to-date", time.Since(t0)
 		return res, nil
@@ -122,6 +138,27 @@ func Update(ctx context.Context, opt UpdateOptions) (UpdateResult, error) {
 }
 
 // localState reads the snapshot version and schema of the existing database.
+// localRows counts the feed items and problems of a database (0 for an empty or new one).
+func localRows(ctx context.Context, path string) (int64, error) {
+	db, err := openRaw(path, true)
+	if err != nil {
+		return 0, err
+	}
+	defer db.Close()
+	var n int64
+	for _, t := range []string{"items", "problems"} {
+		var c int64
+		if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM `+t).Scan(&c); err != nil {
+			if strings.Contains(err.Error(), "no such table") {
+				continue
+			}
+			return 0, err
+		}
+		n += c
+	}
+	return n, nil
+}
+
 func localState(ctx context.Context, path string) (ver string, schema int, exists bool, err error) {
 	if _, err := os.Stat(path); os.IsNotExist(err) {
 		return "", 0, false, nil

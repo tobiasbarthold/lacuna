@@ -3,6 +3,7 @@ package snapshot
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -286,7 +287,7 @@ func TestGitHubReleaseSource(t *testing.T) {
 			}
 			json.NewEncoder(w).Encode(map[string]any{"assets": []map[string]string{
 				{"name": ManifestName, "url": srv.URL + "/assets/1"},
-				{"name": FullName, "url": srv.URL + "/assets/2"},
+				{"name": m1.Full.Name, "url": srv.URL + "/assets/2"},
 			}})
 		case strings.HasPrefix(r.URL.Path, "/assets/"):
 			if r.Header.Get("Accept") != "application/octet-stream" {
@@ -296,7 +297,7 @@ func TestGitHubReleaseSource(t *testing.T) {
 		case r.URL.Path == "/blob/1":
 			http.ServeFile(w, r, filepath.Join(b1, ManifestName))
 		case r.URL.Path == "/blob/2":
-			http.ServeFile(w, r, filepath.Join(b1, FullName))
+			http.ServeFile(w, r, filepath.Join(b1, m1.Full.Name))
 		default:
 			http.NotFound(w, r)
 		}
@@ -327,8 +328,11 @@ func TestCorruptDownloadRejected(t *testing.T) {
 	srcPath := filepath.Join(dir, "pipeline.db")
 	pipelineDB(t, srcPath).Close()
 	b1 := filepath.Join(dir, "b1")
-	build(t, srcPath, b1, "20261201T030000Z", "")
-	f, _ := os.OpenFile(filepath.Join(b1, FullName), os.O_WRONLY|os.O_APPEND, 0)
+	m1 := build(t, srcPath, b1, "20261201T030000Z", "")
+	if m1.Full.Name != "lacuna-20261201T030000Z.db.zst" {
+		t.Fatalf("full asset %q (versioned name expected)", m1.Full.Name)
+	}
+	f, _ := os.OpenFile(filepath.Join(b1, m1.Full.Name), os.O_WRONLY|os.O_APPEND, 0)
 	f.Write([]byte("x"))
 	f.Close()
 	userDB := filepath.Join(dir, "u", "lacuna.db")
@@ -351,5 +355,94 @@ func TestParseManifestRejectsPaths(t *testing.T) {
 	b = []byte(`{"format":99,"version":"v","full":{"name":"a","sha256":"x"}}`)
 	if _, err := ParseManifest(b); err == nil {
 		t.Fatal("want format error")
+	}
+}
+
+// A database built locally (lacuna crawl, no snapshot version) is never replaced silently.
+func TestUpdateRefusesLocalDatabase(t *testing.T) {
+	dir := t.TempDir()
+	srcPath := filepath.Join(dir, "pipeline.db")
+	pipelineDB(t, srcPath).Close()
+	b1 := filepath.Join(dir, "b1")
+	m1 := build(t, srcPath, b1, "20261201T030000Z", "")
+	release := filepath.Join(dir, "release")
+	publish(t, b1, release)
+
+	userDB := filepath.Join(dir, "user", "data", "lacuna.db")
+	us, err := store.Open(ctx, userDB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec(t, us, `INSERT INTO items(id, kind, title) VALUES ('url:local', 'post', 'crawled locally')`)
+	us.Close()
+	_, err = Update(ctx, UpdateOptions{DB: userDB, Source: DirSource(release)})
+	if !errors.Is(err, ErrLocalDatabase) {
+		t.Fatalf("update of a local database: %v, want ErrLocalDatabase", err)
+	}
+	res, err := Update(ctx, UpdateOptions{DB: userDB, Source: DirSource(release), ReplaceLocal: true})
+	if err != nil || res.Mode != "full" || hashOf(t, userDB) != m1.ContentHash {
+		t.Fatalf("update with ReplaceLocal: %+v %v", res, err)
+	}
+	// An empty database (created by lacuna serve before any data) is replaced without asking.
+	empty := filepath.Join(dir, "empty", "data", "lacuna.db")
+	es, err := store.Open(ctx, empty)
+	if err != nil {
+		t.Fatal(err)
+	}
+	es.Close()
+	if res, err := Update(ctx, UpdateOptions{DB: empty, Source: DirSource(release)}); err != nil || res.Mode != "full" {
+		t.Fatalf("update of an empty database: %+v %v", res, err)
+	}
+}
+
+// Retention: items older than MaxItemAge go, except problem-addressing ones up to
+// LinkedItemAge and community-linked ones; the size guard prunes further and fails at
+// MinItemAge.
+func TestRetentionAndSizeGuard(t *testing.T) {
+	dir := t.TempDir()
+	srcPath := filepath.Join(dir, "pipeline.db")
+	st := pipelineDB(t, srcPath)
+	d50 := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC).Unix() - 50*86400
+	exec(t, st,
+		fmt.Sprintf(`INSERT INTO items(id, kind, title, summary, published_at, first_seen_at) VALUES
+			('arxiv:2610.00001', 'paper', 'Addresses a problem', 'x', %d, %d),
+			('arxiv:2610.00002', 'paper', 'Only mentions one', 'y', %d, %d),
+			('arxiv:2610.00003', 'paper', 'Cited by the problem source', 'z', %d, %d)`, d50, d50, d50, d50, d50, d50),
+		`INSERT INTO edges VALUES ('arxiv:2610.00001', 'erdos:1', 'addresses', 0.8, 'embed', 1),
+			('arxiv:2610.00002', 'erdos:1', 'mentions', 0.66, 'embed', 1),
+			('arxiv:2610.00003', 'lts:2', 'mentions', 1, 'citation', 1)`)
+	st.Close()
+	now := func() time.Time { return time.Date(2026, 12, 2, 3, 0, 0, 0, time.UTC) }
+	m, err := Build(ctx, BuildOptions{Source: srcPath, OutDir: filepath.Join(dir, "a"), Version: "20261202T030000Z", Level: 1,
+		MaxItemAge: 40 * 24 * time.Hour, LinkedItemAge: 90 * 24 * time.Hour, Now: now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Pruned: the 400-day paper without community edge and the 50-day mention-only paper.
+	if m.Pruned["items"] != 2 || m.Tables["items"] != 5 || m.ItemAgeDays != 40 {
+		t.Fatalf("pruned %v, items %d, age %v", m.Pruned, m.Tables["items"], m.ItemAgeDays)
+	}
+	// A limit no build can meet: the guard steps down to MinItemAge and fails.
+	var steps []string
+	_, err = Build(ctx, BuildOptions{Source: srcPath, OutDir: filepath.Join(dir, "b"), Version: "20261202T030000Z", Level: 1,
+		MaxItemAge: 60 * 24 * time.Hour, MaxBytes: 1, MinItemAge: 30 * 24 * time.Hour, Now: now,
+		Logf: func(f string, a ...any) {
+			if strings.HasPrefix(f, "size guard") {
+				steps = append(steps, fmt.Sprintf(f, a...))
+			}
+		}})
+	if err == nil || !strings.Contains(err.Error(), "even with feed items limited to 30 days") || len(steps) != 3 {
+		t.Fatalf("size guard: %v, steps %q", err, steps)
+	}
+	// A limit between the sizes with and without the 50-day items: one step down suffices.
+	big, err := Build(ctx, BuildOptions{Source: srcPath, OutDir: filepath.Join(dir, "c"), Version: "20261202T030000Z", Level: 1,
+		MaxItemAge: 60 * 24 * time.Hour, Now: now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err = Build(ctx, BuildOptions{Source: srcPath, OutDir: filepath.Join(dir, "d"), Version: "20261202T030000Z", Level: 1,
+		MaxItemAge: 60 * 24 * time.Hour, MaxBytes: big.Full.Size - 1, Now: now})
+	if err != nil || m.ItemAgeDays != 48 || m.Full.Size >= big.Full.Size || m.Tables["items"] != 3 {
+		t.Fatalf("guarded build: %v age %v size %d (unguarded %d) items %d", err, m.ItemAgeDays, m.Full.Size, big.Full.Size, m.Tables["items"])
 	}
 }
