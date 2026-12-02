@@ -109,7 +109,19 @@ def stars_until(repo: str, n_now: int, until: float):
     return (last_full - 1) * 100 + sum(1 for s in pg if ts(s["starred_at"]) <= until), times
 
 
+def stargazers_accessible() -> bool:
+    """As of 2026-12-02 GitHub no longer lists stargazers of other users' repos: REST returns 404
+    (authenticated) / 401 (anonymous) and GraphQL returns empty edges. Without star timestamps
+    neither day-7 features nor 6-month labels can be reconstructed."""
+    p = subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github.star+json",
+                        "repos/ggml-org/llama.cpp/stargazers?per_page=1"], capture_output=True, text=True)
+    return p.returncode == 0 and "starred_at" in p.stdout
+
+
 def main():
+    if not stargazers_accessible():
+        print("GitHub stargazer timestamps are not accessible; repo backtest skipped (see docs/ranking.md)")
+        return
     cands = search_candidates()
     names = sorted(cands)
     random.Random(2024).shuffle(names)

@@ -35,7 +35,8 @@ def main():
         step("fetch_github.py")
     step("embed.py", "--encoder", a.encoder)
     step("backtest.py", "--encoder", a.encoder)
-    step("repos.py")
+    if os.path.exists(os.path.join(HERE, "data", "repos.jsonl")):
+        step("repos.py")
 
 
 if __name__ == "__main__":

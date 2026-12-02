@@ -12,8 +12,8 @@ Answer probabilities are read from the next-token distribution over the option l
 Ollama (raw prompt, logprobs/top_logprobs). Features: expected level for scores, P(yes) for nouls.
 
 Protocol (no test tuning): the stacker (LightGBM lambdarank, 4 leaves) combining the base
-LightGBM score with the decision features is fit on the validation period (late 2023, top-40
-of every validation query by the base model); test = 2024, the top-K (K=30) of every query
+LightGBM score with the decision features is fit on the validation period (late 2023, top-12
+of every validation query by the base model); test = 2024, the top-10 of every query in every other ISO week (80 queries)
 re-ranked, NDCG@50 over the full query list, paired bootstrap vs. the base model.
 
   python decision.py --model onejev4b --gguf PATH --template PATH   (Ollama must be running)
@@ -116,7 +116,8 @@ def features_for(model, template, title, abstract, options):
     return feats, tokens
 
 
-SYSTEMONE_LEVELS = ["level %d%s" % (i, (": " + LEVELS[i]) if LEVELS[i] else "") for i in range(11)]
+# llama.cpp /v1/systemone accepts 2..10 score levels: 0..9, rescaled to 0..10 below
+SYSTEMONE_LEVELS = ["level %d%s" % (i, {0: ": not at all", 5: ": moderately", 9: ": extremely"}.get(i, "")) for i in range(10)]
 
 
 def ask_systemone(title: str, abstract: str):
@@ -142,8 +143,8 @@ def ask_systemone(title: str, abstract: str):
         else:
             v = a.get("score")
             if not isinstance(v, (int, float)):
-                v = sum(p * SYSTEMONE_LEVELS.index(k) for k, p in probs.items() if k in SYSTEMONE_LEVELS)
-            feats[qid] = float(v)
+                v = sum(p * int(k) for k, p in probs.items())
+            feats[qid] = float(v) * 10.0 / 9.0
     return feats, (out.get("usage") or {}).get("input_tokens", 0)
 
 
@@ -170,7 +171,7 @@ def run_items(model, template, items, out_path, options=None):
                 print("%d items, %.2f s/item" % (n, (time.time() - t0) / n), flush=True)
 
 
-VAL_TOP, TEST_TOP = 20, 15
+VAL_TOP, TEST_TOP = 12, 10
 DEC_FEATS = ["novelty", "concrete", "open_problem", "significance"]
 
 
@@ -184,6 +185,8 @@ def prepare(out_path):
         by_q.setdefault(r["query"] + "|" + r["split"], []).append((r["score"], aid))
     want = {}
     for q, lst in by_q.items():
+        if q.endswith("|test") and int(q.split("|")[1][-2:]) % 2:
+            continue  # test: every other ISO week (80 of 159 queries) to bound local LLM time
         top = VAL_TOP if q.endswith("|val") else TEST_TOP
         for _, aid in sorted(lst, reverse=True)[:top]:
             want[aid] = q.endswith("|val")
@@ -244,6 +247,8 @@ def evaluate(feat_path, n_boot=2000):
         by_q.setdefault(q, []).append(j)
     bmu, bsd = Xv[:, 0].mean(), Xv[:, 0].std() + 1e-9
     for q, js in by_q.items():
+        if int(q.split("|")[1][-2:]) % 2:
+            continue
         top = sorted(js, key=lambda j: -ts[j])[:TEST_TOP]
         top = [j for j in top if tid[j] in dec]
         if not top:
@@ -258,7 +263,9 @@ def evaluate(feat_path, n_boot=2000):
         rank = np.argsort(np.argsort(-s))
         for k, j in enumerate(top):
             final[j] = hi + (len(top) - rank[k])
-    per = {"base": per_query_ndcg(ts, tg, tq), "with_decision": per_query_ndcg(final, tg, tq)}
+    sel = [j for j, q in enumerate(tq) if int(q.split("|")[1][-2:]) % 2 == 0]
+    per = {"base": per_query_ndcg(ts[sel], tg[sel], [tq[j] for j in sel]),
+           "with_decision": per_query_ndcg(final[sel], tg[sel], [tq[j] for j in sel])}
     res = bootstrap(per, n=n_boot)
     diff = res["with_decision"]["_boot"] - res["base"]["_boot"]
     out = {"items": len(dec), "seconds_per_item_mean": round(float(np.mean(secs)), 3),
