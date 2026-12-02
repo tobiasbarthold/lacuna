@@ -30,17 +30,18 @@ def make_db(path, now):
     con = sqlite3.connect(path)
     con.executescript("""
         CREATE TABLE problems (id TEXT PRIMARY KEY, title TEXT, statement TEXT);
-        CREATE TABLE items (id TEXT PRIMARY KEY, title TEXT, summary TEXT, published_at INTEGER, first_seen_at INTEGER);
+        CREATE TABLE items (id TEXT PRIMARY KEY, title TEXT, summary TEXT, published_at INTEGER, first_seen_at INTEGER, kind TEXT);
         CREATE TABLE vectors (owner_kind TEXT, owner_id TEXT, model TEXT, dim INTEGER, blob BLOB);
     """)
     probs = [("p:warp", "Warp drive", "Is a warp drive possible?"), ("p:warp2", "Warp drive energy", "warp drive warp"),
              ("p:prime", "Twin primes", "prime gap prime gap"), ("p:graph", "Graph colouring", "graph color graph")]
     con.executemany("INSERT INTO problems VALUES (?,?,?)", probs)
     day = 86400
-    con.executemany("INSERT INTO items VALUES (?,?,?,?,?)", [
-        ("i:warp", "Warp drives", "warp drive warp drive", now - day, now - day),
-        ("i:prime", "Prime gaps", "prime gap results", now - 2 * day, now - 2 * day),
-        ("i:old", "Old warp", "warp drive", now - 400 * day, now - 400 * day),
+    con.executemany("INSERT INTO items VALUES (?,?,?,?,?,?)", [
+        ("i:warp", "Warp drives", "warp drive warp drive", now - day, now - day, "paper"),
+        ("i:prime", "Prime gaps", "prime gap results", now - 2 * day, now - 2 * day, "question"),
+        ("i:old", "Old warp", "warp drive", now - 400 * day, now - 400 * day, "paper"),
+        ("i:hn", "Warp drive news", "", now - day, now - day, "post"),  # title only: covered, never linked
     ])
     for pid, title, st in probs:  # potion vectors as Go stores them (int8 + scale)
         v = fake_vec(title + ". " + st, 256)
@@ -77,7 +78,8 @@ def test_specter_link(tmp_path, monkeypatch):
     head = lines[0]
     assert head[:2] == ["#lacuna-knn", "v1"] and "model=specter2" in head and "related=ensemble" in head
     assert stats["problems"] == 4 and stats["items_window"] == 2 and stats["embedded"] == 6 and calls == [6]
-    assert [l[1] for l in lines if l[0] == "X"] == ["i:warp", "i:prime"]  # the 400-day-old item is outside the window
+    assert [l[1] for l in lines if l[0] == "X"] == ["i:warp", "i:prime", "i:hn"]  # the 400-day-old item is outside the window
+    assert not [l for l in lines if l[0] == "I" and l[1] == "i:hn"]
     item = {(l[1], l[2]): float(l[3]) for l in lines if l[0] == "I"}
     best = max((v, p) for (i, p), v in item.items() if i == "i:warp")
     assert best[1] in ("p:warp", "p:warp2") and best[0] > 0.9
@@ -110,7 +112,7 @@ def test_specter_link_budget(tmp_path, monkeypatch):
     lines, stats, _ = run(tmp_path, monkeypatch, "--budget-min", "1")
     assert stats["embedded"] == 2 and stats["missing_problems"] == 4
     assert {l[1] for l in lines if l[0] == "N"} == {"p:warp", "p:warp2", "p:prime", "p:graph"}
-    assert [l[1] for l in lines if l[0] == "X"] == ["i:warp", "i:prime"]  # items first
+    assert [l[1] for l in lines if l[0] == "X"] == ["i:warp", "i:prime", "i:hn"]  # items first
 
 
 def test_specter_link_shards(tmp_path, monkeypatch):
@@ -133,4 +135,4 @@ def test_specter_link_shards(tmp_path, monkeypatch):
         merge += ["--merge", str(tmp_path / ("s%d" % i))]
     lines, stats, calls2 = run(tmp_path, monkeypatch, *merge)
     assert stats["embedded"] == 0 and stats["cached"] == 6 and stats["cache_rows"] == 6 and calls2 == []
-    assert stats["missing_problems"] == 0 and [l[1] for l in lines if l[0] == "X"] == ["i:warp", "i:prime"]
+    assert stats["missing_problems"] == 0 and [l[1] for l in lines if l[0] == "X"] == ["i:warp", "i:prime", "i:hn"]

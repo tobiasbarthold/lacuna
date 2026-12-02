@@ -55,18 +55,30 @@ def text_hash(t):
     return hashlib.sha1(t.encode("utf-8")).hexdigest()[:16]
 
 
+# Item kinds linked by SPECTER2: papers and questions carry an abstract / body. Title-only items (HN posts,
+# repos, models, articles) gave mostly spurious "addresses" on the real data (docs/embeddings.md §4b); they
+# get no embedding edges (exact references still link them).
+LINK_KINDS = ("paper", "question")
+
+
 def read_rows(db, item_days, now):
+    """problems, linkable window items, ids of other window items (their embedding edges are dropped)."""
     con = sqlite3.connect("file:%s?mode=ro" % db, uri=True)
     try:
         probs = [("problem", i, embed_text(t, s)) for i, t, s in
                  con.execute("SELECT id, title, statement FROM problems ORDER BY id")]
         since = now - item_days * 86400
-        items = [("item", i, embed_text(t, s)) for i, t, s in con.execute(
-            "SELECT id, title, summary FROM items WHERE MAX(COALESCE(published_at, 0), COALESCE(first_seen_at, 0)) >= ? "
-            "ORDER BY MAX(COALESCE(published_at, 0), COALESCE(first_seen_at, 0)) DESC, id", (since,))]
+        items, others = [], []
+        for i, t, s, k in con.execute(
+                "SELECT id, title, summary, kind FROM items WHERE MAX(COALESCE(published_at, 0), COALESCE(first_seen_at, 0)) >= ? "
+                "ORDER BY MAX(COALESCE(published_at, 0), COALESCE(first_seen_at, 0)) DESC, id", (since,)):
+            if k in LINK_KINDS:
+                items.append(("item", i, embed_text(t, s)))
+            else:
+                others.append(i)
     finally:
         con.close()
-    return probs, items
+    return probs, items, others
 
 
 def potion_vectors(db):
@@ -196,7 +208,7 @@ def main():
         ap.error("--out is required")
 
     t_start = time.time()
-    probs, items = read_rows(args.db, args.item_days, int(time.time()))
+    probs, items, others = read_rows(args.db, args.item_days, int(time.time()))
     cache = Cache(args.cache)
     for d in args.merge:
         extra = Cache(d)
@@ -282,6 +294,8 @@ def main():
             for c, s, _ in hs:
                 f.write("I\t%s\t%s\t%.4f\n" % (iids[r], pids[c], s))
                 n_i += 1
+        for i in others:  # covered, no neighbours: their old embedding edges go
+            f.write("X\t%s\n" % i)
         for r, hs in enumerate(prob_hits):
             for c, s, cos in hs:  # ensemble score, SPECTER2 cosine (stored as the edge weight)
                 f.write("P\t%s\t%s\t%.4f\t%.4f\n" % (rel_ids[r], rel_ids[c], s, cos))
