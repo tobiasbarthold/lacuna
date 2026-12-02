@@ -135,10 +135,9 @@ func ParseLeanFile(rel, src, commit string) []model.Problem {
 		folder = parts[1]
 	}
 	var (
-		stack   []scope
-		doc     string
-		out     []model.Problem
-		wikiSet bool
+		stack []scope
+		doc   string
+		out   []model.Problem
 	)
 	for i := 0; i < len(lines); i++ {
 		line := lines[i]
@@ -215,14 +214,7 @@ func ParseLeanFile(rel, src, commit string) []model.Problem {
 			dm := reDecl.FindStringSubmatch(declLine)
 			cm := reCategory.FindStringSubmatch(attr)
 			if dm != nil && cm != nil {
-				p := leanRecord(rel, commit, folder, heading, refs, stack, dm[1], doc, attr, cm[1], i+1, len(out))
-				if !wikiSet && cm[1] == "open" {
-					if w := wikipediaRefs(refs); len(w) > 0 {
-						p.SetMeta("wikipedia", w)
-						wikiSet = true
-					}
-				}
-				out = append(out, p)
+				out = append(out, leanRecord(rel, commit, folder, heading, refs, stack, dm[1], doc, attr, cm[1], i+1, len(out)))
 			}
 			doc = ""
 			continue
@@ -232,6 +224,23 @@ func ParseLeanFile(rel, src, commit string) []model.Problem {
 			continue
 		}
 		doc = "" // any other code line separates a docstring from a later declaration
+	}
+	// The file's Wikipedia references identify its main statement: the first open one that
+	// is not a variant/part, else the first open one.
+	if w := wikipediaRefs(refs); len(w) > 0 {
+		best := -1
+		for k, p := range out {
+			if p.Status != model.StatusOpen {
+				continue
+			}
+			main := !strings.Contains(p.LeanName, ".variants.") && !strings.Contains(p.LeanName, ".parts.")
+			if best < 0 || main && (strings.Contains(out[best].LeanName, ".variants.") || strings.Contains(out[best].LeanName, ".parts.")) {
+				best = k
+			}
+		}
+		if best >= 0 {
+			out[best].SetMeta("wikipedia", w)
+		}
 	}
 	return out
 }
