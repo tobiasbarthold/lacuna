@@ -124,13 +124,18 @@ type Response struct {
 
 // StatusError is returned for non-2xx final responses.
 type StatusError struct {
-	URL  string
-	Code int
-	Body string
+	URL    string
+	Code   int
+	Body   string
+	Method string // "" means GET
 }
 
 func (e *StatusError) Error() string {
-	return fmt.Sprintf("GET %s: HTTP %d %s", e.URL, e.Code, e.Body)
+	m := e.Method
+	if m == "" {
+		m = http.MethodGet
+	}
+	return fmt.Sprintf("%s %s: HTTP %d %s", m, e.URL, e.Code, e.Body)
 }
 
 // ErrRobotsDisallowed is returned when robots.txt forbids the URL.
