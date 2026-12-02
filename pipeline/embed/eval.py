@@ -12,7 +12,7 @@ Metrics per query: recall@10 = |relevant in top 10| / min(10, |relevant|), MRR =
 first relevant doc. 95 % CIs: 2000 bootstrap resamples of queries (seeded); paired differences
 against potion-science-32M use the same resamples.
 
-  .venv/bin/python eval.py [--only NAME,...]
+  .venv/bin/python eval.py [--only "NAME|NAME"]
 """
 from __future__ import annotations
 
@@ -156,9 +156,9 @@ def boot(x, idx):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", default="")
+    ap.add_argument("--only", default="", help="row names separated by |")
     args = ap.parse_args()
-    rows = [r for r in ROWS if not args.only or r[0] in args.only.split(",")]
+    rows = [r for r in ROWS if not args.only or r[0] in args.only.split("|")]
     encs = {}
 
     memo = {}
