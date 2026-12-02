@@ -8,7 +8,8 @@ only events of repositories whose numeric id lies in the id range of repos creat
 (GitHub ids increase with creation time). A block of n creation weeks needs n+1 weeks of hours:
 the last created repo still needs its first 7 days.
 
-  python gharchive.py --block 2024a --out repos_2024a.jsonl.gz   # one job per block, ~1 h
+  python gharchive.py --block 2024a --out repos_2024a.jsonl.gz   # one job per block, ~30 min
+  python gharchive.py --block 2024a --repair 2024-02-10-5 --out repair_2024a.json.gz  # re-stream missing hours
 
 Output: one JSON object per repo with >= 2 distinct stargazers in the block's hours: GitHub id,
 names seen, sorted unix times of the first star / fork per actor, and the repository
@@ -64,7 +65,7 @@ def hour_key(t: datetime) -> str:
 
 def stream(hour: datetime):
     """Yields candidate lines of one hour; the generator returns True if curl succeeded."""
-    curl = subprocess.Popen(["curl", "-sSf", "--retry", "4", "--retry-delay", "5", "-A", UA, URL % hour_key(hour)],
+    curl = subprocess.Popen(["curl", "-sSf", "--retry", "4", "--retry-delay", "5", "--retry-all-errors", "-A", UA, URL % hour_key(hour)],
                             stdout=subprocess.PIPE)
     gz = subprocess.Popen(["gzip", "-dc"], stdin=curl.stdout, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     curl.stdout.close()
@@ -104,16 +105,57 @@ def id_range(block):
     first, last = hours[0], hours[BLOCKS[block][1] * 7 * 24 - 1]
     out = {}
     for name, h in (("first", first), ("last", last)):
-        ids = []
-        for line in stream(h):
-            if b'"CreateEvent"' in line and b'"ref_type":"repository"' in line:
-                ids.append(json.loads(line)["repo"]["id"])
-        ids.sort()
+        evs, _, ok = hour_events(h, 0, 1 << 62)
+        if not ok:
+            raise RuntimeError("cannot stream %s" % hour_key(h))
+        ids = sorted(e[2] for e in evs if e[0] == "C")
         out[name] = {"hour": hour_key(h), "creates": len(ids), "p1": ids[len(ids) // 100],
                      "p99": ids[len(ids) * 99 // 100]}
     out["lo"] = out["first"]["p1"] - ID_MARGIN
     out["hi"] = out["last"]["p99"] + ID_MARGIN
     return out
+
+
+def hour_events(h: datetime, lo: int, hi: int, tries: int = 5):
+    """Parsed events of one hour; a failed transfer (connection reset mid-stream) is retried from the
+    start so no partial hour is kept. Returns (events, lines, ok); after `tries` failures the events
+    of the longest attempt are returned with ok=False (the hour is listed as missing)."""
+    best = ([], 0)
+    for k in range(tries):
+        evs, n = [], 0
+        gen = stream(h)
+        while True:
+            try:
+                line = next(gen)
+            except StopIteration as stop:
+                ok = stop.value
+                break
+            n += 1
+            r = parse(line, lo, hi)
+            if r:
+                evs.append(r)
+        if ok and n > 0:
+            return evs, n, True
+        if n >= best[1]:
+            best = (evs, n)
+        print("retry %s (attempt %d, %d lines)" % (hour_key(h), k + 1, n), flush=True)
+        time.sleep(15 * (k + 1))
+    return best[0], best[1], False
+
+
+def cmd_repair(a):
+    """Re-streams single hours of a block (listed as missing by an earlier run) and writes their raw
+    star/fork events; repos.py replaces the block's events inside those hours with these."""
+    rng = id_range(a.block)
+    out = {"block": a.block, "range": rng, "hours": {}, "events": []}
+    for key in a.repair.split(","):
+        y, mo, d, hh = (int(x) for x in key.split("-"))
+        evs, n, ok = hour_events(datetime(y, mo, d, hh, tzinfo=timezone.utc), rng["lo"], rng["hi"])
+        out["hours"][key] = {"ok": ok, "lines": n}
+        out["events"] += [[k, ts, rid, actor] for k, ts, rid, actor, _, _ in evs if k in ("W", "F")]
+    with gzip.open(a.out, "wt") as f:
+        json.dump(out, f)
+    print(json.dumps(out["hours"]), len(out["events"]))
 
 
 def cmd_block(a):
@@ -130,29 +172,18 @@ def cmd_block(a):
     ctmp = a.out + ".creates.tsv.gz"
     with gzip.open(ctmp, "wt") as cf:
         for i, h in enumerate(hours):
-            n = 0
-            gen = stream(h)
-            while True:
-                try:
-                    line = next(gen)
-                except StopIteration as stop:
-                    ok = stop.value
-                    break
-                n += 1
-                r = parse(line, lo, hi)
-                if not r:
-                    continue
+            evs, n, ok = hour_events(h, lo, hi)
+            st["lines"] += n
+            if not ok:
+                st["missing"].append(hour_key(h))
+            for k, ts, rid, actor, name, desc in evs:
                 st["events"] += 1
-                k, ts, rid, actor, name, desc = r
                 if k == "C":
                     cf.write("%d\t%d\t%s\t%s\n" % (rid, ts, name, desc))
                     continue
                 d = (stars if k == "W" else forks).setdefault(rid, {})
                 if actor not in d or ts < d[actor][0]:
                     d[actor] = (ts, name)
-            st["lines"] += n
-            if not ok or n == 0:
-                st["missing"].append(hour_key(h))
             if i % 24 == 0 or i == len(hours) - 1:
                 print("%s lines=%d events=%d repos_starred=%d %.0fs" % (hour_key(h), n, st["events"], len(stars),
                                                                          time.time() - t0), flush=True)
@@ -185,8 +216,12 @@ def main():
     ap.add_argument("--block", required=True, choices=sorted(BLOCKS))
     ap.add_argument("--out", required=True)
     ap.add_argument("--max-hours", type=int, default=0, help="debug: only the first N hours")
+    ap.add_argument("--repair", default="", help="comma-separated hours (YYYY-MM-DD-H) to re-stream only")
     a = ap.parse_args()
-    cmd_block(a)
+    if a.repair:
+        cmd_repair(a)
+    else:
+        cmd_block(a)
 
 
 if __name__ == "__main__":

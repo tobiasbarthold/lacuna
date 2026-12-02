@@ -12,6 +12,9 @@ on:
       max_hours:
         description: "debug: only the first N hours of each block (0 = all)"
         default: "0"
+      repair:
+        description: 'JSON object block -> comma-separated hours to re-stream only, e.g. {"2023c":"2023-10-14-6"}'
+        default: "{}"
 
 permissions:
   contents: read
@@ -32,14 +35,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: stream GH Archive hours of block ${{ matrix.block }}
+        if: ${{ fromJSON(inputs.repair)[matrix.block] == null }}
         run: |
           set -o pipefail; mkdir -p out
           nproc; python3 --version
           /usr/bin/time -v python3 pipeline/gharchive.py --block "${{ matrix.block }}" --max-hours "${{ inputs.max_hours }}" \
             --out "out/repos_${{ matrix.block }}.jsonl.gz" 2>&1 | grep -vE '^\s+(Average|Exit|Socket|Signals|Swaps|File system|Page size|Voluntary|Involuntary|Minor|Major|Percent)'
           ls -l out
+      - name: re-stream missing hours of block ${{ matrix.block }}
+        if: ${{ fromJSON(inputs.repair)[matrix.block] != null }}
+        run: |
+          mkdir -p out
+          python3 pipeline/gharchive.py --block "${{ matrix.block }}" --repair "${{ fromJSON(inputs.repair)[matrix.block] }}" \
+            --out "out/repair_${{ matrix.block }}.json.gz"
       - uses: actions/upload-artifact@v4
         with:
-          name: repos-${{ matrix.block }}
+          name: ${{ fromJSON(inputs.repair)[matrix.block] == null && 'repos' || 'repair' }}-${{ matrix.block }}
           path: out/
           retention-days: 30

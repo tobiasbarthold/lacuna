@@ -4,7 +4,7 @@ Input: pipeline/data/gharchive/repos_<block>.jsonl.gz (artifacts of .github/work
 Only repos that can reach >= 2 stars within 7 days of creation are looked up (superset test on the
 GH Archive times: the creation event, else the first star, starts the window). GraphQL `nodes(ids:)`
 with 100 repositories per request (node ids are derived from the numeric id), via `gh api graphql`
-(free, the CLI's own auth, ~1 point per request). Deleted / now-private repos come back as null and
+(free, the CLI's own auth, ~1 point per request, 3 in parallel). Deleted / now-private repos come back as null and
 are recorded as missing. Resumable cache: pipeline/data/gharchive/meta.jsonl.
 
   python fetch_repo_meta.py [--blocks 2024a,2025a]
@@ -20,12 +20,14 @@ import os
 import struct
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 from common import DATA
 
 GH_DIR = os.path.join(DATA, "gharchive")
 META = os.path.join(GH_DIR, "meta.jsonl")
 WEEK = 7 * 86400
+WORKERS = 3  # concurrent GraphQL requests (~3 s each; secondary limit allows far more)
 
 QUERY = """query($ids: [ID!]!) { nodes(ids: $ids) { ... on Repository {
   databaseId nameWithOwner createdAt isFork isArchived stargazerCount forkCount description homepageUrl
@@ -88,10 +90,9 @@ def main():
     todo = sorted(set(todo))
     print("to fetch: %d (%d requests)" % (len(todo), (len(todo) + 99) // 100), flush=True)
     t0 = time.time()
-    with open(META, "a") as out:
-        for k in range(0, len(todo), 100):
-            ids = todo[k:k + 100]
-            nodes = graphql(ids)
+    batches = [todo[k:k + 100] for k in range(0, len(todo), 100)]
+    with open(META, "a") as out, ThreadPoolExecutor(WORKERS) as ex:
+        for k, (ids, nodes) in enumerate(zip(batches, ex.map(graphql, batches))):
             for i, n in zip(ids, nodes):
                 if not n or not n.get("databaseId"):
                     row = {"id": i, "missing": True}
@@ -104,9 +105,8 @@ def main():
                            "topics": [t["topic"]["name"] for t in (n.get("repositoryTopics") or {}).get("nodes", [])]}
                 out.write(json.dumps(row, separators=(",", ":")) + "\n")
             out.flush()
-            if k % 2000 == 0:
-                print("%d/%d %.0fs" % (k + len(ids), len(todo), time.time() - t0), flush=True)
-            time.sleep(0.3)
+            if k % 20 == 0:
+                print("%d/%d %.0fs" % (min((k + 1) * 100, len(todo)), len(todo), time.time() - t0), flush=True)
     print("done %.0fs" % (time.time() - t0))
 
 

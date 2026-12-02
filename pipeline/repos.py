@@ -109,6 +109,38 @@ def load_block(path):
             yield json.loads(line)
 
 
+def load_repair(gh_dir, block):
+    """Re-streamed hours of a block (gharchive.py --repair): the hour windows and their events per repo."""
+    p = os.path.join(gh_dir, "repair_%s.json.gz" % block)
+    if not os.path.exists(p):
+        return [], {}
+    with gzip.open(p, "rt") as f:
+        d = json.load(f)
+    wins = []
+    for key, h in d["hours"].items():
+        if h["ok"]:
+            y, mo, dd, hh = (int(x) for x in key.split("-"))
+            t = int(datetime(y, mo, dd, hh, tzinfo=timezone.utc).timestamp())
+            wins.append((t, t + 3600))
+    ev = defaultdict(lambda: {"W": {}, "F": {}})
+    for k, t, rid, actor in d["events"]:
+        if any(a <= t < b for a, b in wins):
+            e = ev[rid][k]
+            e[actor] = min(t, e.get(actor, t))
+    return wins, ev
+
+
+def repaired(r, wins, ev):
+    """Replaces the stars/forks of r inside re-streamed hours (a partial transfer was kept there)."""
+    if not wins:
+        return r
+    out = dict(r)
+    for k, key in (("W", "stars"), ("F", "forks")):
+        keep = [t for t in r[key] if not any(a <= t < b for a, b in wins)]
+        out[key] = sorted(keep + list(ev.get(r["id"], {}).get(k, {}).values()))
+    return out
+
+
 def build(blocks=None, gh_dir=GH_DIR, meta=None, log=print):
     """One record per repo of the live-feed population (see module doc), with counts at 1/3/7 days."""
     meta = meta if meta is not None else load_meta()
@@ -119,7 +151,9 @@ def build(blocks=None, gh_dir=GH_DIR, meta=None, log=print):
             continue
         start = int(block_start(b).timestamp())
         end = start + BLOCKS[b][1] * 7 * DAY
+        wins, ev = load_repair(gh_dir, b)
         for r in load_block(p):
+            r = repaired(r, wins, ev)
             m = meta.get(r["id"])
             if m is None:  # never looked up: cannot reach 2 stars in 7 days
                 continue
@@ -355,6 +389,11 @@ def run(repos, emb, out_dir=None, bootstrap_n=2000, variants=VARIANTS, grid=GRID
     res["test_paired_diff_vs_best_baseline_ci95"] = [round(float(np.percentile(diff, 2.5)), 4),
                                                      round(float(np.percentile(diff, 97.5)), 4)]
     res["gate_passed"] = gate(te, baselines=tuple(bl))
+    # secondary: only repos the live search returns at age 7 d (topic minimum or >= 15 stars), same grades
+    live = np.array([repos[r["i"]]["live"] for r in rows])
+    res["test_live_population"] = {k: strip_boot(v) for k, v in
+                                   evaluate(methods, keys, y, m["test"] & live, bootstrap_n).items()}
+    res["test_live_population"]["rows"] = int((m["test"] & live).sum())
     res["feature_importance_gain"] = {n: round(float(v), 1) for n, v in
                                       sorted(zip(fz.names, bst.feature_importance("gain")), key=lambda x: -x[1])}
     log("repos test: " + json.dumps({k: v["ndcg50"] for k, v in res["test"]["overall"].items()}) +
