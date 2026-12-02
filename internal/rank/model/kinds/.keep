@@ -1,0 +1,1 @@
+Per-kind LightGBM models: kinds/<kind>/features.json (rank.KindSpec) + ranker.txt. See docs/ranking.md "Go inference".

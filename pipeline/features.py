@@ -251,9 +251,19 @@ class Featurizer:
             mu = sub.mean(axis=0)
             _, _, vt = np.linalg.svd(sub[:40000] - mu, full_matrices=False)
             c["pca_mean"], c["pca_components"] = mu, vt[: self.pca_dims]
-        # cluster of every corpus doc + per (field, cluster) daily prefix counts
-        self.cluster = np.argmax(data.emb @ c["centroids"].T, axis=1)
+        self.index(data)
         k = self.n_clusters
+        cl = self.cluster[data.rows]
+        cr = defaultdict(list)
+        for j in np.where(train)[0]:
+            cr[int(cl[j])].append(data.pct[j])
+        c["cluster_rate"] = [round((sum(cr[j]) + 0.5 * TE_SMOOTH) / (len(cr[j]) + TE_SMOOTH), 5) for j in range(k)]
+        return self
+
+    def index(self, data: PaperData):
+        """Cluster of every corpus doc + per (field, cluster) daily prefix counts."""
+        k = self.n_clusters
+        self.cluster = np.argmax(data.emb @ self.c["centroids"].T, axis=1)
         self.prefix = {}
         for f in FIELDS:
             m = data.fmask[f]
@@ -261,12 +271,22 @@ class Featurizer:
             np.add.at(cnt, (self.cluster[m], data.day[m] + 1), 1)
             cnt[k] = cnt[:k].sum(axis=0)
             self.prefix[f] = np.cumsum(cnt, axis=1)  # prefix[f][k, t] = docs with day < t
-        cl = self.cluster[data.rows]
-        cr = defaultdict(list)
-        for j in np.where(train)[0]:
-            cr[int(cl[j])].append(data.pct[j])
-        c["cluster_rate"] = [round((sum(cr[j]) + 0.5 * TE_SMOOTH) / (len(cr[j]) + TE_SMOOTH), 5) for j in range(k)]
         return self
+
+    @classmethod
+    def from_spec(cls, spec: dict) -> "Featurizer":
+        """Featurizer with the fitted constants of a features.json (as the Go ranker reads them);
+        call index(data) before transform."""
+        c = spec["constants"]
+        pcs = c.get("pca_components") or []
+        fz = cls(pca_dims=len(pcs), n_clusters=len(c["centroids"]))
+        fz.c = {"hn_scale": c["hn_scale"], "hn_comments_scale": c["hn_comments_scale"], "hf_scale": c["hf_scale"],
+                "cat_rate": c["cat_rate"], "cluster_rate": c["cluster_rate"],
+                "centroids": np.array(c["centroids"], dtype=np.float32)}
+        if pcs:
+            fz.c["pca_mean"] = np.array(c["pca_mean"], dtype=np.float32)
+            fz.c["pca_components"] = np.array(pcs, dtype=np.float32)
+        return fz
 
     def transform(self, data: PaperData) -> np.ndarray:
         c, r = self.c, data.raw

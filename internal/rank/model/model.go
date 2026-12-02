@@ -9,7 +9,7 @@ package rankmodel
 import (
 	"bufio"
 	"bytes"
-	_ "embed"
+	"embed"
 
 	"github.com/dmitryikh/leaves"
 )
@@ -23,6 +23,12 @@ var RankerText []byte
 //
 //go:embed features.json
 var FeaturesJSON []byte
+
+// KindsFS holds optional per-kind models: kinds/<kind>/features.json (rank.KindSpec) and the
+// LightGBM text model it names. Kinds without a directory use the signals-only formula.
+//
+//go:embed all:kinds
+var KindsFS embed.FS
 
 // LoadRanker parses the embedded model. Predictions are raw scores (no transformation);
 // missing features are NaN.

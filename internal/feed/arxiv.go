@@ -82,6 +82,11 @@ func parseArxivFeed(body []byte, now time.Time) ([]model.Item, error) {
 		}
 		summary := CleanText(reArxivAbstractPrefix.ReplaceAllString(e.Summary, ""))
 		tags := append([]string{}, e.Categories...)
+		if len(e.Categories) > 0 {
+			// The feed lists the primary category first; merging sorts tags, so keep it explicitly
+			// (ranking feature: internal/rank ArxivCats).
+			tags = append(tags, "primary:"+strings.TrimSpace(e.Categories[0]))
+		}
 		if strings.Contains(summary, "github.com/") {
 			tags = append(tags, "has-code")
 		}

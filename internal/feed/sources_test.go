@@ -105,10 +105,17 @@ func TestArxivFixture(t *testing.T) {
 		if len(it.Fields) > 1 {
 			cross++
 		}
+		prim := 0
 		for _, tag := range it.Tags {
 			if tag == "replace" {
 				t.Error("replacement announcement included")
 			}
+			if strings.HasPrefix(tag, "primary:") {
+				prim++
+			}
+		}
+		if prim != 1 {
+			t.Errorf("%s: %d primary-category tags in %v", it.ID, prim, it.Tags)
 		}
 	}
 	if fields[model.FieldAI] == 0 || fields[model.FieldMath] == 0 || fields[model.FieldPhysics] == 0 {

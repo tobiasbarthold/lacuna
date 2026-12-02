@@ -14,7 +14,8 @@ centrality   = mid-rank percentile of the problem's PageRank among all problems 
 tractability = 0.4 * has_lean + 0.3 * min(partial_results, 3) / 3 + 0.3 * difficulty_score
                has_lean: a Lean statement exists (formal-conjectures / lean_name); partial_results: papers or
                catalog notes marking partial progress (status partial counts as 1); difficulty_score from the
-               source's difficulty tag: easy 1.0, medium 0.6, hard 0.3, famous/very hard 0.1, unknown 0.5.
+               source's difficulty tag: easy 1.0, medium 0.6, hard 0.3, famous/very hard 0.1, unknown 0.5;
+               a numeric difficulty x on lefttosolve's 0..100 scale (higher = harder) maps to 1 - x/100.
 Solved problems get score 0 (they stay searchable). Ties are broken by id for determinism.
 The weights are a documented prior (no historic label for "a problem worth working on" exists);
 the UI exposes every component as its own sort order.
@@ -32,6 +33,19 @@ DIFFICULTY = {"easy": 1.0, "medium": 0.6, "hard": 0.3, "very hard": 0.1, "famous
 
 def sat(x: float, ref: float) -> float:
     return min(1.0, math.log1p(max(x, 0.0)) / math.log1p(ref))
+
+
+def difficulty_score(d) -> float:
+    s = str(d if d is not None else "").strip().lower()
+    if s in DIFFICULTY:
+        return DIFFICULTY[s]
+    try:
+        x = float(s)
+    except ValueError:
+        return 0.5
+    if not math.isfinite(x):
+        return 0.5
+    return min(1.0, max(0.0, 1.0 - x / 100.0))
 
 
 def percentile_ranks(values: List[float]) -> List[float]:
@@ -59,7 +73,7 @@ def score_all(problems: List[dict]) -> Dict[str, dict]:
         momentum = sat(float(p.get("new_papers_90d", 0) or 0), MOMENTUM_REF)
         partial = min(int(p.get("partial_results", 0) or 0) + (1 if p.get("status") == "partial" else 0), 3)
         tract = (0.4 * (1.0 if p.get("has_lean") else 0.0) + 0.3 * partial / 3.0
-                 + 0.3 * DIFFICULTY.get(str(p.get("difficulty", "")).lower(), 0.5))
+                 + 0.3 * difficulty_score(p.get("difficulty", "")))
         comp = {"fame": fame, "momentum": momentum, "centrality": c, "tractability": tract}
         s = sum(WEIGHTS[k] * v for k, v in comp.items())
         if p.get("status") == "solved":

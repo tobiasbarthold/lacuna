@@ -1,9 +1,10 @@
 name: link
 
-# End-to-end evidence for package C: crawl (or reuse the last crawl artifact), then
+# End-to-end evidence for packages C and D2a: crawl (or reuse the last crawl artifact), then
 # `lacuna link` (downloads the model from the "models" release, embeds everything in Go,
-# builds edges, PageRank, momentum) and print counts + timings; a second incremental run
-# and an idea query show the steady-state cost.
+# builds edges, PageRank, momentum) and `lacuna rank` (paper LightGBM model, signals-only
+# kinds, impact/top, Wikipedia pageviews, problem scores); print counts + timings, a second
+# incremental run of each, idea queries and the top-10 per field.
 on:
   workflow_dispatch:
     inputs:
@@ -60,7 +61,7 @@ jobs:
           retention-days: 14
       - name: reset link state of a reused DB (so the first run below is a cold run)
         if: ${{ steps.reuse.outputs.ok == '1' }}
-        run: sqlite3 work/data/lacuna.db "DELETE FROM vectors; DELETE FROM edges WHERE origin IN ('embed','citation','source'); DELETE FROM scores WHERE scorer IN ('pagerank','momentum_7d','momentum_30d'); DELETE FROM meta WHERE key LIKE 'link.%';"
+        run: sqlite3 work/data/lacuna.db "DELETE FROM vectors; DELETE FROM edges WHERE origin IN ('embed','citation','source'); DELETE FROM scores; DELETE FROM meta WHERE key LIKE 'link.%' OR key LIKE 'rank.%';"
       - name: lacuna link (cold run)
         run: |
           set -o pipefail
@@ -82,3 +83,14 @@ jobs:
           sqlite3 -separator ' | ' work/data/lacuna.db "SELECT ROUND(e.weight,3), substr(a.title,1,60), substr(b.title,1,60) FROM edges e JOIN problems a ON a.id=e.src JOIN problems b ON b.id=e.dst WHERE e.type='related' AND e.origin='embed' ORDER BY random() LIMIT 10;" || true
           sqlite3 -separator ' | ' work/data/lacuna.db "SELECT ROUND(s.value,2), p.id, substr(p.title,1,70) FROM scores s JOIN problems p ON p.id=s.owner_id WHERE s.scorer='pagerank' ORDER BY s.value DESC LIMIT 10;" || true
           sqlite3 -separator ' | ' work/data/lacuna.db "SELECT s.scorer, COUNT(*), MAX(s.value) FROM scores s GROUP BY s.scorer;" || true
+      - name: lacuna rank (cold run, fetches Wikipedia pageviews)
+        run: |
+          set -o pipefail
+          /usr/bin/time -v ./lacuna rank --data-dir work -v 2>&1 | grep -E 'rank:|^(reference|items|problems|pageviews|timings|total)|Maximum resident|Elapsed'
+      - name: lacuna rank (incremental, offline)
+        run: ./lacuna rank --data-dir work --offline --top 10
+      - name: rank scores
+        run: |
+          sqlite3 work/data/lacuna.db "SELECT owner_kind, scorer, COUNT(*), ROUND(MIN(value),4), ROUND(MAX(value),4) FROM scores GROUP BY 1, 2;" || true
+          sqlite3 work/data/lacuna.db "SELECT key, substr(value,1,300) FROM meta WHERE key LIKE 'rank.%';" || true
+          sqlite3 -separator ' | ' work/data/lacuna.db "SELECT ROUND(s.value), p.id, substr(p.title,1,60) FROM scores s JOIN problems p ON p.id=s.owner_id WHERE s.scorer='pageviews_30d' ORDER BY s.value DESC LIMIT 10;" || true

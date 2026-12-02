@@ -1,0 +1,20 @@
+{
+ "kind": "repo",
+ "model_file": "ranker.txt",
+ "features": [
+  {
+   "name": "stars_7d",
+   "signal": "gh_stars",
+   "at_days": 7,
+   "transform": "log1p"
+  },
+  {
+   "name": "age_days",
+   "builtin": "age_days"
+  },
+  {
+   "name": "cross_sources",
+   "builtin": "cross_sources"
+  }
+ ]
+}
