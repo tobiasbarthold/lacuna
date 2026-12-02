@@ -25,7 +25,6 @@ func init() {
 
 	// Commands implemented by later work packages.
 	for _, c := range []struct{ name, summary string }{
-		{"serve", "run the web UI on localhost and open the browser"},
 		{"mcp", "run the stdio MCP server for agents"},
 	} {
 		name := c.name
