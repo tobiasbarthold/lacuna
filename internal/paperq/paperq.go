@@ -123,6 +123,9 @@ func (s *Source) Fetch(ctx context.Context) ([]model.Problem, error) {
 	s.Stats.Papers = len(papers)
 	nLLM := 0
 	if s.Opt.LLM != nil {
+		if err := llm.UntrustedInputOK(s.Opt.LLM); err != nil {
+			return nil, err // paper text is untrusted: never hand it to an agent CLI
+		}
 		nLLM = min(s.Opt.MaxLLM, len(papers))
 	}
 	var out []model.Problem

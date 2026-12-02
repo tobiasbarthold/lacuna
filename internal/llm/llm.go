@@ -173,6 +173,24 @@ func New(c Config) (Backend, error) {
 	return nil, fmt.Errorf("unknown LLM backend %q", c.Kind)
 }
 
+// ErrOpenCodeUntrusted is returned when untrusted text (paper HTML, abstracts) would be sent
+// to the opencode backend.
+var ErrOpenCodeUntrusted = errors.New("the opencode backend only handles ideas you type yourself; " +
+	"use ollama or an OpenAI-compatible backend for paper questions")
+
+// UntrustedInputOK reports whether backend b may receive untrusted text (crawled papers,
+// community contributions). opencode runs an agent CLI whose tools Lacuna cannot switch off
+// without losing the free tier and can only stop after the first tool event, so a prompt
+// injection in a paper could make it read a file or fetch a URL once before the kill
+// (docs/llm.md, "opencode and untrusted text"). Ollama and OpenAI-compatible endpoints only
+// return text and are fine.
+func UntrustedInputOK(b Backend) error {
+	if b != nil && strings.HasPrefix(b.Name(), KindOpenCode+":") {
+		return ErrOpenCodeUntrusted
+	}
+	return nil
+}
+
 // ---- response helpers ----
 
 var reThink = regexp.MustCompile(`(?s)<think>.*?</think>`)

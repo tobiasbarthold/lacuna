@@ -322,3 +322,17 @@ func TestExpander(t *testing.T) {
 		t.Errorf("prompt leaks eval vocabulary or misses the idea: %s", p)
 	}
 }
+
+func TestUntrustedInputOK(t *testing.T) {
+	oc, _ := New(Config{Kind: KindOpenCode})
+	if err := UntrustedInputOK(oc); !errors.Is(err, ErrOpenCodeUntrusted) {
+		t.Fatalf("opencode must not get untrusted text: %v", err)
+	}
+	if err := UntrustedInputOK(&Cached{Backend: oc}); !errors.Is(err, ErrOpenCodeUntrusted) {
+		t.Fatalf("cached opencode: %v", err)
+	}
+	ol, _ := New(Config{Kind: KindOllama, Model: "m"})
+	if err := UntrustedInputOK(ol); err != nil {
+		t.Fatalf("ollama: %v", err)
+	}
+}
