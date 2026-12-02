@@ -32,7 +32,17 @@
 - Snapshot: vectors cost 261 bytes per row; drop item vectors from the snapshot if size gets tight
   (they can be recomputed locally in seconds with the same model).
 
+## Remaining / ideas
+- problem↔problem is a full 64,768² brute force (4 min 20 s on 4 CPUs); it only reruns when problem
+  vectors change. If the catalog changes daily, restrict it to changed problems + their neighbours.
+- Full SPECTER2 is +0.08–0.09 recall@10 better for doc↔doc linking; a hybrid (SPECTER2 vectors for
+  edges, potion for queries) is possible via `vectors.model` but needs a Python step (not done).
+- Idea search: treat cos < 0.5 as "no match" in UI/MCP (see docs/embeddings.md §7).
+
 ## Gotchas
+- github.com/<o>/<r>/releases/download/* is disallowed by github.com/robots.txt; models are fetched via
+  the releases REST API (embed.ReleaseAPI). `lacuna update` (snapshot) will hit the same rule.
+- Artifact downloads in Actions can fail with "503 Egress is over the account limit".
 - SPECTER2's proximity adapter: `load_adapter(set_active=True)` plus `set_active_adapters` – the
   "adapters available but none are activated" warning is printed at load time anyway.
 - torch 2.8 MPS ran out of memory next to other jobs; eval.py uses CPU (LACUNA_TORCH_DEVICE=mps to override).
