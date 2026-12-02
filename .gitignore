@@ -1,0 +1,16 @@
+/dist/
+/build/
+/.cache/
+/work/
+*.db
+*.db-*
+*.zst
+__pycache__/
+.venv/
+pipeline/.venv/
+pipeline/data/
+pipeline/models/
+desktop/build/bin/
+.DS_Store
+.env
+*.local
