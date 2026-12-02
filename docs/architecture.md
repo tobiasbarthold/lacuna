@@ -10,11 +10,14 @@ UI and docs are in English (global audience). Code license Apache-2.0; data keep
 
 ```
 GitHub Actions (daily, public repo = free)
-  lacuna crawl      → feed items + problems into SQLite (incremental, starts from previous snapshot)
+  lacuna update     → previous release snapshot (the pipeline is incremental from it)
+  lacuna crawl      → feed items + problems into SQLite (incremental)
+  lacuna contrib import → accepted community contributions (contrib/) into the catalog/graph
   lacuna link       → Go embeddings for new rows (potion-science-32M, int8), paper↔problem and
                       problem↔problem edges, PageRank, momentum (docs/embeddings.md)
   lacuna rank       → feature extraction + LightGBM inference (Go) + problem ranking
-  lacuna snapshot build → lacuna.db.zst + manifest.json (+ daily delta) → release "data-latest"
+  lacuna contrib votes → issue reactions → `votes` scores
+  lacuna snapshot build → lacuna.db.zst + manifest.json (+ daily delta) → release "data-latest" (docs/snapshot.md)
 
 User machine
   lacuna update     → download manifest, fetch full snapshot or deltas, verify sha256
@@ -73,7 +76,9 @@ scripts/ci.sh        local CI: go vet, go test, go test -race, cross builds, pip
 - `meta` – snapshot version, build time, model versions.
 
 Snapshot DB = everything except local-only tables; the user DB attaches the snapshot read-only and keeps local tables separately
-(`~/.lacuna/user.db`, snapshot in `~/.lacuna/data/`; respect XDG / %APPDATA%).
+(`~/.lacuna/user.db`, snapshot in `~/.lacuna/data/`; respect XDG / %APPDATA%). In the snapshot file the local-only tables
+exist but are empty (identical schema for downloaded and locally crawled databases). Format, deltas, content hash,
+the daily workflow and the contribution bot: docs/snapshot.md.
 
 ## Ranking
 

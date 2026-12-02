@@ -127,7 +127,7 @@ jobs:
         run: |
           t0=$(date +%s)
           base=()
-          if [ "$(jq '.deltas | length' out/manifest.json)" -gt 0 ]; then base=(--base prev/lacuna.db); fi
+          if [ "$(jq '(.deltas // []) | length' out/manifest.json)" -gt 0 ]; then base=(--base prev/lacuna.db); fi
           ./lacuna snapshot verify --dir out "${base[@]}"
           echo "| snapshot verify | $(( $(date +%s) - t0 )) |" >> times.md
       - name: publish to release data-latest
@@ -138,11 +138,11 @@ jobs:
               --notes "Daily Lacuna data snapshot (manifest.json, lacuna.db.zst and deltas), replaced every day by the snapshot workflow. Install with \`lacuna update\`. Data licenses: see DATA_SOURCES.md."
           fi
           files=(out/lacuna.db.zst)
-          new_delta="$(jq -r '.deltas[-1].name // empty' out/manifest.json)"
+          new_delta="$(jq -r '(.deltas // [])[-1].name // empty' out/manifest.json)"
           if [ -n "$new_delta" ]; then files+=("out/$new_delta"); fi
           gh release upload "$TAG" "${files[@]}" --clobber
           gh release upload "$TAG" out/manifest.json --clobber # last: clients only see complete sets
-          keep="$(jq -r '[.full.name, (.deltas[].name), "manifest.json"] | .[]' out/manifest.json)"
+          keep="$(jq -r '[.full.name, ((.deltas // [])[].name), "manifest.json"] | .[]' out/manifest.json)"
           for a in $(gh release view "$TAG" --json assets -q '.assets[].name'); do
             if ! grep -qxF "$a" <<< "$keep"; then echo "delete old asset $a"; gh release delete-asset "$TAG" "$a" -y; fi
           done
@@ -165,7 +165,7 @@ jobs:
             if [ -f out/manifest.json ]; then
               jq -r '"version **\(.version)** · schema \(.schema) · full **\(.full.size / 1e6 * 10 | round / 10) MB** compressed (\(.full.raw_size / 1e6 | round) MB raw) · build \(.build_seconds | round) s"' out/manifest.json
               echo
-              jq -r '"deltas: " + ([.deltas[] | "\(.name) \(.size / 1e6 * 100 | round / 100) MB (\(.upserts) upserts, \(.deletes) deletes)"] | join(", "))' out/manifest.json
+              jq -r '"deltas: " + ([(.deltas // [])[] | "\(.name) \(.size / 1e6 * 100 | round / 100) MB (\(.upserts) upserts, \(.deletes) deletes)"] | join(", "))' out/manifest.json
               echo
               jq -r '"rows: " + (.tables | to_entries | map("\(.key) \(.value)") | join(", "))' out/manifest.json
               echo

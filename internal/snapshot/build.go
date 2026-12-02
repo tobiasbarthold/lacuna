@@ -178,6 +178,9 @@ func Build(ctx context.Context, opt BuildOptions) (*Manifest, error) {
 			}
 		}
 	}
+	if m.Deltas == nil {
+		m.Deltas = []Delta{} // "deltas": [] (never null) for jq and other clients
+	}
 	m.BuildSeconds = time.Since(t0).Seconds()
 	if err := writeManifest(filepath.Join(opt.OutDir, ManifestName), m); err != nil {
 		return nil, err
