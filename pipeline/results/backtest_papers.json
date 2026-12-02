@@ -1,0 +1,213 @@
+{
+ "sizes": {
+  "train": {
+   "papers": 27429,
+   "queries": 264
+  },
+  "val": {
+   "papers": 5490,
+   "queries": 54
+  },
+  "test": {
+   "papers": 16388,
+   "queries": 159
+  },
+  "by_field": {
+   "ai": 16288,
+   "math": 16730,
+   "physics": 16289
+  }
+ },
+ "selected": {
+  "num_leaves": 15,
+  "min_data_in_leaf": 50,
+  "pca_dims": 16,
+  "rounds": 412,
+  "val_ndcg50": 0.578
+ },
+ "validation_baselines": {
+  "recency": 0.3163,
+  "signals": 0.3974,
+  "signals_nogravity": 0.4112
+ },
+ "test": {
+  "overall": {
+   "recency": {
+    "ndcg50": 0.3255,
+    "ci95": [
+     0.3123,
+     0.3397
+    ],
+    "queries": 159
+   },
+   "signals": {
+    "ndcg50": 0.3897,
+    "ci95": [
+     0.3693,
+     0.412
+    ],
+    "queries": 159
+   },
+   "signals_nogravity": {
+    "ndcg50": 0.4138,
+    "ci95": [
+     0.3915,
+     0.4393
+    ],
+    "queries": 159
+   },
+   "lightgbm": {
+    "ndcg50": 0.588,
+    "ci95": [
+     0.5681,
+     0.6079
+    ],
+    "queries": 159
+   }
+  },
+  "ai": {
+   "recency": {
+    "ndcg50": 0.3384,
+    "ci95": [
+     0.3167,
+     0.3617
+    ],
+    "queries": 53
+   },
+   "signals": {
+    "ndcg50": 0.5171,
+    "ci95": [
+     0.4858,
+     0.5491
+    ],
+    "queries": 53
+   },
+   "signals_nogravity": {
+    "ndcg50": 0.5606,
+    "ci95": [
+     0.5239,
+     0.5967
+    ],
+    "queries": 53
+   },
+   "lightgbm": {
+    "ndcg50": 0.6515,
+    "ci95": [
+     0.623,
+     0.6798
+    ],
+    "queries": 53
+   }
+  },
+  "math": {
+   "recency": {
+    "ndcg50": 0.3162,
+    "ci95": [
+     0.296,
+     0.3361
+    ],
+    "queries": 53
+   },
+   "signals": {
+    "ndcg50": 0.3205,
+    "ci95": [
+     0.2999,
+     0.342
+    ],
+    "queries": 53
+   },
+   "signals_nogravity": {
+    "ndcg50": 0.323,
+    "ci95": [
+     0.3015,
+     0.3467
+    ],
+    "queries": 53
+   },
+   "lightgbm": {
+    "ndcg50": 0.5782,
+    "ci95": [
+     0.5428,
+     0.6125
+    ],
+    "queries": 53
+   }
+  },
+  "physics": {
+   "recency": {
+    "ndcg50": 0.3218,
+    "ci95": [
+     0.2967,
+     0.3496
+    ],
+    "queries": 53
+   },
+   "signals": {
+    "ndcg50": 0.3316,
+    "ci95": [
+     0.305,
+     0.3622
+    ],
+    "queries": 53
+   },
+   "signals_nogravity": {
+    "ndcg50": 0.3577,
+    "ci95": [
+     0.3295,
+     0.3877
+    ],
+    "queries": 53
+   },
+   "lightgbm": {
+    "ndcg50": 0.5344,
+    "ci95": [
+     0.5068,
+     0.5647
+    ],
+    "queries": 53
+   }
+  }
+ },
+ "test_paired_diff_vs_best_baseline_ci95": [
+  0.1523,
+  0.1961
+ ],
+ "gate_passed": true,
+ "feature_importance_gain": {
+  "cluster_rate": 1981.2,
+  "cat_rate": 1292.5,
+  "novelty": 998.2,
+  "cross_sources": 971.2,
+  "emb_pc13": 534.9,
+  "abstract_words": 430.1,
+  "emb_pc2": 429.4,
+  "emb_pc15": 423.1,
+  "abstract_numbers": 403.5,
+  "emb_pc7": 393.5,
+  "emb_pc14": 382.2,
+  "n_categories": 343.8,
+  "topic_share": 336.8,
+  "emb_pc12": 318.8,
+  "emb_pc11": 316.0,
+  "emb_pc6": 307.2,
+  "emb_pc4": 298.5,
+  "hn_points": 297.1,
+  "emb_pc10": 294.0,
+  "emb_pc1": 292.6,
+  "emb_pc8": 276.3,
+  "emb_pc9": 272.4,
+  "title_colon": 266.2,
+  "emb_pc16": 263.8,
+  "emb_pc5": 246.6,
+  "title_words": 245.2,
+  "has_code": 239.8,
+  "emb_pc3": 231.2,
+  "topic_growth": 206.2,
+  "field_id": 173.2,
+  "license_code": 70.8,
+  "n_fields": 12.9,
+  "hf_upvotes": 12.7,
+  "hn_comments": 0.0
+ },
+ "encoder": "model2vec:minishlab/potion-science-32M"
+}

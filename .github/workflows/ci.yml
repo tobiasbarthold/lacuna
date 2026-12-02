@@ -22,5 +22,10 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
       - name: scripts/ci.sh (gofmt, vet, test, race, cross builds)
         run: bash scripts/ci.sh

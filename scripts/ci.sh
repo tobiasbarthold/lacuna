@@ -41,4 +41,14 @@ build linux amd64 ""
 build linux arm64 ""
 build windows amd64 ".exe"
 
+step "pipeline tests (python: features, backtest, export on a fixture)"
+VENV="$ROOT/pipeline/.venv"
+if [ ! -x "$VENV/bin/python" ]; then
+  # macOS: the Apple-signed /usr/bin/python3 (allowed by the local firewall); elsewhere python3 on PATH
+  if [ "$(uname)" = "Darwin" ] && [ -x /usr/bin/python3 ]; then PY=/usr/bin/python3; else PY=python3; fi
+  "$PY" -m venv "$VENV"
+fi
+"$VENV/bin/python" -m pip install -q --disable-pip-version-check -r "$ROOT/pipeline/requirements.txt"
+"$VENV/bin/python" -m pytest -q -p no:cacheprovider "$ROOT/pipeline/tests" 2>&1 | tail -3
+
 step "ok"
