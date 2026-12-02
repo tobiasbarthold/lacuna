@@ -13,9 +13,12 @@ import (
 )
 
 // Do sends a non-GET API request (POST/PUT/PATCH/DELETE) with the client's User-Agent,
-// per-host rate limit, robots.txt check and retries on 429/5xx/network errors. It never
-// caches. A non-2xx final response is returned as *StatusError (with the body snippet)
-// together with the Response, so callers can read API error JSON.
+// per-host rate limit and robots.txt check. It never caches. Idempotent methods (PUT, DELETE,
+// and POST/PATCH marked with Idempotent) are retried on 429/5xx/network errors; other
+// POST/PATCH requests only on 429 (the server refused them), because a lost response to a
+// processed request would otherwise create duplicates (issues, reactions). A non-2xx final
+// response is returned as *StatusError (with the body snippet) together with the Response,
+// so callers can read API error JSON.
 func (c *Client) Do(ctx context.Context, method, rawURL string, body []byte, opts ...Option) (*Response, error) {
 	var o reqOpts
 	for _, f := range opts {
@@ -25,6 +28,7 @@ func (c *Client) Do(ctx context.Context, method, rawURL string, body []byte, opt
 	if err != nil {
 		return nil, err
 	}
+	retryable := o.idempotent || (method != http.MethodPost && method != http.MethodPatch)
 	var lastErr error
 	for attempt := 0; attempt <= c.opt.MaxRetries; attempt++ {
 		if err := c.wait(ctx, u.Host); err != nil {
@@ -49,7 +53,7 @@ func (c *Client) Do(ctx context.Context, method, rawURL string, body []byte, opt
 				return nil, ctx.Err()
 			}
 			lastErr = err
-			if !c.backoff(ctx, u.Host, attempt, 0) {
+			if !retryable || !c.backoff(ctx, u.Host, attempt, 0) {
 				break
 			}
 			continue
@@ -58,7 +62,7 @@ func (c *Client) Do(ctx context.Context, method, rawURL string, body []byte, opt
 		resp.Body.Close()
 		if rerr != nil {
 			lastErr = rerr
-			if !c.backoff(ctx, u.Host, attempt, 0) {
+			if !retryable || !c.backoff(ctx, u.Host, attempt, 0) {
 				break
 			}
 			continue
@@ -72,6 +76,9 @@ func (c *Client) Do(ctx context.Context, method, rawURL string, body []byte, opt
 			return r, nil
 		case resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500:
 			lastErr = &StatusError{URL: rawURL, Code: resp.StatusCode, Body: snippet(b), Method: method}
+			if !retryable && resp.StatusCode != http.StatusTooManyRequests {
+				return r, lastErr
+			}
 			c.opt.Logf("httpx: %s %s -> %d, backing off (attempt %d)", method, rawURL, resp.StatusCode, attempt+1)
 			if !c.backoff(ctx, u.Host, attempt, parseRetryAfter(resp.Header.Get("Retry-After"))) {
 				return r, lastErr
@@ -83,6 +90,9 @@ func (c *Client) Do(ctx context.Context, method, rawURL string, body []byte, opt
 	}
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
+	}
+	if !retryable {
+		return nil, fmt.Errorf("%s %s: %w (not retried: the request may have been processed)", method, rawURL, lastErr)
 	}
 	return nil, fmt.Errorf("%s %s: giving up after %d attempts: %w", method, rawURL, c.opt.MaxRetries+1, lastErr)
 }

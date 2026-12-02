@@ -55,6 +55,12 @@ type Server struct {
 	snap      *snapshot
 	snapErr   error
 	lastCheck time.Time
+	loading   bool
+	closed    bool
+	walSeen   string    // WAL state waiting for the quiet period
+	walSince  time.Time // when walSeen was first observed
+	walFirst  time.Time // first unseen WAL change of the current write burst
+	clock     func() time.Time
 
 	encMu  sync.Mutex
 	enc    Encoder
@@ -92,7 +98,7 @@ func New(ctx context.Context, opt Options) (*Server, error) {
 	if err != nil {
 		return nil, fmt.Errorf("user db: %w", err)
 	}
-	s := &Server{opt: opt, user: user}
+	s := &Server{opt: opt, user: user, clock: time.Now}
 	s.reload(ctx, true)
 	s.routes()
 	return s, nil
@@ -102,6 +108,7 @@ func New(ctx context.Context, opt Options) (*Server, error) {
 func (s *Server) Close() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.closed = true
 	if s.snap != nil {
 		s.snap.close()
 		s.snap = nil
@@ -114,6 +121,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !localHost(r.Host) {
 		http.Error(w, "forbidden host", http.StatusForbidden)
 		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/api/") {
+		if msg := apiAllowed(r); msg != "" {
+			writeErr(w, http.StatusForbidden, msg)
+			return
+		}
 	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		// Cross-site requests cannot send JSON without a CORS preflight, which we never answer.
@@ -129,6 +142,35 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	s.mux.ServeHTTP(w, r)
+}
+
+// ClientHeader is the request header every API call of the UI (and of the MCP server)
+// carries. A cross-site page can only send it after a CORS preflight, which the server never
+// answers.
+const ClientHeader = "X-Lacuna"
+
+// apiAllowed rejects cross-site API requests ("" = allowed). The Host check stops DNS
+// rebinding and the JSON/Origin checks protect POSTs; GETs have side effects too (an idea
+// search may call the user's LLM backend or download the embedding model), so any page
+// the user visits must not be able to trigger them with <img src=…>: browsers label such
+// requests Sec-Fetch-Site cross-site/same-site (another localhost port is same-site), and
+// without the client header only side-effect-free downloads (the export) and the status
+// pass, for browsers that send no Sec-Fetch-Site.
+func apiAllowed(r *http.Request) string {
+	switch r.Header.Get("Sec-Fetch-Site") {
+	case "cross-site", "same-site":
+		return "cross-site API request refused"
+	}
+	if r.Header.Get(ClientHeader) != "" {
+		return ""
+	}
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		switch r.URL.Path {
+		case "/api/export", "/api/status":
+			return ""
+		}
+	}
+	return "missing " + ClientHeader + " header (API calls come from the Lacuna UI or MCP server)"
 }
 
 // localHost accepts loopback hosts only (defence against DNS rebinding).
@@ -150,33 +192,81 @@ func sameOrigin(origin, host string) bool {
 	return o == host || origin == "wails://wails" || localHost(o)
 }
 
-// reload (re)opens the snapshot when the file changed (checked at most every 3 s unless force).
-func (s *Server) reload(ctx context.Context, force bool) {
-	now := time.Now()
-	if !force && now.Sub(s.lastCheck) < 3*time.Second {
-		return
+// Reload timing (M8): a replaced main file (lacuna update) is picked up at the next check; WAL
+// changes (a local crawl/link writing into the DB) only once the WAL has been quiet for
+// walQuiet, or at most every walMaxDelay while writes continue, because each reload rebuilds
+// the in-memory indexes.
+const (
+	checkEvery  = 3 * time.Second
+	walQuiet    = 10 * time.Second
+	walMaxDelay = 2 * time.Minute
+)
+
+// needReload decides (under s.mu) whether the snapshot on disk should be (re)opened now.
+func (s *Server) needReload(now time.Time, force bool) (bool, fileState) {
+	if !force && now.Sub(s.lastCheck) < checkEvery {
+		return false, fileState{}
 	}
 	s.lastCheck = now
 	sig := fileSig(s.opt.SnapshotPath)
-	if sig == "" {
+	switch {
+	case force || s.snap == nil || sig.main == "" || sig.main != s.snap.sig.main:
+		return sig.main != "" || s.snap != nil || force, sig
+	case sig.wal == s.snap.sig.wal:
+		s.walSeen = ""
+		return false, sig
+	}
+	// only the WAL changed: wait until it is quiet (or the delay cap is reached)
+	if sig.wal != s.walSeen {
+		if s.walSeen == "" {
+			s.walFirst = now
+		}
+		s.walSeen, s.walSince = sig.wal, now
+	}
+	if now.Sub(s.walSince) >= walQuiet || now.Sub(s.walFirst) >= walMaxDelay {
+		s.walSeen = ""
+		return true, sig
+	}
+	return false, sig
+}
+
+// reload (re)opens the snapshot when the file changed. The indexes are built without holding
+// s.mu, so requests keep using the previous snapshot meanwhile.
+func (s *Server) reload(ctx context.Context, force bool) {
+	s.mu.Lock()
+	ok, sig := s.needReload(s.clock(), force)
+	if !ok || (s.loading && !force) {
+		s.mu.Unlock()
+		return
+	}
+	if sig.main == "" {
 		if s.snap != nil {
 			old := s.snap
 			time.AfterFunc(time.Minute, old.close)
 			s.snap = nil
 		}
 		s.snapErr = errNoSnapshot
+		s.mu.Unlock()
 		return
 	}
-	if s.snap != nil && sig == s.snap.sig {
-		return
-	}
+	s.loading = true
+	s.mu.Unlock()
+
 	start := time.Now()
 	sn, err := openSnapshot(ctx, s.opt.SnapshotPath)
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.loading = false
 	if err != nil {
 		s.opt.Logf("serve: snapshot %s: %v", s.opt.SnapshotPath, err)
 		if s.snap == nil {
 			s.snapErr = err
 		}
+		return
+	}
+	if s.closed {
+		sn.close()
 		return
 	}
 	s.opt.Logf("serve: snapshot loaded: %d items, %d problems in %v", len(sn.items), len(sn.problems), time.Since(start).Round(time.Millisecond))
@@ -189,9 +279,9 @@ func (s *Server) reload(ctx context.Context, force bool) {
 
 // snapshot returns the current snapshot or errNoSnapshot.
 func (s *Server) snapshot(ctx context.Context) (*snapshot, error) {
+	s.reload(ctx, false)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.reload(ctx, false)
 	if s.snap == nil {
 		if s.snapErr == nil {
 			return nil, errNoSnapshot

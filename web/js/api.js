@@ -23,7 +23,8 @@ async function request(method, path, params, body) {
   try {
     res = await fetch(url, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : {},
+      // X-Lacuna marks UI calls; cross-site pages cannot send it (the server refuses API calls without it).
+      headers: body ? { 'Content-Type': 'application/json', 'X-Lacuna': '1' } : { 'X-Lacuna': '1' },
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch (e) {

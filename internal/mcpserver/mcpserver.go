@@ -125,6 +125,7 @@ func (c *caller) call(ctx context.Context, method, path string, q url.Values, bo
 		rd = bytes.NewReader(nil)
 	}
 	req := httptest.NewRequestWithContext(ctx, method, u, rd)
+	req.Header.Set("X-Lacuna", "mcp")
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}

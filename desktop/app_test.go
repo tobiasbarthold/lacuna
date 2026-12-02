@@ -49,6 +49,8 @@ func TestAssetHandler(t *testing.T) {
 		r := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
 		r.Header.Set("Content-Type", "application/json")
 		r.Header.Set("Origin", "wails://wails")
+		r.Header.Set("X-Lacuna", "1")
+		r.Header.Set("Sec-Fetch-Site", "same-origin")
 		r.Host = "wails"
 		w := httptest.NewRecorder()
 		a.ServeHTTP(w, r)
@@ -61,7 +63,7 @@ func TestAssetHandler(t *testing.T) {
 		t.Errorf("save with bad body: %d", w.Code)
 	}
 	// Writes from the webview origin reach the server (same-origin check passes).
-	if w := post("/api/prefs", `{"key":"theme","value":"dark"}`); w.Code == http.StatusForbidden {
+	if w := post("/api/prefs", `{"theme":"dark"}`); w.Code != http.StatusOK {
 		t.Errorf("POST from wails://wails forbidden: %s", w.Body)
 	}
 

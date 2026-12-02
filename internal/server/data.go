@@ -65,7 +65,7 @@ type snapshot struct {
 	st    *store.Store
 	path  string
 	mtime time.Time
-	sig   string // file signature (db + WAL mtime/size): a change triggers a reload
+	sig   fileState // main file + WAL state at open: a change triggers a (debounced) reload
 
 	items    []itemEntry // feed date desc
 	itemByID map[string]int
@@ -101,7 +101,7 @@ func openSnapshot(ctx context.Context, path string) (*snapshot, error) {
 		return nil, err
 	}
 	sig := fileSig(path)
-	dsn := "file:" + path + "?mode=ro&_pragma=busy_timeout(10000)&_pragma=query_only(1)"
+	dsn := store.FileURI(path, "mode=ro&_pragma=busy_timeout(10000)&_pragma=query_only(1)")
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err
@@ -117,19 +117,24 @@ func openSnapshot(ctx context.Context, path string) (*snapshot, error) {
 
 func (sn *snapshot) close() { sn.st.DB.Close() }
 
-// fileSig identifies the state of a SQLite file and its WAL ("" if the file is missing). A
-// replaced snapshot (lacuna update) changes the main file; a local crawl writing into the DB
-// while the UI runs changes the WAL.
-func fileSig(path string) string {
+// fileState identifies the state of a SQLite file (main) and its WAL. A replaced snapshot
+// (lacuna update) changes the main file; a local crawl writing into the DB while the UI runs
+// changes the WAL (and the main file at checkpoints).
+type fileState struct {
+	main, wal string // "" = missing
+}
+
+func fileSig(path string) fileState {
+	var fs fileState
 	fi, err := os.Stat(path)
 	if err != nil {
-		return ""
+		return fs
 	}
-	sig := fmt.Sprintf("%d/%d", fi.ModTime().UnixNano(), fi.Size())
+	fs.main = fmt.Sprintf("%d/%d", fi.ModTime().UnixNano(), fi.Size())
 	if wi, err := os.Stat(path + "-wal"); err == nil {
-		sig += fmt.Sprintf("+%d/%d", wi.ModTime().UnixNano(), wi.Size())
+		fs.wal = fmt.Sprintf("%d/%d", wi.ModTime().UnixNano(), wi.Size())
 	}
-	return sig
+	return fs
 }
 
 func (sn *snapshot) internTag(t string) int32 {

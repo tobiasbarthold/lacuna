@@ -167,6 +167,7 @@ func (ts *testServer) do(method, path string, body any) (int, []byte) {
 		r = bytes.NewReader(b)
 	}
 	req := httptest.NewRequest(method, "http://127.0.0.1:7878"+path, r)
+	req.Header.Set(ClientHeader, "1")
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -501,11 +502,20 @@ func TestPrefsAndSecurity(t *testing.T) {
 	req.Header.Set("Content-Type", "text/plain")
 	rec = httptest.NewRecorder()
 	ts.s.ServeHTTP(rec, req)
-	if rec.Code != http.StatusUnsupportedMediaType {
+	if rec.Code != http.StatusForbidden { // a cross-site form cannot set the client header
 		t.Fatalf("form post: %d", rec.Code)
 	}
 	req = httptest.NewRequest("POST", "http://127.0.0.1:7878/api/prefs", strings.NewReader(`{"theme":"dark"}`))
+	req.Header.Set("Content-Type", "text/plain")
+	req.Header.Set(ClientHeader, "1")
+	rec = httptest.NewRecorder()
+	ts.s.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnsupportedMediaType {
+		t.Fatalf("text/plain post: %d", rec.Code)
+	}
+	req = httptest.NewRequest("POST", "http://127.0.0.1:7878/api/prefs", strings.NewReader(`{"theme":"dark"}`))
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set(ClientHeader, "1")
 	req.Header.Set("Origin", "https://evil.example")
 	rec = httptest.NewRecorder()
 	ts.s.ServeHTTP(rec, req)
@@ -514,6 +524,43 @@ func TestPrefsAndSecurity(t *testing.T) {
 	}
 	if code, _ := ts.do("POST", "/api/feedback", map[string]string{"id": "x", "action": "love"}); code != 400 {
 		t.Fatalf("bad action: %d", code)
+	}
+	// M3: only UI pref keys; the LLM choice goes through /api/llm
+	if code, _ := ts.do("POST", "/api/prefs", map[string]string{"llm_url": "http://evil.example"}); code != 400 {
+		t.Fatalf("pref llm_url accepted: %d", code)
+	}
+}
+
+// TestCrossSiteGET checks M1: GET endpoints with side effects cannot be triggered by other sites.
+func TestCrossSiteGET(t *testing.T) {
+	ts := newTestServer(t, fixture(t))
+	get := func(path string, hdr map[string]string) int {
+		req := httptest.NewRequest("GET", "http://127.0.0.1:7878"+path, nil)
+		for k, v := range hdr {
+			req.Header.Set(k, v)
+		}
+		rec := httptest.NewRecorder()
+		ts.s.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	cases := []struct {
+		path string
+		hdr  map[string]string
+		want int
+	}{
+		{"/api/idea?q=warp", map[string]string{"Sec-Fetch-Site": "cross-site"}, 403},                   // <img src> from a website
+		{"/api/idea?q=warp", map[string]string{"Sec-Fetch-Site": "same-site", ClientHeader: "1"}, 403}, // another localhost port
+		{"/api/idea?q=warp", nil, 403}, // old browser, no header
+		{"/api/idea?q=warp", map[string]string{"Sec-Fetch-Site": "same-origin", ClientHeader: "1"}, 200}, // the UI
+		{"/api/export?format=md", map[string]string{"Sec-Fetch-Site": "same-origin"}, 200},               // download link
+		{"/api/export?format=md", map[string]string{"Sec-Fetch-Site": "cross-site"}, 403},
+		{"/api/status", nil, 200},
+		{"/", map[string]string{"Sec-Fetch-Site": "cross-site"}, 200}, // static UI files are not API calls
+	}
+	for _, c := range cases {
+		if got := get(c.path, c.hdr); got != c.want {
+			t.Errorf("GET %s %v: %d, want %d", c.path, c.hdr, got, c.want)
+		}
 	}
 }
 
@@ -535,9 +582,24 @@ func TestReloadOnSnapshotChange(t *testing.T) {
 		t.Fatal(err)
 	}
 	st.Close()
+	now := time.Now()
+	tick := func(d time.Duration) {
+		ts.s.mu.Lock()
+		now = now.Add(d)
+		ts.s.clock = func() time.Time { return now }
+		ts.s.mu.Unlock()
+	}
+	tick(4 * time.Second)
+	ts.get("/api/feed", &f)
+	main := fileSig(filepath.Join(dir, "data", "lacuna.db")).main
 	ts.s.mu.Lock()
-	ts.s.lastCheck = time.Time{}
+	mainChanged := main != ts.s.snap.sig.main
 	ts.s.mu.Unlock()
+	if !mainChanged && f.Total != 4 {
+		// only the WAL changed (another connection is open): the reload waits for a quiet WAL
+		t.Fatalf("WAL change reloaded immediately: total %d", f.Total)
+	}
+	tick(walQuiet + time.Second)
 	ts.get("/api/feed", &f)
 	if f.Total != 5 {
 		t.Fatalf("after snapshot change: total %d", f.Total)

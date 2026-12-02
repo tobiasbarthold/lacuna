@@ -84,7 +84,7 @@ func (f *DeviceFlow) defaults() {
 
 func (f *DeviceFlow) post(ctx context.Context, path string, form url.Values, v any) error {
 	resp, err := f.HTTP.Do(ctx, "POST", f.BaseURL+path, []byte(form.Encode()),
-		httpx.WithHeader("Accept", "application/json"), httpx.WithHeader("Content-Type", "application/x-www-form-urlencoded"))
+		httpx.WithHeader("Accept", "application/json"), httpx.WithHeader("Content-Type", "application/x-www-form-urlencoded"), httpx.Idempotent())
 	if err != nil {
 		return err
 	}
@@ -100,7 +100,7 @@ func (f *DeviceFlow) Start(ctx context.Context) (*DeviceCode, error) {
 		Desc  string `json:"error_description"`
 	}
 	resp, err := f.HTTP.Do(ctx, "POST", f.BaseURL+"/login/device/code", []byte(url.Values{"client_id": {f.ClientID}, "scope": {f.Scope}}.Encode()),
-		httpx.WithHeader("Accept", "application/json"), httpx.WithHeader("Content-Type", "application/x-www-form-urlencoded"))
+		httpx.WithHeader("Accept", "application/json"), httpx.WithHeader("Content-Type", "application/x-www-form-urlencoded"), httpx.Idempotent())
 	if err != nil {
 		return nil, fmt.Errorf("github login: %w", err)
 	}

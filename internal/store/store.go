@@ -21,16 +21,14 @@ type Store struct {
 // Open opens (creating if needed) the database at path and migrates it.
 // Use ":memory:" for an in-memory database (tests).
 func Open(ctx context.Context, path string) (*Store, error) {
-	dsn := path
+	const pragmas = "_pragma=busy_timeout(10000)&_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)"
+	dsn := "file::memory:?" + pragmas
 	if path != ":memory:" {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			return nil, err
 		}
-		dsn = "file:" + path
-	} else {
-		dsn = "file::memory:"
+		dsn = FileURI(path, pragmas)
 	}
-	dsn += "?_pragma=busy_timeout(10000)&_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)"
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err

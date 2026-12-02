@@ -32,12 +32,19 @@ func TestDoPostRetriesAndErrors(t *testing.T) {
 		}
 	})
 	c := New(Options{DefaultInterval: time.Millisecond, IgnoreRobots: true, MaxBackoff: 10 * time.Millisecond})
-	resp, err := c.Do(context.Background(), http.MethodPost, srv.URL+"/ok", []byte("a=1"), WithHeader("Accept", "application/json"))
+	resp, err := c.Do(context.Background(), http.MethodPost, srv.URL+"/ok", []byte("a=1"), WithHeader("Accept", "application/json"), Idempotent())
 	if err != nil || string(resp.Body) != "echo:a=1" {
 		t.Fatalf("Do: %v %v", err, resp)
 	}
 	if calls.Load() != 2 {
 		t.Fatalf("calls %d, want 2 (one retry after 503)", calls.Load())
+	}
+	// a plain POST is not idempotent: a 503 is returned, not retried (no duplicate issues)
+	calls.Store(0)
+	resp, err = c.Do(context.Background(), http.MethodPost, srv.URL+"/ok", []byte("a=1"), WithHeader("Accept", "application/json"))
+	var se0 *StatusError
+	if !errors.As(err, &se0) || se0.Code != 503 || calls.Load() != 1 {
+		t.Fatalf("plain POST: want one call and a 503 error, got %v (calls %d)", err, calls.Load())
 	}
 	resp, err = c.Do(context.Background(), http.MethodPost, srv.URL+"/fail", nil, WithHeader("Accept", "application/json"))
 	var se *StatusError

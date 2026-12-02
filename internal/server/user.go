@@ -266,6 +266,10 @@ func (s *Server) handleNoteDelete(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"ok": true})
 }
 
+// uiPrefs are the keys the UI may read and write through /api/prefs. The LLM backend choice
+// (llm, llm_url) is changed only through /api/llm, which validates it.
+var uiPrefs = map[string]bool{"theme": true}
+
 func (s *Server) handlePrefsGet(w http.ResponseWriter, r *http.Request) {
 	rows, err := s.user.DB.QueryContext(r.Context(), `SELECT key, value FROM prefs ORDER BY key`)
 	if err != nil {
@@ -276,7 +280,7 @@ func (s *Server) handlePrefsGet(w http.ResponseWriter, r *http.Request) {
 	out := map[string]string{}
 	for rows.Next() {
 		var k, v string
-		if rows.Scan(&k, &v) == nil {
+		if rows.Scan(&k, &v) == nil && uiPrefs[k] {
 			out[k] = v
 		}
 	}
@@ -292,7 +296,11 @@ func (s *Server) handlePrefsSet(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	for k, v := range req {
-		if len(k) > 64 || len(v) > 4096 {
+		if !uiPrefs[k] {
+			writeErr(w, http.StatusBadRequest, fmt.Sprintf("unknown pref %q", k))
+			return
+		}
+		if len(v) > 4096 {
 			writeErr(w, http.StatusBadRequest, "pref too long")
 			return
 		}

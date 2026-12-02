@@ -13,7 +13,7 @@ async function run() {
   const id = sel && sel.dataset.id;
   key('s'); await sleep(400);
   check('s stars', sel.querySelector('.icon-btn.starred') !== null);
-  let fb = await (await fetch('/api/feed?limit=100')).json();
+  let fb = await (await fetch('/api/feed?limit=100', { headers: { 'X-Lacuna': '1' } })).json();
   check('star persisted', fb.items.some((i) => i.id === id && i.feedback === 'star'));
   key('s'); await sleep(400);
   check('s again unstars', sel.querySelector('.icon-btn.starred') === null);
@@ -66,7 +66,7 @@ async function run() {
   W().location.hash = '#/idea?q=' + encodeURIComponent('black hole information paradox');
   await sleep(1500);
   check('idea view', D().querySelectorAll('.card').length > 0, D().querySelectorAll('.card').length);
-  await fetch('/api/prefs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: '' }) });
+  await fetch('/api/prefs', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Lacuna': '1' }, body: JSON.stringify({ theme: '' }) });
   try { localStorage.removeItem('lacuna.theme'); } catch { /* ignore */ }
   report(out.join('\n') + '\nDONE');
 }

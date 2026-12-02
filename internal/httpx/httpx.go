@@ -89,9 +89,10 @@ func (c *Client) UserAgent() string { return c.opt.UserAgent }
 
 // Request options.
 type reqOpts struct {
-	header  http.Header
-	ttl     time.Duration
-	noCache bool
+	header     http.Header
+	ttl        time.Duration
+	noCache    bool
+	idempotent bool
 }
 
 // Option customizes a single request.
@@ -112,6 +113,10 @@ func WithTTL(d time.Duration) Option { return func(o *reqOpts) { o.ttl = d } }
 
 // NoCache bypasses the disk cache for this request.
 func NoCache() Option { return func(o *reqOpts) { o.noCache = true } }
+
+// Idempotent marks a POST/PATCH request as safe to repeat (a poll or a read-only query), so
+// Do retries it like PUT/DELETE after network errors and 5xx responses.
+func Idempotent() Option { return func(o *reqOpts) { o.idempotent = true } }
 
 // Response is a fully read HTTP response.
 type Response struct {
