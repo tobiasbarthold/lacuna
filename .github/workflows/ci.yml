@@ -24,7 +24,7 @@ jobs:
           cache: true
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.9"
+          python-version: "3.12"  # 3.9 is not built for ubuntu-latest (26.04); pins are tested on 3.9 locally
           cache: pip
           cache-dependency-path: pipeline/requirements.txt
       - name: scripts/ci.sh (gofmt, vet, test, race, cross builds)

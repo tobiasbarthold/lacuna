@@ -170,15 +170,126 @@ def run_items(model, template, items, out_path, options=None):
                 print("%d items, %.2f s/item" % (n, (time.time() - t0) / n), flush=True)
 
 
+VAL_TOP, TEST_TOP = 20, 15
+DEC_FEATS = ["novelty", "concrete", "open_problem", "significance"]
+
+
+def prepare(out_path):
+    """Benchmark items: top-VAL_TOP of every validation query and top-TEST_TOP of every test query
+    by the base LightGBM model (data/base_scores.json written by backtest.py)."""
+    import pyarrow.parquet as pq
+    base = json.load(open(os.path.join(DATA, "base_scores.json")))
+    by_q = {}
+    for aid, r in base.items():
+        by_q.setdefault(r["query"] + "|" + r["split"], []).append((r["score"], aid))
+    want = {}
+    for q, lst in by_q.items():
+        top = VAL_TOP if q.endswith("|val") else TEST_TOP
+        for _, aid in sorted(lst, reverse=True)[:top]:
+            want[aid] = q.endswith("|val")
+    t = pq.read_table(os.path.join(DATA, "arxiv_corpus.parquet"), columns=["id", "title", "abstract"])
+    rows = [{"arxiv_id": i, "title": ti, "abstract": ab, "val": want[i]}
+            for i, ti, ab in zip(t.column("id").to_pylist(), t.column("title").to_pylist(),
+                                 t.column("abstract").to_pylist()) if i in want]
+    rows.sort(key=lambda r: (not r["val"], r["arxiv_id"]))  # validation items first
+    with open(out_path, "w") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+    print("items: %d (val %d)" % (len(rows), sum(r["val"] for r in rows)))
+
+
+def evaluate(feat_path, n_boot=2000):
+    """Stacker fit on validation items, applied to the test top-K; NDCG@50 over full test queries."""
+    import lightgbm as lgb
+    from metrics import bootstrap, per_query_ndcg, strip_boot
+    base = json.load(open(os.path.join(DATA, "base_scores.json")))
+    dec = {}
+    for line in open(feat_path):
+        r = json.loads(line)
+        dec[r["arxiv_id"]] = r
+    secs = [r["seconds"] for r in dec.values()]
+    def rows(split):
+        ids = [a for a, r in base.items() if r["split"] == split]
+        return ids, np.array([base[a]["score"] for a in ids]), np.array([base[a]["grade"] for a in ids]), \
+            [base[a]["query"] for a in ids]
+    # validation: items with decision features, grouped by query
+    vid, vs, vg, vq = rows("val")
+    keep = [j for j, a in enumerate(vid) if a in dec]
+    order = sorted(keep, key=lambda j: vq[j])
+    Xv = np.array([[vs[j]] + [dec[vid[j]][f] for f in DEC_FEATS] for j in order])
+    yv = vg[order]
+    groups = [sum(1 for j in order if vq[j] == q) for q in sorted(set(vq[j] for j in order))]
+    params = {"objective": "lambdarank", "num_leaves": 4, "min_data_in_leaf": 20, "learning_rate": 0.05,
+              "verbose": -1, "seed": 1, "deterministic": True, "num_threads": 2, "eval_at": [50]}
+    stack = lgb.train(params, lgb.Dataset(Xv, yv, group=groups), num_boost_round=150)
+    # linear alternative chosen on validation: base_z + w * mean of standardised decision features
+    mu = Xv[:, 1:].mean(axis=0)
+    sd = Xv[:, 1:].std(axis=0) + 1e-9
+    bz = (Xv[:, 0] - Xv[:, 0].mean()) / (Xv[:, 0].std() + 1e-9)
+    qv = [vq[j] for j in order]
+    best_w, best_v = 0.0, -1.0
+    for w in [0, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0, 1.5, 2.0]:
+        sc = bz + w * ((Xv[:, 1:] - mu) / sd).mean(axis=1)
+        v = float(np.mean(list(per_query_ndcg(sc, yv, qv).values())))
+        if v > best_v:
+            best_w, best_v = w, v
+    stack_val = float(np.mean(list(per_query_ndcg(stack.predict(Xv), yv, qv).values())))
+    base_val = float(np.mean(list(per_query_ndcg(Xv[:, 0], yv, qv).values())))
+    use_linear = best_v >= stack_val
+    # test: re-rank the top-K of every query, keep the rest in base order
+    tid, ts, tg, tq = rows("test")
+    final = ts.copy()
+    by_q = {}
+    for j, q in enumerate(tq):
+        by_q.setdefault(q, []).append(j)
+    bmu, bsd = Xv[:, 0].mean(), Xv[:, 0].std() + 1e-9
+    for q, js in by_q.items():
+        top = sorted(js, key=lambda j: -ts[j])[:TEST_TOP]
+        top = [j for j in top if tid[j] in dec]
+        if not top:
+            continue
+        X = np.array([[ts[j]] + [dec[tid[j]][f] for f in DEC_FEATS] for j in top])
+        if use_linear:
+            s = (X[:, 0] - bmu) / bsd + best_w * ((X[:, 1:] - mu) / sd).mean(axis=1)
+        else:
+            s = stack.predict(X)
+        # place the re-ranked block above every other item of the query
+        hi = ts[js].max() + 1.0
+        rank = np.argsort(np.argsort(-s))
+        for k, j in enumerate(top):
+            final[j] = hi + (len(top) - rank[k])
+    per = {"base": per_query_ndcg(ts, tg, tq), "with_decision": per_query_ndcg(final, tg, tq)}
+    res = bootstrap(per, n=n_boot)
+    diff = res["with_decision"]["_boot"] - res["base"]["_boot"]
+    out = {"items": len(dec), "seconds_per_item_mean": round(float(np.mean(secs)), 3),
+           "tokens_per_item_mean": round(float(np.mean([r["tokens"] for r in dec.values()])), 1),
+           "validation": {"base": round(base_val, 4), "lgb_stacker": round(stack_val, 4),
+                          "linear": round(best_v, 4), "linear_w": best_w, "chosen": "linear" if use_linear else "lgb"},
+           "test": strip_boot(res), "test_diff_ci95": [round(float(np.percentile(diff, 2.5)), 4),
+                                                       round(float(np.percentile(diff, 97.5)), 4)],
+           "test_diff_mean": round(float(diff.mean()), 4)}
+    corr = {f: round(float(np.corrcoef([dec[a][f] for a in vid if a in dec],
+                                       [base[a]["grade"] for a in vid if a in dec])[0, 1]), 3) for f in DEC_FEATS}
+    out["val_corr_with_grade"] = corr
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", required=True)
+    ap.add_argument("cmd", choices=["prepare", "run", "evaluate"])
+    ap.add_argument("--model", default="llama")
     ap.add_argument("--template", default="")
-    ap.add_argument("--items", required=True, help="jsonl with arxiv_id,title,abstract")
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--items", default=os.path.join(DATA, "decision_items.jsonl"))
+    ap.add_argument("--out", default="")
     ap.add_argument("--cpu", action="store_true", help="num_gpu 0, num_thread 4 (Actions-runner proxy)")
     ap.add_argument("--limit", type=int, default=0)
     a = ap.parse_args()
+    if a.cmd == "prepare":
+        return prepare(a.items)
+    if a.cmd == "evaluate":
+        res = evaluate(a.out)
+        print(json.dumps(res, indent=1))
+        return
     template = open(a.template).read() if a.template else ""
     items = [json.loads(line) for line in open(a.items) if line.strip()]
     if a.limit:
