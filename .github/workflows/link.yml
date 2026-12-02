@@ -24,7 +24,7 @@ defaults:
 jobs:
   link:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -47,6 +47,9 @@ jobs:
           else
             echo "no previous crawl artifact"
           fi
+      - name: refresh the feed of a reused DB (fast; the catalog crawl takes ~1 h)
+        if: ${{ steps.reuse.outputs.ok == '1' }}
+        run: ./lacuna crawl --data-dir work 2>&1 | tail -15
       - name: crawl feed + catalog
         if: ${{ steps.reuse.outputs.ok != '1' }}
         run: |
