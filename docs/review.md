@@ -98,10 +98,10 @@ on an Actions runner, and Nimble/Laya were only researched, not measured. The ve
 right, but the criterion asks to *measure* the best 2–3 and reject *with* evidence. Fix: run the top-N re-rank on the
 test year for 2 models with a bounded paper count on an Actions runner and report NDCG with CIs and runner time.
 (Criterion 5.)
-Fixed in R4 (`.github/workflows/decision-eval.yml`, run 46966939942): OneJev1.6-4B and Kev-4B scored on all 1,038
+Fixed in 7cb5313 (R4; `.github/workflows/decision-eval.yml`, run 46966939942): OneJev1.6-4B and Kev-4B scored on all 1,038
 benchmark papers on standard Actions runners (4 vCPU, 16 GB): 44.1 / 57.0 s/paper = 36.8 / 47.5 h/day for ~3,000
 items (budget 2 h); held-out 2024 test NDCG@50 base 0.588 vs 0.603 (OneJev, diff +0.014 [-0.002, +0.030]) and 0.597
-(Kev, +0.008 [-0.010, +0.028]), not significant; verdict not adopted, with evidence (ranking.md §7).
+(Kev, +0.008 [-0.010, +0.028]), not significant; Nimble 9B v3 (CC BY-NC): 100.8 s/paper on the runner (130 papers), full run cancelled. Verdict not adopted, with evidence (ranking.md §7).
 
 **I6. Problem "fame" has no citation component for catalog problems.** `ranking.md:221-238`: citations are 0 for
 everything except LLM paper questions; pageviews exist for 440 of 64,857 problems. For ~99 % of problems "fame" is

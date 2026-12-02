@@ -237,9 +237,12 @@ Decision features stay available as an optional local LLM feature (`internal/llm
 users who re-rank their own top candidates. Nimble 9B v3 (CC BY-NC, cannot be shipped) was run as a quality reference only:
 see below.
 
-Nimble 9B v3 (`ggml-org/Bespoke-Nimble-9B-v3-GGUF` Q4_K_M, same `/v1/systemone` path as Kev): run
-[46985427924](https://github.com/tobiasbarthold/lacuna/actions/runs/46985427924) on the same workflow; result: pending
-(see `docs/handoff/R4.md`).
+Nimble 9B v3 (`ggml-org/Bespoke-Nimble-9B-v3-GGUF` Q4_K_M, CC BY-NC 4.0, same `/v1/systemone` path as Kev; measurement
+only, the weights cannot be shipped): only the throughput was measured. 5 completed shards (130 papers) of the
+cancelled run [46985427924](https://github.com/tobiasbarthold/lacuna/actions/runs/46985427924) give **100.8 s/paper**
+(median 92.9, max 159) = ~84 h/day for 3,000 items, 42x the budget. The full 1,038-paper run was cancelled after 1.5 h
+(5 of 40 shards done, ~90 min per shard) because the time condition of criterion 5 is already failed by a wide margin
+and the license excludes adoption; no NDCG result exists for it.
 
 Reproduce: `gh workflow run decision-eval.yml -f models='["onejev4b","kev4b"]' -f shards=40`, then
 `gh run download <run> -n decision-<model> -D pipeline/data/decision_<model>` and
