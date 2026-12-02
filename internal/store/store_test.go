@@ -37,7 +37,7 @@ func TestMigrateIdempotent(t *testing.T) {
 
 func TestAllTablesExist(t *testing.T) {
 	s := openTest(t)
-	want := append([]string{"meta", "items", "item_aliases", "item_sources", "signals", "problems", "problem_aliases",
+	want := append([]string{"meta", "items", "item_aliases", "item_sources", "signals", "problems", "problem_aliases", "problem_records",
 		"edges", "vectors", "scores", "items_fts", "problems_fts"}, LocalOnlyTables...)
 	for _, tbl := range want {
 		var n int

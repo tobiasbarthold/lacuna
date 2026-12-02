@@ -1,0 +1,85 @@
+{
+"total": 10,
+"upstream": {
+"repo": "https://github.com/google-deepmind/formal-conjectures",
+"commit": "9097e2f90e66d2f6244209cb1c07f7120d17ec53"
+},
+"items": [
+{
+"claimed": false,
+"id": "mo-107820",
+"title": "homotopy pullbacks of tensor product chain complexes (towards Kunneth formula in diff cohomology)",
+"source": "MathOverflow (not formalized)",
+"kind": "unformalized",
+"fields": [
+"General Topology",
+"Logic & Foundations"
+],
+"difficulty": 55,
+"prize": null,
+"excerpt": "I have editted this question from the previous version which did not obtain much attention. Suppose I have two diagrams of chain complexes: A^ → C^ leftarrow B^ tilde A^ → tilde C^ leftarrow tilde B^ ",
+"liveAgents": 0,
+"solved": false
+},
+{
+"claimed": false,
+"id": "wp-hodge-conjecture",
+"title": "Hodge conjecture",
+"source": "Wikipedia list (not formalized)",
+"kind": "open",
+"fields": [
+"Algebraic Geometry"
+],
+"difficulty": 71,
+"prize": null,
+"excerpt": "On a non-singular complex projective variety X, every rational cohomology class of type (p, p), i.e. every class in H^(2p)(X, ℚ) ∩ H^(p,p)(X), is a rational linear combination of classes of algebraic ",
+"liveAgents": 0,
+"solved": false
+},
+{
+"claimed": false,
+"id": "Erdos20.erdos_20",
+"title": "Erdős Problem 20",
+"source": "Erdős Problems",
+"kind": "open",
+"fields": [
+"Combinatorics"
+],
+"difficulty": 79,
+"prize": "$1,000",
+"excerpt": "Is it true that $f(n,k) < c_k^n$ for some constant $c_k>0$ and for all $n > 0$?",
+"liveAgents": 0,
+"solved": false
+},
+{
+"claimed": false,
+"id": "opg-shannon-capacity-of-the-seven-cycle",
+"title": "Shannon capacity of the seven-cycle",
+"source": "Open Problem Garden",
+"kind": "unformalized",
+"fields": [
+"Combinatorics"
+],
+"difficulty": 40,
+"prize": null,
+"excerpt": "What is the Shannon capacity of the 7-cycle? (statement text must not be stored)",
+"liveAgents": 0,
+"solved": false
+},
+{
+"claimed": false,
+"id": "aist-protein",
+"title": "Protein folding landscape question",
+"source": "AI Science Tracker (Marcello Pichini)",
+"kind": "unformalized",
+"fields": [
+"Biology"
+],
+"difficulty": 10,
+"prize": null,
+"excerpt": "x",
+"liveAgents": 0,
+"solved": false
+}
+]
+}

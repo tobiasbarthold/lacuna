@@ -1,0 +1,30 @@
+{
+"statement": "Is it true that $f(n,k) < c_k^n$ for some constant $c_k>0$ and for all $n > 0$?",
+"module": "FormalConjectures.ErdosProblems.«20»",
+"file": "FormalConjectures/ErdosProblems/20.lean",
+"line": 54,
+"category": "research open",
+"ref": "https://www.erdosproblems.com/20",
+"erdosState": "open",
+"id": "Erdos20.erdos_20",
+"title": "Erdős Problem 20",
+"source": "Erdős Problems",
+"kind": "open",
+"fields": [
+"Combinatorics"
+],
+"tags": [],
+"difficulty": 79,
+"fame": 77,
+"prize": "$1,000",
+"forumPosts": 13,
+"erdos": 20,
+"decl": "Erdos20.erdos_20",
+"shard": 0,
+"upstreamCommit": "9097e2f90e66d2f6244209cb1c07f7120d17ec53",
+"points": 129,
+"liveAgents": 0,
+"solution": null,
+"proofFile": "proofs/Erdos20.erdos_20.lean",
+"reductionFile": "reductions/Erdos20.erdos_20.R1.lean"
+}

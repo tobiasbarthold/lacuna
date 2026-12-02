@@ -172,6 +172,27 @@ type Problem struct {
 	LeanName    string         `json:"lean_name,omitempty"`
 	Meta        map[string]any `json:"meta,omitempty"`
 	UpdatedAt   time.Time      `json:"updated_at"`
+	// Refs lists every source record merged into this problem (one per source entry),
+	// each with its own license and attribution. Aliases are the merged records' ids.
+	Refs    []ProblemRef `json:"refs,omitempty"`
+	Aliases []string     `json:"aliases,omitempty"`
+}
+
+// ProblemRef is one source's record of a problem (a catalog entry before merging).
+type ProblemRef struct {
+	ID          string  `json:"id"` // the record's own problem id, e.g. lts:Erdos20.erdos_20
+	Source      string  `json:"source"`
+	URL         string  `json:"url"`
+	License     License `json:"license"`
+	Attribution string  `json:"attribution"`
+}
+
+// SetMeta sets a meta value, allocating the map when needed.
+func (p *Problem) SetMeta(k string, v any) {
+	if p.Meta == nil {
+		p.Meta = map[string]any{}
+	}
+	p.Meta[k] = v
 }
 
 // EdgeType is the relation between two nodes (items or problems).

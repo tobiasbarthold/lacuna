@@ -34,3 +34,29 @@ jobs:
           ./lacuna crawl --data-dir work/crawl
       - name: second crawl (incremental, cached)
         run: ./lacuna crawl --data-dir work/crawl --sources arxiv,hf-papers,hn
+
+  catalog:
+    # Open-problem catalog: smoke tests per source, then one full catalog crawl
+    # (lefttosolve ~314 pages at 3 s, Open Problem Garden at its 10 s Crawl-Delay).
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: catalog live smoke tests (all sources)
+        run: go test -tags live -count=1 -v -run TestLiveCatalog ./internal/catalog/... 2>&1 | grep -E -- '--- (PASS|FAIL)|records|^(ok|FAIL)|live_test' | cut -c1-220
+      - name: feed crawl for paper questions (arXiv + HF papers)
+        run: |
+          go build -o lacuna ./cmd/lacuna
+          mkdir -p work/catalog/cache
+          ln -s "$PWD/.cache/live-http" work/catalog/cache/http
+          ./lacuna crawl --data-dir work/catalog --sources arxiv,hf-papers
+      - name: full catalog crawl (shares the smoke-test HTTP cache)
+        run: ./lacuna crawl --catalog --data-dir work/catalog -v 2>&1 | cut -c1-260
+      - name: second catalog crawl (cached, incremental paper questions)
+        run: ./lacuna crawl --catalog --data-dir work/catalog --sources formal-conjectures,erdosproblems,paper-questions

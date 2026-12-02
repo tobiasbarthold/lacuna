@@ -12,6 +12,7 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"github.com/tobiasbarthold/lacuna/internal/catalog"
 	"github.com/tobiasbarthold/lacuna/internal/feed"
 	"github.com/tobiasbarthold/lacuna/internal/httpx"
 	"github.com/tobiasbarthold/lacuna/internal/paths"
@@ -19,7 +20,7 @@ import (
 )
 
 func init() {
-	register("crawl", "fetch new feed items from all sources into the local database", runCrawl)
+	register("crawl", "fetch new feed items (or, with --catalog, the open-problem catalog) into the local database", runCrawl)
 }
 
 // parseSince accepts RFC 3339, YYYY-MM-DD, or a look-back like 48h / 7d.
@@ -49,7 +50,10 @@ func runCrawl(ctx context.Context, args []string, stdout, stderr io.Writer) erro
 	fs := newFlagSet("crawl", stderr, "[flags]")
 	dataDir := fs.String("data-dir", "", "data directory (default ~/.lacuna; respects $LACUNA_DATA_DIR, $XDG_DATA_HOME, %APPDATA%)")
 	dbPath := fs.String("db", "", "database file (default <data-dir>/data/lacuna.db)")
-	sources := fs.String("sources", "", "comma-separated sources to crawl (default all): "+sourceNames())
+	sources := fs.String("sources", "", "comma-separated sources to crawl (default all): feed "+sourceNames()+
+		"; with --catalog "+strings.Join(catalog.Names(), ","))
+	catalogFlag := fs.Bool("catalog", false, "crawl the open-problem catalog instead of the feed")
+	extractor := fs.String("extractor", "heuristic", "with --catalog: paper open-question extractor (heuristic, llm)")
 	sinceFlag := fs.String("since", "", "fetch items since this time instead of each source's last crawl (2026-11-30, RFC 3339, 48h, 7d)")
 	concurrency := fs.Int("concurrency", 4, "sources fetched in parallel")
 	jsonOut := fs.Bool("json", false, "print the summary as JSON")
@@ -73,6 +77,10 @@ func runCrawl(ctx context.Context, args []string, stdout, stderr io.Writer) erro
 	if *verbose {
 		l := log.New(stderr, "", log.LstdFlags)
 		logf = l.Printf
+	}
+	if *catalogFlag {
+		return runCatalogCrawl(ctx, catalogCrawlArgs{sources: *sources, extractor: *extractor, jsonOut: *jsonOut,
+			logf: logf, cacheDir: paths.HTTPCache(dir), dbPath: *dbPath}, stdout)
 	}
 	client := httpx.New(httpx.Options{
 		CacheDir:      paths.HTTPCache(dir),

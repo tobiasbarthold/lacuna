@@ -190,6 +190,22 @@ CREATE TRIGGER problems_au AFTER UPDATE OF title, statement ON problems BEGIN
 	INSERT INTO problems_fts(rowid, title, statement) VALUES (new.rowid, new.title, new.statement);
 END;
 `,
+	// 2: raw catalog records per source (every source reference of a merged problem,
+	// with its own license/attribution); problems are rebuilt from these on each catalog crawl.
+	`
+CREATE TABLE problem_records (
+	record_id   TEXT PRIMARY KEY,           -- the source's own problem id (lts:..., fc:..., erdos:..., wiki:..., opg:..., paper:...)
+	source      TEXT NOT NULL,
+	problem_id  TEXT NOT NULL DEFAULT '',   -- canonical problem after merging
+	url         TEXT NOT NULL DEFAULT '',
+	license     TEXT NOT NULL DEFAULT '',
+	attribution TEXT NOT NULL DEFAULT '',
+	data        TEXT NOT NULL DEFAULT '{}', -- the record as model.Problem JSON
+	seen_at     INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX problem_records_source ON problem_records(source);
+CREATE INDEX problem_records_problem ON problem_records(problem_id);
+`,
 }
 
 // LocalOnlyTables are user-private tables that a snapshot build must drop.

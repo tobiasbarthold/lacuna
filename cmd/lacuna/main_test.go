@@ -26,6 +26,16 @@ func TestVersionAndStubs(t *testing.T) {
 		!strings.Contains(errb.String(), "unknown source") {
 		t.Errorf("bad source: code=%d err=%q", code, errb.String())
 	}
+	errb.Reset()
+	if code := run(context.Background(), []string{"crawl", "--catalog", "--sources", "arxiv", "--data-dir", t.TempDir()}, &out, &errb); code != 1 ||
+		!strings.Contains(errb.String(), "unknown catalog source") {
+		t.Errorf("feed source with --catalog: code=%d err=%q", code, errb.String())
+	}
+	errb.Reset()
+	if code := run(context.Background(), []string{"crawl", "--catalog", "--extractor", "llm", "--data-dir", t.TempDir()}, &out, &errb); code != 1 ||
+		!strings.Contains(errb.String(), "no LLM backend") {
+		t.Errorf("llm extractor without backend: code=%d err=%q", code, errb.String())
+	}
 }
 
 func TestParseSince(t *testing.T) {

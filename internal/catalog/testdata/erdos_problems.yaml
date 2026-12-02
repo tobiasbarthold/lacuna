@@ -1,0 +1,147 @@
+- number: "1"
+  prize: "$500"
+  informal_status:
+    state: "disproved"
+    last_update: "2025-08-31"
+  formal_status:
+    state: "Lean"
+    last_update: "2026-09-03"
+  status:
+    state: "disproved (Lean)"
+    last_update: "2026-09-03"
+  oeis: ["A276661"]
+  formalized:
+    state: "yes"
+    last_update: "2025-08-31"
+  forum:
+    posts: 6
+    proof_claims: 4
+    proof_claim_posts: 6
+  tags: ["number theory", "additive combinatorics"]
+
+- number: "2"
+  prize: "$1000"
+  informal_status:
+    state: "disproved"
+    last_update: "2025-08-31"
+  formal_status:
+    state: "Lean"
+    last_update: "2026-08-24"
+  status:
+    state: "disproved (Lean)"
+    last_update: "2026-08-24"
+  formalized:
+    state: "yes"
+    last_update: "2026-08-26"
+  forum:
+    posts: 3
+  oeis: ["A160559"]
+  tags: ["number theory", "covering systems"]
+
+- number: "3"
+  prize: "$5000"
+  informal_status:
+    state: "open"
+    last_update: "2025-08-31"
+  formal_status:
+    state: "Lean"
+    last_update: "2026-10-16"
+    url: "https://github.com/openai/math/blob/adc7f1241b42e322a6451854ab7e4b4c146bf78a/lean/OAI/Combinatorics/Progressions/Results/Conclusions.lean#L38"
+    note: "Linked as the formal proof of erdos_3 in formal-conjectures (#6898). Not
+      yet digested by a human reader, so the informal status remains open."
+  status:
+    state: "open (Lean)"
+    last_update: "2026-10-16"
+  oeis: ["A003002", "A003003", "A003004", "A003005"]
+  formalized:
+    state: "yes"
+    last_update: "2025-08-31"
+  forum:
+    posts: 2
+  tags: ["number theory", "additive combinatorics", "arithmetic progressions"]
+
+- number: "4"
+  prize: "$10000"
+  informal_status:
+    state: "proved"
+    last_update: "2025-08-31"
+  formal_status:
+    state: "unformalized"
+  status:
+    state: "proved"
+    last_update: "2025-08-31"
+  tags: ["number theory", "primes"]
+  oeis: ["A002386"]
+  formalized:
+    state: "yes"
+    last_update: "2025-08-31"
+
+  forum:
+    posts: 6
+    proof_claims: 4
+    proof_claim_posts: 34
+- number: "5"
+  prize: "no"
+- number: "17"
+  prize: "no"
+  informal_status:
+    state: "open"
+    last_update: "2025-08-31"
+  formal_status:
+    state: "unformalized"
+  status:
+    state: "open"
+    last_update: "2025-08-31"
+  oeis: ["A038133"]
+  formalized:
+    state: "yes"
+    last_update: "2025-08-31"
+  forum:
+    posts: 1
+  comments: "cluster primes"
+  tags: ["number theory", "primes"]
+
+- number: "20"
+  prize: "$1000"
+  informal_status:
+    state: "open"
+    last_update: "2025-08-31"
+  formal_status:
+    state: "unformalized"
+  status:
+    state: "open"
+    last_update: "2025-08-31"
+  oeis: ["A332077"]
+  formalized:
+    state: "yes"
+    last_update: "2025-08-31"
+  forum:
+    posts: 13
+  comments: "sunflower conjecture"
+  tags: ["combinatorics"]
+
+- number: "21"
+  prize: "$500"
+  informal_status:
+- number: "291"
+  prize: "no"
+  informal_status:
+    state: "open"
+    last_update: "2025-08-31"
+  formal_status:
+    state: "unformalized"
+    note: >-
+      Lean formalization contribution by Collin Yuanjie Ren (AI-assisted): Steinerberger’s
+      part
+      (ii): gcd(a_n,lcm(1,...,n))>1 infinitely often; part (i) remains open. Proof
+      and reproduction:
+      https://github.com/CollinYuanjieRen/awards/blob/5c5716e4c1f4d5ce43b165fe2a49a4ef06747397/submissions/jsp-000247-cyr/README.md
+  status:
+    state: "open"
+    last_update: "2025-08-31"
+  oeis: ["A110566"]
+  formalized:
+    state: "yes"
+    last_update: "2026-06-24"
+  forum:
+    posts: 3

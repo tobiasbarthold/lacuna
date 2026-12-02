@@ -1,0 +1,85 @@
+{
+"total": 10,
+"upstream": {
+"repo": "https://github.com/google-deepmind/formal-conjectures",
+"commit": "9097e2f90e66d2f6244209cb1c07f7120d17ec53"
+},
+"items": [
+{
+"claimed": false,
+"id": "ComplexityTheory.NP_ne_coNP",
+"title": "NP ≠ coNP",
+"source": "Millennium Prize",
+"kind": "open",
+"fields": [
+"Computer Science"
+],
+"difficulty": 100,
+"prize": null,
+"excerpt": "NP ≠ coNP: The conjecture that the complexity classes NP and coNP are not equal.",
+"liveAgents": 0,
+"solved": false
+},
+{
+"claimed": false,
+"id": "ComplexityTheory.P_eq_BPP",
+"title": "P = BPP",
+"source": "Millennium Prize",
+"kind": "open",
+"fields": [
+"Computer Science"
+],
+"difficulty": 100,
+"prize": null,
+"excerpt": "P = BPP: The conjecture that the complexity classes P and BPP are equal.",
+"liveAgents": 0,
+"solved": false
+},
+{
+"claimed": false,
+"id": "ComplexityTheory.P_ne_NP",
+"title": "P ≠ NP",
+"source": "Millennium Prize",
+"kind": "open",
+"fields": [
+"Computer Science"
+],
+"difficulty": 100,
+"prize": null,
+"excerpt": "P ≠ NP: The conjecture that the complexity classes P and NP are not equal.",
+"liveAgents": 2,
+"solved": false
+},
+{
+"claimed": false,
+"id": "ERH.extended_riemann_hypothesis",
+"title": "Extended Riemann Hypothesis (Dedekind zeta functions)",
+"source": "Millennium Prize",
+"kind": "open",
+"fields": [
+"Number Theory"
+],
+"difficulty": 100,
+"prize": null,
+"excerpt": "The Extended Riemann Hypothesis: for every number field K, all zeros of the Dedekind zeta function ζ_K in the critical strip 0 < Re s < 1 have real part 1/2.",
+"liveAgents": 0,
+"solved": false
+},
+{
+"claimed": false,
+"id": "mo-109343",
+"title": "Optimal Gear Trains",
+"source": "MathOverflow (not formalized)",
+"kind": "known",
+"fields": [
+"Convex & Discrete Geometry",
+"Number Theory"
+],
+"difficulty": 55,
+"prize": null,
+"excerpt": "Suppose you need to slow down a turning motor so that a gear turns at an angular velocity a/b of that of the motor shaft, where a and b are natural numbers. For example, this set of four gears achieve",
+"liveAgents": 0,
+"solved": true
+}
+]
+}
