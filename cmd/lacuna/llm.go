@@ -27,7 +27,7 @@ func init() {
 		if err != nil || b == nil {
 			return nil, err
 		}
-		return &llm.Expander{B: b}, nil
+		return &llmExpander{b}, nil
 	}
 	newPaperQuestions = paperQuestionsLLM
 }
@@ -287,4 +287,12 @@ func problemTitles(ctx context.Context, st *store.Store) ([]string, error) {
 		out = append(out, t)
 	}
 	return out, rows.Err()
+}
+
+// llmExpander is the idea expander of serve and mcp.
+type llmExpander struct{ b llm.Backend }
+
+func (x *llmExpander) Name() string { return x.b.Name() }
+func (x *llmExpander) Expand(ctx context.Context, idea string) ([]string, error) {
+	return (&llm.Expander{B: x.b}).Expand(ctx, idea)
 }

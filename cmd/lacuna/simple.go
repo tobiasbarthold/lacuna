@@ -23,14 +23,4 @@ func init() {
 		return nil
 	})
 
-	// Commands implemented by later work packages.
-	for _, c := range []struct{ name, summary string }{
-		{"mcp", "run the stdio MCP server for agents"},
-	} {
-		name := c.name
-		register(name, c.summary, func(ctx context.Context, args []string, stdout, stderr io.Writer) error {
-			fmt.Fprintf(stdout, "lacuna %s: not implemented yet\n", name)
-			return nil
-		})
-	}
 }
