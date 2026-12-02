@@ -26,3 +26,4 @@ Local network (measured 2026-12-02): the LuLu firewall on this Mac holds connect
 - Python (pipeline/) may use the network locally (python3 is allowed).
 - Offline Go tests (fixtures, httptest servers on localhost) are fine locally.
 - Python: the venv is created with `/usr/bin/python3 -m venv pipeline/.venv` (Python 3.9, Apple-signed interpreter → network allowed). Never use uv-managed or other Pythons (LuLu blocks them). Pin versions that work on 3.9 and 3.12.
+- Measured 2026-12-02: a 4B llama-server + a SPECTER2 torch eval in parallel pushed swap to 5 GB and the disk briefly to full (Docker crashed). Only ONE memory-heavy job (local model, torch, big training) on this Mac at a time across all agents; check `sysctl vm.swapusage` and `memory_pressure` first; prefer running heavy jobs on GitHub Actions.
