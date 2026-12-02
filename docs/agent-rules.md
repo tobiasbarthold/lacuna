@@ -20,3 +20,8 @@ Project rules:
 - Read docs/architecture.md and docs/acceptance.md first; stay inside your package scope; if you must change shared code (store schema, model types), keep it backward compatible and mention it in your report.
 - Hard stop: after ~200 turns, commit, write `docs/handoff/<package>.md` (done / remaining / gotchas) and stop.
 - Final report (≤ 250 words): what is done with evidence (test output lines, commands), what remains, shared-code changes.
+
+Local network (measured 2026-12-02): the LuLu firewall on this Mac holds connections of unknown binaries (every fresh Go test/build binary) until Tobias answers an alert → Go programs time out locally; curl and /usr/bin/python3 work. Therefore:
+- Never run network-using Go binaries/tests locally (each one pops a LuLu alert on Tobias' screen). Live Go tests run on GitHub Actions (`gh workflow run live-smoke` / existing workflows) and you read the result with `gh run view`.
+- Python (pipeline/) may use the network locally (python3 is allowed).
+- Offline Go tests (fixtures, httptest servers on localhost) are fine locally.
