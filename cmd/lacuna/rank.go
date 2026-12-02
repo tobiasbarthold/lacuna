@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/tobiasbarthold/lacuna/internal/catalog"
+	"github.com/tobiasbarthold/lacuna/internal/corpus"
 	"github.com/tobiasbarthold/lacuna/internal/httpx"
 	"github.com/tobiasbarthold/lacuna/internal/model"
 	"github.com/tobiasbarthold/lacuna/internal/paths"
@@ -29,6 +30,7 @@ func runRank(ctx context.Context, args []string, stdout, stderr io.Writer) error
 	offline := fs.Bool("offline", false, "do not fetch Wikipedia pageviews (use stored values)")
 	pvLimit := fs.Int("pageviews-limit", 0, "fetch pageviews for at most this many articles (0 = all)")
 	top := fs.Int("top", 0, "after ranking, print the top N items per field (Top view) and problems")
+	corpusFile := fs.String("corpus", "", "arXiv reference corpus for the paper model (default <data-dir>/data/corpus.db when it exists; lacuna corpus update)")
 	jsonOut := fs.Bool("json", false, "print the summary as JSON")
 	verbose := fs.Bool("v", false, "log progress to stderr")
 	if err := parseFlags(fs, args); err != nil {
@@ -52,6 +54,22 @@ func runRank(ctx context.Context, args []string, stdout, stderr io.Writer) error
 	}
 	defer st.Close()
 	opt := rank.Options{Full: *full, Logf: logf}
+	if *corpusFile == "" {
+		if p := corpusPath(*dbPath); fileExists(p) {
+			*corpusFile = p
+		}
+	}
+	if *corpusFile != "" {
+		c, err := corpus.Open(ctx, *corpusFile)
+		if err != nil {
+			return err
+		}
+		defer c.Close()
+		opt.Corpus = c
+		if n, err := c.Count(ctx); err == nil {
+			logf("rank: arXiv corpus %s: %d papers", *corpusFile, n)
+		}
+	}
 	if !*offline {
 		client := httpx.New(httpx.Options{CacheDir: paths.HTTPCache(dir), Logf: logf, HostIntervals: catalog.HostIntervals()})
 		opt.Pageviews = &rank.Pageviews{HTTP: client, Limit: *pvLimit}

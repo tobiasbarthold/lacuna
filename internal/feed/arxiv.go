@@ -160,6 +160,10 @@ func ArxivFields(cats []string) []model.Field {
 	return model.NormalizeFields(fs)
 }
 
+// ArxivIsBio reports whether a paper with categories cats (primary first) and title is
+// biology/medicine (out of scope); see arxivIsBio.
+func ArxivIsBio(cats []string, title string) bool { return arxivIsBio(cats, title) }
+
 // arxivIsBio drops biology/medicine: primary category in q-bio or biological/medical
 // physics, or a title that is clearly about biology/medicine.
 func arxivIsBio(cats []string, title string) bool {

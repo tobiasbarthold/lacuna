@@ -117,6 +117,22 @@ jobs:
           } >> paperq.md 2>&1 || true
           cat paperq.md
           echo "| paper open questions (LLM) | $(( $(date +%s) - t0 )) |" >> times.md
+      - name: arXiv reference corpus for the paper ranker (OAI-PMH, docs/ranking.md §10)
+        # 100 days of arXiv papers (v1 day, fields, potion vector) in work/data/corpus.db, kept in the release as
+        # corpus-<version>.db.zst (not part of the user snapshot). First run: full harvest (resumable within the
+        # budget); afterwards only the last days. lacuna rank reads it automatically; without it the ranker uses
+        # training medians for windows it cannot cover.
+        continue-on-error: true
+        timeout-minutes: 80
+        run: |
+          t0=$(date +%s)
+          name="$(gh release view "$TAG" --json assets -q '[.assets[].name | select(startswith("corpus-"))] | sort | last // empty' 2>/dev/null || true)"
+          if [ -n "$name" ] && gh release download "$TAG" -p "$name" -D corpus-dl; then
+            zstd -d -q -f "corpus-dl/$name" -o work/data/corpus.db && echo "previous corpus: $name"
+          fi
+          ./lacuna corpus update --data-dir work --budget 60m -v 2>&1 | grep -v '^.*httpx' | tail -25
+          ./lacuna corpus status --data-dir work
+          echo "| arXiv corpus update | $(( $(date +%s) - t0 )) |" >> times.md
       - name: import accepted contributions (contrib/)
         run: |
           t0=$(date +%s)
@@ -228,9 +244,16 @@ jobs:
           files=("out/$(jq -r .full.name out/manifest.json)")
           new_delta="$(jq -r '(.deltas // [])[-1].name // empty' out/manifest.json)"
           if [ -n "$new_delta" ]; then files+=("out/$new_delta"); fi
+          corpus_asset=""
+          if [ -f work/data/corpus.db ]; then
+            corpus_asset="corpus-$(jq -r .version out/manifest.json).db.zst"
+            zstd -q -19 -T0 -f work/data/corpus.db -o "out/$corpus_asset" && files+=("out/$corpus_asset") || corpus_asset=""
+          fi
           gh release upload "$TAG" "${files[@]}" --clobber
           gh release upload "$TAG" out/manifest.json --clobber # last: clients only see complete sets
           keep="$(jq -r '[.full.name, ((.deltas // [])[].name), "manifest.json"] | .[]' out/manifest.json)"
+          if [ -n "$corpus_asset" ]; then keep="$keep"$'\n'"$corpus_asset"; else
+            keep="$keep"$'\n'"$(gh release view "$TAG" --json assets -q '[.assets[].name | select(startswith("corpus-"))] | sort | last // empty')"; fi
           for a in $(gh release view "$TAG" --json assets -q '.assets[].name'); do
             if ! grep -qxF "$a" <<< "$keep"; then echo "delete old asset $a"; gh release delete-asset "$TAG" "$a" -y; fi
           done

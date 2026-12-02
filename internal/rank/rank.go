@@ -9,6 +9,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/tobiasbarthold/lacuna/internal/corpus"
 	"github.com/tobiasbarthold/lacuna/internal/embed"
 	"github.com/tobiasbarthold/lacuna/internal/model"
 	"github.com/tobiasbarthold/lacuna/internal/store"
@@ -50,7 +51,11 @@ type Options struct {
 	VecModel  string // vectors.model of doc embeddings (default embed.DefaultModel)
 	Workers   int
 	Now       time.Time // computed_at of written scores (default time.Now)
-	Logf      func(format string, args ...any)
+	// Corpus is the arXiv reference corpus (lacuna corpus update) for the paper model's novelty
+	// and topic features; nil = only the DB's papers (windows before the first DB paper then
+	// use training medians).
+	Corpus *corpus.DB
+	Logf   func(format string, args ...any)
 }
 
 // KindStats summarises one kind.
@@ -134,6 +139,7 @@ func Run(ctx context.Context, st *store.Store, opt Options) (Stats, error) {
 	sort.Slice(kinds, func(i, j int) bool { return kinds[i] < kinds[j] })
 	raw := map[string]float64{}
 	names := map[model.Kind]string{}
+	metas := map[string]string{}
 	for _, k := range kinds {
 		sc, ok := opt.Registry[k]
 		if !ok {
@@ -144,7 +150,7 @@ func Run(ctx context.Context, st *store.Store, opt Options) (Stats, error) {
 			return stats, err
 		}
 		env := &Env{Store: st, Ref: ref, Full: opt.Full, PrevRaw: prevRaw, PrevScorer: prevName,
-			VecModel: opt.VecModel, Workers: opt.Workers, Logf: opt.Logf, Rescored: -1}
+			VecModel: opt.VecModel, Workers: opt.Workers, Logf: opt.Logf, Rescored: -1, Corpus: opt.Corpus, Meta: map[string]string{}}
 		vals, err := sc.Score(ctx, env, byKind[k])
 		if err != nil {
 			return stats, fmt.Errorf("score %s: %w", k, err)
@@ -156,6 +162,9 @@ func Run(ctx context.Context, st *store.Store, opt Options) (Stats, error) {
 			raw[id] = v
 		}
 		names[k] = sc.Name()
+		for mk, mv := range env.Meta {
+			metas[mk] = mv
+		}
 		stats.Kinds[k] = KindStats{Items: len(byKind[k]), Rescored: env.Rescored, Scorer: sc.Name()}
 		lap("score_" + string(k))
 	}
@@ -178,6 +187,11 @@ func Run(ctx context.Context, st *store.Store, opt Options) (Stats, error) {
 		}
 		for k, n := range names {
 			if err := setMeta(ctx, tx, "rank.scorer."+string(k), n); err != nil {
+				return err
+			}
+		}
+		for k, v := range metas {
+			if err := setMeta(ctx, tx, k, v); err != nil {
 				return err
 			}
 		}

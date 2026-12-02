@@ -24,6 +24,12 @@ var RankerText []byte
 //go:embed features.json
 var FeaturesJSON []byte
 
+// CorpusFallbackJSON holds per-field training medians of the corpus-dependent features
+// (pipeline/corpus_stats.py), used when a paper's 90-day corpus window is not covered.
+//
+//go:embed corpus_fallback.json
+var CorpusFallbackJSON []byte
+
 // KindsFS holds optional per-kind models: kinds/<kind>/features.json (rank.KindSpec) and the
 // LightGBM text model it names. Kinds without a directory use the signals-only formula.
 //

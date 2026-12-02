@@ -14,6 +14,7 @@ import (
 
 	"github.com/dmitryikh/leaves"
 
+	"github.com/tobiasbarthold/lacuna/internal/corpus"
 	"github.com/tobiasbarthold/lacuna/internal/feed"
 	"github.com/tobiasbarthold/lacuna/internal/model"
 	rankmodel "github.com/tobiasbarthold/lacuna/internal/rank/model"
@@ -129,6 +130,11 @@ type PaperModel struct {
 	byField  map[model.Field][]corpusDoc // sorted by day after Freeze
 	clusterD map[model.Field][][]int64   // per field, per cluster (+1 for all): sorted days
 	frozen   bool
+	// Cover, when set, is the range of days the corpus holds completely. A paper whose 90-day
+	// window is not covered gets its field's training medians for novelty, topic_growth and
+	// topic_share (fallback) instead of values from a partial window (review I3).
+	Cover    *corpus.Coverage
+	fallback map[model.Field]map[string]float64
 }
 
 // NewPaperModel loads the embedded spec and ranker.
@@ -144,8 +150,14 @@ func NewPaperModel() (*PaperModel, error) {
 	if r.NFeatures() != len(s.Features) {
 		return nil, fmt.Errorf("ranker has %d features, features.json lists %d", r.NFeatures(), len(s.Features))
 	}
+	var fb struct {
+		Fields map[model.Field]map[string]float64 `json:"fields"`
+	}
+	if err := json.Unmarshal(rankmodel.CorpusFallbackJSON, &fb); err != nil {
+		return nil, fmt.Errorf("corpus_fallback.json: %w", err)
+	}
 	m := &PaperModel{Spec: s, ranker: r, names: s.Names(), cents: s.Constants.Centroids,
-		byField: map[model.Field][]corpusDoc{}}
+		byField: map[model.Field][]corpusDoc{}, fallback: fb.Fields}
 	return m, nil
 }
 
@@ -297,7 +309,17 @@ func (m *PaperModel) Features(p *PaperDoc) []float64 {
 		"topic_share":      math.NaN(),
 	}
 	var pcs []float64
-	if len(p.Vec) > 0 {
+	back := max(c.NoveltyWindowDays, c.GrowthBaseDays)
+	if len(p.Vec) > 0 && m.Cover != nil && !m.Cover.Covers(p.Day-back, p.Day) {
+		fb := m.fallback[pf]
+		vals["cluster_rate"] = c.ClusterRate[m.cluster(p.Vec, p.Scale)]
+		for _, n := range []string{"novelty", "topic_growth", "topic_share"} {
+			if v, ok := fb[n]; ok {
+				vals[n] = v
+			}
+		}
+		pcs = m.pcs(p)
+	} else if len(p.Vec) > 0 {
 		docs := m.byField[pf]
 		d := p.Day
 		lo := sort.Search(len(docs), func(i int) bool { return docs[i].day >= d-c.NoveltyWindowDays })
@@ -322,16 +344,7 @@ func (m *PaperModel) Features(p *PaperDoc) []float64 {
 		}
 		vals["topic_growth"] = math.Log((n30+1)/(nold/2+1)) - math.Log((N30+1)/(Nold/2+1))
 		vals["topic_share"] = math.Log((n30 + 1) / (N30 + 1))
-		if len(c.PCAComponents) > 0 {
-			pcs = make([]float64, len(c.PCAComponents))
-			for j, comp := range c.PCAComponents {
-				var s float64
-				for i, q := range p.Vec {
-					s += (float64(float32(q)*p.Scale) - c.PCAMean[i]) * comp[i]
-				}
-				pcs[j] = s
-			}
-		}
+		pcs = m.pcs(p)
 	}
 	for i, n := range m.names {
 		if v, ok := vals[n]; ok {
@@ -350,6 +363,23 @@ func (m *PaperModel) Features(p *PaperDoc) []float64 {
 		x[i] = math.NaN() // unknown feature name: missing
 	}
 	return x
+}
+
+// pcs projects the paper's vector on the PCA components (nil without components).
+func (m *PaperModel) pcs(p *PaperDoc) []float64 {
+	c := &m.Spec.Constants
+	if len(c.PCAComponents) == 0 {
+		return nil
+	}
+	pcs := make([]float64, len(c.PCAComponents))
+	for j, comp := range c.PCAComponents {
+		var s float64
+		for i, q := range p.Vec {
+			s += (float64(float32(q)*p.Scale) - c.PCAMean[i]) * comp[i]
+		}
+		pcs[j] = s
+	}
+	return pcs
 }
 
 // Score returns the raw LightGBM score of a feature row.

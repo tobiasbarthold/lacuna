@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/">
+  <responseDate>2026-12-02T20:52:19Z</responseDate>
+  <request verb="ListRecords">http://oaipmh.arxiv.org/oai</request>
+  <ListRecords>
+    <record>
+      <header><identifier>oai:arXiv.org:2611.00001</identifier><datestamp>2026-11-20</datestamp><setSpec>cs:cs:LG</setSpec></header>
+      <metadata>
+        <arXivRaw xmlns="http://arxiv.org/OAI/arXivRaw/">
+          <id>2611.00001</id>
+          <version version="v1"><date>Wed, 18 Nov 2026 16:16:30 GMT</date><size>617kb</size></version>
+          <title>Scaling laws
+  for sparse   models</title>
+          <categories>cs.LG stat.ML</categories>
+          <license>http://creativecommons.org/licenses/by/4.0/</license>
+          <abstract>  We study &#39;sparse&#39; models.
+  Loss curves follow power laws. </abstract>
+        </arXivRaw>
+      </metadata>
+    </record>
+    <record>
+      <header><identifier>oai:arXiv.org:2004.12908</identifier><datestamp>2026-11-20</datestamp><setSpec>cs:cs:AI</setSpec></header>
+      <metadata>
+        <arXivRaw xmlns="http://arxiv.org/OAI/arXivRaw/">
+          <id>2004.12908</id>
+          <version version="v1"><date>Mon, 27 Apr 2020 16:16:30 GMT</date></version>
+          <version version="v2"><date>Fri, 20 Nov 2026 10:00:00 GMT</date></version>
+          <title>An old paper revised today</title>
+          <categories>cs.AI</categories>
+          <abstract>Old.</abstract>
+        </arXivRaw>
+      </metadata>
+    </record>
+    <record>
+      <header status="deleted"><identifier>oai:arXiv.org:2611.00009</identifier><datestamp>2026-11-20</datestamp></header>
+    </record>
+    <resumptionToken expirationDate="2026-12-03T00:00:00Z">verb%3DListRecords%26set%3Dcs%26skip%3D3</resumptionToken>
+  </ListRecords>
+</OAI-PMH>

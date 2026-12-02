@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/tobiasbarthold/lacuna/internal/corpus"
 	"io/fs"
 	"math"
 	"strings"
@@ -35,6 +36,10 @@ type Env struct {
 	Logf       func(format string, args ...any)
 	// Rescored is set by incremental scorers: how many items were (re)computed.
 	Rescored int
+	// Corpus is the arXiv reference corpus for the paper model (nil: DB papers only).
+	Corpus *corpus.DB
+	// Meta collects meta keys a scorer wants stored with its scores (written by Run).
+	Meta map[string]string
 }
 
 // ItemScorer computes raw impact scores for the items of one kind. Raw scores are only

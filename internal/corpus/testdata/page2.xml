@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/">
+  <ListRecords>
+    <record>
+      <header><identifier>oai:arXiv.org:2611.00002</identifier><datestamp>2026-11-21</datestamp></header>
+      <metadata>
+        <arXivRaw xmlns="http://arxiv.org/OAI/arXivRaw/">
+          <id>2611.00002</id>
+          <version version="v1"><date>Thu, 19 Nov 2026 09:00:00 GMT</date></version>
+          <title>Protein folding with transformers</title>
+          <categories>q-bio.BM cs.LG</categories>
+          <abstract>Biology is out of scope.</abstract>
+        </arXivRaw>
+      </metadata>
+    </record>
+    <record>
+      <header><identifier>oai:arXiv.org:2611.00003</identifier><datestamp>2026-11-21</datestamp></header>
+      <metadata>
+        <arXivRaw xmlns="http://arxiv.org/OAI/arXivRaw/">
+          <id>2611.00003</id>
+          <version version="v1"><date>Thu, 19 Nov 2026 09:00:00 GMT</date></version>
+          <title>Side channels in caches</title>
+          <categories>cs.CR</categories>
+          <abstract>No Lacuna field.</abstract>
+        </arXivRaw>
+      </metadata>
+    </record>
+    <record>
+      <header><identifier>oai:arXiv.org:2611.00004</identifier><datestamp>2026-11-21</datestamp></header>
+      <metadata>
+        <arXivRaw xmlns="http://arxiv.org/OAI/arXivRaw/">
+          <id>2611.00004</id>
+          <version version="v1"><date>Thu, 19 Nov 2026 23:30:00 GMT</date></version>
+          <title>Codes for MIMO channels</title>
+          <categories>cs.IT math.IT</categories>
+          <abstract>Training mapping: math.IT counts as math in the corpus.</abstract>
+        </arXivRaw>
+      </metadata>
+    </record>
+    <resumptionToken/>
+  </ListRecords>
+</OAI-PMH>

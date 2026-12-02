@@ -6,10 +6,13 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"runtime"
+	"sort"
 	"sync"
 
+	"github.com/tobiasbarthold/lacuna/internal/corpus"
 	"github.com/tobiasbarthold/lacuna/internal/embed"
 	"github.com/tobiasbarthold/lacuna/internal/model"
 )
@@ -70,10 +73,14 @@ func decodeInt8(b []byte) ([]int8, float32, error) {
 	return q, s, nil
 }
 
-// paperDoc builds the model input of a paper from its row, summary and vector.
-func paperDoc(it *itemRow, summary string, q []int8, scale float32) *PaperDoc {
+// paperDoc builds the model input of a paper from its row, summary and vector; v1Day > 0 is
+// the paper's v1 day from the arXiv corpus (the training feature day), else the feed date.
+func paperDoc(it *itemRow, summary string, q []int8, scale float32, v1Day int64) *PaperDoc {
 	d := &PaperDoc{ID: it.ID, Day: paperDay(it), Fields: it.Fields, Cats: ArxivCats(it.Tags), Title: it.Title,
 		Summary: summary, License: it.License, Vec: q, Scale: scale}
+	if v1Day > 0 && v1Day <= d.Day {
+		d.Day = v1Day // signal windows start there too, as in training
+	}
 	t0 := d.Day * day
 	if seen, ok := it.sourceSeen("hn"); ok && seen < t0+8*day {
 		d.HN = true
@@ -98,18 +105,71 @@ func paperDoc(it *itemRow, summary string, q []int8, scale float32) *PaperDoc {
 	return d
 }
 
+// MetaCorpusCover stores the corpus coverage ("from,through" unix days) the paper scores were
+// computed with; papers whose window was not covered then are rescored when it grows.
+const MetaCorpusCover = "rank.corpus_cover"
+
+// MetaPaperFeatureStats stores quantiles of the corpus-dependent features of the papers scored
+// in the last run (per field, covered windows only), to compare with training
+// (pipeline/results/corpus_feature_stats.json, docs/ranking.md §10).
+const MetaPaperFeatureStats = "rank.paper_feature_stats"
+
+// noCover is the coverage of a run before any corpus: nothing covered.
+var noCover = corpus.Coverage{From: 1 << 40, Through: -(1 << 40)}
+
+func parseCover(s string) corpus.Coverage {
+	var c corpus.Coverage
+	if _, err := fmt.Sscanf(s, "%d,%d", &c.From, &c.Through); err != nil {
+		return noCover
+	}
+	return c
+}
+
+// coverage is the range of days the run's corpus holds completely: the corpus file's, else
+// everything from the DB's first paper day (a locally crawled DB has no older papers).
+func (p *paperScorer) coverage(ctx context.Context, env *Env, items []*itemRow) (corpus.Coverage, error) {
+	if env.Corpus != nil {
+		return env.Corpus.Coverage(ctx)
+	}
+	first := int64(math.MaxInt64)
+	for _, it := range items {
+		first = min(first, paperDay(it))
+	}
+	if first == math.MaxInt64 {
+		return noCover, nil
+	}
+	return corpus.Coverage{From: first, Through: 1 << 40}, nil
+}
+
 func (p *paperScorer) Score(ctx context.Context, env *Env, items []*itemRow) (map[string]float64, error) {
 	all := env.Full || env.PrevScorer != p.name
+	cov, err := p.coverage(ctx, env, items)
+	if err != nil {
+		return nil, err
+	}
+	prevCov := noCover
+	if v, err := env.Store.GetMeta(ctx, MetaCorpusCover); err != nil {
+		return nil, err
+	} else if v != "" {
+		prevCov = parseCover(v)
+	}
+	grew := cov.From < prevCov.From || cov.Through > prevCov.Through
+	c := p.m.Spec.Constants
+	back := max(c.NoveltyWindowDays, c.GrowthBaseDays) + AnnounceSlackDays
 	out := make(map[string]float64, len(items))
 	var targets []*itemRow
 	for _, it := range items {
-		if v, ok := env.PrevRaw[it.ID]; ok && !all && (paperDay(it) < floorDiv(env.Ref, day)-RescoreDays || !hasSocial(it)) {
+		d := paperDay(it)
+		recent := d >= floorDiv(env.Ref, day)-RescoreDays && hasSocial(it)
+		windowGrew := grew && !prevCov.Covers(d-back, d)
+		if v, ok := env.PrevRaw[it.ID]; ok && !all && !recent && !windowGrew {
 			out[it.ID] = v
 			continue
 		}
 		targets = append(targets, it)
 	}
 	env.Rescored = len(targets)
+	env.Meta[MetaCorpusCover] = fmt.Sprintf("%d,%d", cov.From, cov.Through)
 	if len(targets) == 0 {
 		return out, nil
 	}
@@ -117,14 +177,72 @@ func (p *paperScorer) Score(ctx context.Context, env *Env, items []*itemRow) (ma
 	if err != nil {
 		return nil, err
 	}
+	m.Cover = &cov
+	xs := make([][]float64, len(docs))
 	scores := make([]float64, len(docs))
 	parallelFor(env.Workers, len(docs), func(i int) {
-		scores[i] = round9(m.Score(m.Features(docs[i])))
+		xs[i] = m.Features(docs[i])
+		scores[i] = round9(m.Score(xs[i]))
 	})
 	for i, it := range targets {
 		out[it.ID] = scores[i]
 	}
+	if js := featureStats(m, docs, xs, cov); js != "" {
+		env.Meta[MetaPaperFeatureStats] = js
+		env.Logf("rank: paper feature quantiles (covered windows): %s", js)
+	}
 	return out, ctx.Err()
+}
+
+// AnnounceSlackDays: a paper's v1 day (the feature day) lies up to a few days before its
+// announcement day (paperDay); windows are widened by this much when only the latter is known.
+const AnnounceSlackDays = 5
+
+// featureStats summarises the corpus-dependent features of the scored papers whose window
+// was covered: per primary field n and the 5/25/50/75/95 % quantiles (JSON; "" if none).
+func featureStats(m *PaperModel, docs []*PaperDoc, xs [][]float64, cov corpus.Coverage) string {
+	c := m.Spec.Constants
+	back := max(c.NoveltyWindowDays, c.GrowthBaseDays)
+	names := []string{"novelty", "topic_growth", "topic_share", "cluster_rate"}
+	idx := map[string]int{}
+	for i, n := range m.Names() {
+		idx[n] = i
+	}
+	vals := map[model.Field]map[string][]float64{}
+	n := map[model.Field]int{}
+	for i, d := range docs {
+		if len(d.Vec) == 0 || !cov.Covers(d.Day-back, d.Day) {
+			continue
+		}
+		f := d.PrimaryField()
+		if vals[f] == nil {
+			vals[f] = map[string][]float64{}
+		}
+		n[f]++
+		for _, name := range names {
+			if v := xs[i][idx[name]]; !math.IsNaN(v) {
+				vals[f][name] = append(vals[f][name], v)
+			}
+		}
+	}
+	if len(n) == 0 {
+		return ""
+	}
+	out := map[string]any{}
+	for f, byName := range vals {
+		e := map[string]any{"papers": n[f]}
+		for name, v := range byName {
+			sort.Float64s(v)
+			q := make([]float64, 0, 5)
+			for _, p := range []float64{0.05, 0.25, 0.5, 0.75, 0.95} {
+				q = append(q, math.Round(v[int(p*float64(len(v)-1)+0.5)]*1e4)/1e4)
+			}
+			e[name] = q
+		}
+		out[string(f)] = e
+	}
+	js, _ := json.Marshal(out)
+	return string(js)
 }
 
 // parallelFor runs fn(0..n-1) on workers goroutines (<= 0: GOMAXPROCS).
@@ -176,7 +294,13 @@ func (p *paperScorer) docs(ctx context.Context, env *Env, targets []*itemRow) (*
 	if err != nil {
 		return nil, nil, err
 	}
-	n := 0
+	type dbDoc struct {
+		day    int64
+		fields []model.Field
+		q      []int8
+		s      float32
+	}
+	dbDocs := map[string]dbDoc{}
 	for rows.Next() {
 		var id, fields string
 		var pub, first int64
@@ -186,7 +310,7 @@ func (p *paperScorer) docs(ctx context.Context, env *Env, targets []*itemRow) (*
 			return nil, nil, err
 		}
 		d := paperDay(&itemRow{Published: pub, FirstSeen: first})
-		if d < lo-back || d > hi {
+		if d < lo-back-AnnounceSlackDays || d > hi {
 			continue
 		}
 		q, s, err := decodeInt8(blob)
@@ -195,8 +319,7 @@ func (p *paperScorer) docs(ctx context.Context, env *Env, targets []*itemRow) (*
 		}
 		var fs []model.Field
 		_ = json.Unmarshal([]byte(fields), &fs)
-		m.AddCorpus(d, fs, q, s)
-		n++
+		dbDocs[id] = dbDoc{day: d, fields: fs, q: q, s: s}
 		if isTarget[id] {
 			vecs[id], scales[id] = q, s
 		}
@@ -205,8 +328,37 @@ func (p *paperScorer) docs(ctx context.Context, env *Env, targets []*itemRow) (*
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+	// The arXiv reference corpus (v1 days, all papers of the categories, as in training);
+	// it replaces the DB rows of the same papers and gives the targets their v1 day.
+	v1 := map[string]int64{}
+	nc := 0
+	if env.Corpus != nil {
+		inDB := map[string]bool{}
+		for id := range dbDocs {
+			inDB[id] = true
+		}
+		err := env.Corpus.Range(ctx, env.VecModel, lo-back-AnnounceSlackDays, hi, func(cp corpus.Paper) error {
+			q, s, err := decodeInt8(cp.Blob)
+			if err != nil {
+				return nil
+			}
+			delete(dbDocs, cp.ID)
+			if isTarget[cp.ID] {
+				v1[cp.ID] = cp.Day
+			}
+			m.AddCorpus(cp.Day, cp.Fields, q, s)
+			nc++
+			return nil
+		})
+		if err != nil {
+			return nil, nil, err
+		}
+	}
+	for _, d := range dbDocs {
+		m.AddCorpus(d.day, d.fields, d.q, d.s)
+	}
 	m.Freeze()
-	env.Logf("rank: papers: %d to score, corpus %d vectors (days %d..%d)", len(targets), n, lo-back, hi)
+	env.Logf("rank: papers: %d to score, corpus %d DB + %d arXiv-corpus vectors (days %d..%d)", len(targets), len(dbDocs), nc, lo-back, hi)
 	docs := make([]*PaperDoc, len(targets))
 	stmt, err := env.Store.DB.PrepareContext(ctx, `SELECT summary FROM items WHERE id = ?`)
 	if err != nil {
@@ -218,7 +370,7 @@ func (p *paperScorer) docs(ctx context.Context, env *Env, targets []*itemRow) (*
 		if err := stmt.QueryRowContext(ctx, it.ID).Scan(&summary); err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return nil, nil, err
 		}
-		docs[i] = paperDoc(it, summary, vecs[it.ID], scales[it.ID])
+		docs[i] = paperDoc(it, summary, vecs[it.ID], scales[it.ID], v1[it.ID])
 	}
 	return &m, docs, nil
 }
