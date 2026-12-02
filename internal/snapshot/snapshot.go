@@ -166,10 +166,11 @@ func SupportedSchema(ctx context.Context) (int, error) {
 // openRaw opens a SQLite file with one connection (ATTACH and pragmas stay on it)
 // without running migrations.
 func openRaw(path string, readOnly bool) (*sql.DB, error) {
-	dsn := "file:" + path + "?_pragma=busy_timeout(10000)"
+	q := "_pragma=busy_timeout(10000)"
 	if readOnly {
-		dsn += "&mode=ro"
+		q += "&mode=ro"
 	}
+	dsn := store.FileURI(path, q)
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err

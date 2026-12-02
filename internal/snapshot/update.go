@@ -299,7 +299,7 @@ func copyLocalTables(ctx context.Context, old, next string) error {
 		return err
 	}
 	defer db.Close()
-	if _, err := db.ExecContext(ctx, `ATTACH DATABASE ? AS old`, "file:"+old+"?mode=ro"); err != nil {
+	if _, err := db.ExecContext(ctx, `ATTACH DATABASE ? AS old`, store.FileURI(old, "mode=ro")); err != nil {
 		return err
 	}
 	for _, t := range store.LocalOnlyTables {

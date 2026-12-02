@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+
+	"github.com/tobiasbarthold/lacuna/internal/store"
 )
 
 // A delta is a small SQLite file: for every shipped table T, "up_T" holds the rows of the
@@ -30,10 +32,10 @@ func makeDelta(ctx context.Context, prevPath, newPath, outPath string, from, to,
 		return st, err
 	}
 	defer db.Close()
-	if _, err := db.ExecContext(ctx, `ATTACH DATABASE ? AS prev`, "file:"+prevPath+"?mode=ro"); err != nil {
+	if _, err := db.ExecContext(ctx, `ATTACH DATABASE ? AS prev`, store.FileURI(prevPath, "mode=ro")); err != nil {
 		return st, fmt.Errorf("attach prev: %w", err)
 	}
-	if _, err := db.ExecContext(ctx, `ATTACH DATABASE ? AS d`, "file:"+outPath); err != nil {
+	if _, err := db.ExecContext(ctx, `ATTACH DATABASE ? AS d`, store.FileURI(outPath, "")); err != nil {
 		return st, fmt.Errorf("attach delta: %w", err)
 	}
 	newT, err := shippedTables(ctx, db, "main")
@@ -116,7 +118,7 @@ func applyDelta(ctx context.Context, dbPath, deltaPath string) error {
 		return err
 	}
 	defer db.Close()
-	if _, err := db.ExecContext(ctx, `ATTACH DATABASE ? AS d`, "file:"+deltaPath+"?mode=ro"); err != nil {
+	if _, err := db.ExecContext(ctx, `ATTACH DATABASE ? AS d`, store.FileURI(deltaPath, "mode=ro")); err != nil {
 		return fmt.Errorf("attach delta: %w", err)
 	}
 	meta := map[string]string{}

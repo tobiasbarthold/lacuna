@@ -123,6 +123,7 @@ func TestBuildDeltaUpdate(t *testing.T) {
 	dir := t.TempDir()
 	srcPath := filepath.Join(dir, "pipeline.db")
 	src := pipelineDB(t, srcPath)
+	defer src.Close() // Windows cannot remove the temp dir while the file is open
 
 	b1 := filepath.Join(dir, "b1")
 	m1 := build(t, srcPath, b1, "20261201T030000Z", "")

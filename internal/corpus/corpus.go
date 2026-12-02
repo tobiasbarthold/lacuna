@@ -17,7 +17,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -25,6 +24,7 @@ import (
 	_ "modernc.org/sqlite" // driver "sqlite"
 
 	"github.com/tobiasbarthold/lacuna/internal/model"
+	"github.com/tobiasbarthold/lacuna/internal/store"
 )
 
 const day = 86400
@@ -61,8 +61,7 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 
 // Open opens (and creates) a corpus file.
 func Open(ctx context.Context, path string) (*DB, error) {
-	u := &url.URL{Scheme: "file", Opaque: path, RawQuery: "_pragma=busy_timeout(10000)&_pragma=journal_mode(DELETE)"}
-	db, err := sql.Open("sqlite", u.String())
+	db, err := sql.Open("sqlite", store.FileURI(path, "_pragma=busy_timeout(10000)&_pragma=journal_mode(DELETE)"))
 	if err != nil {
 		return nil, err
 	}
