@@ -18,8 +18,10 @@ permissions:
   contents: write
   issues: write
 
+# One group per issue: GitHub keeps only one *pending* run per group, so a shared group would drop events
+# when several issues arrive at once. Different issues write different files; pushes rebase and retry.
 concurrency:
-  group: contrib-bot
+  group: contrib-bot-${{ github.event.issue.number || inputs.issue }}
   cancel-in-progress: false
 
 defaults:
@@ -38,7 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main # the newest contrib/ (runs are serialized; an older event sha could miss earlier contributions)
+          ref: main # the newest contrib/ (an older event sha could miss earlier contributions)
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
