@@ -1,0 +1,41 @@
+{
+ "items": 600,
+ "seconds_per_item_mean": 4.939,
+ "tokens_per_item_mean": 1757.9,
+ "validation": {
+  "base": 0.7541,
+  "lgb_stacker": 0.9369,
+  "linear": 0.7666,
+  "linear_w": 1.0,
+  "chosen": "lgb"
+ },
+ "test": {
+  "base": {
+   "ndcg50": 0.5884,
+   "ci95": [
+    0.5533,
+    0.6273
+   ],
+   "queries": 39
+  },
+  "with_decision": {
+   "ndcg50": 0.5884,
+   "ci95": [
+    0.5533,
+    0.6273
+   ],
+   "queries": 39
+  }
+ },
+ "test_diff_ci95": [
+  0.0,
+  0.0
+ ],
+ "test_diff_mean": 0.0,
+ "val_corr_with_grade": {
+  "novelty": 0.182,
+  "concrete": -0.038,
+  "open_problem": 0.123,
+  "significance": 0.305
+ }
+}

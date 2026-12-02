@@ -138,14 +138,16 @@ in the best case, i.e. only a prefiltered top-N.
 Quality (validation, partial, correlation with the relevance grade inside the base model's top-12 per query):
 OneJev (254 papers) significance 0.36, novelty 0.25, open problem 0.16, concrete −0.01 (base score 0.27);
 Kev (151 papers) significance 0.31, novelty 0.19, open problem 0.08, concrete −0.09 (base 0.23).
-So the significance/novelty answers carry signal beyond the base ranking among the top candidates. The full
-test-set stacking result for OneJev (paired bootstrap, 40 test queries) is written by
-`decision.py evaluate` to `pipeline/results/decision_onejev4b.json`; that run stopped at 600 of 1,038 papers at the
-end of D1 and is not evaluated yet (resume steps in docs/handoff/D1.md).
+So the significance/novelty answers carry signal beyond the base ranking among the top candidates.
+
+Partial stacking run (OneJev, `decision.py evaluate` on the 600 scored papers, `pipeline/results/decision_onejev4b_partial.json`):
+mean 4.94 s/paper on Metal; validation correlations significance 0.305, novelty 0.182, open problem 0.123,
+concrete −0.038; on validation the LightGBM stacker beats the base order (NDCG@50 0.937 vs 0.754, in-sample, chosen).
+The 600 papers cover only validation candidates, so no test paper was re-ranked: test NDCG@50 base 0.588
+[0.553, 0.627] = with decision features (diff 0.000, 39 queries). There is no held-out evidence of a gain yet.
 
 **Verdict: not adopted for the shipped daily ranking.** The CPU cost for the daily volume exceeds the 2 h/day budget
-by > 15×; only a top-~100/day re-rank would fit, and its NDCG effect is unproven at the time of writing (test result
-pending). Decision features stay available as an optional local LLM feature (`internal/llm`, Ollama/llama.cpp
+by > 15×; only a top-~100/day re-rank would fit, and its held-out NDCG effect is unmeasured (the partial run scored no test papers). Decision features stay available as an optional local LLM feature (`internal/llm`, Ollama/llama.cpp
 backends) for users who re-rank their own top candidates; revisit when the pending test result shows a significant gain
 and a prefiltered top-N job is measured on a real Actions runner.
 
