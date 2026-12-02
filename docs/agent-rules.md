@@ -25,4 +25,4 @@ Local network (measured 2026-12-02): the LuLu firewall on this Mac holds connect
 - Never run network-using Go binaries/tests locally (each one pops a LuLu alert on Tobias' screen). Live Go tests run on GitHub Actions (`gh workflow run live-smoke` / existing workflows) and you read the result with `gh run view`.
 - Python (pipeline/) may use the network locally (python3 is allowed).
 - Offline Go tests (fixtures, httptest servers on localhost) are fine locally.
-- Python: only /usr/bin/python3 (3.9, Apple-signed) may touch the network. Any other interpreter (uv-managed Python 3.12 in pipeline/.venv) is a new binary for LuLu → keep it offline. Pattern: download with stdlib-only scripts run by /usr/bin/python3 (or curl) into pipeline/data/, then compute (numpy, lightgbm, torch, model2vec …) offline in the uv venv.
+- Python: the venv is created with `/usr/bin/python3 -m venv pipeline/.venv` (Python 3.9, Apple-signed interpreter → network allowed). Never use uv-managed or other Pythons (LuLu blocks them). Pin versions that work on 3.9 and 3.12.
