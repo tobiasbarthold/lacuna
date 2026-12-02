@@ -214,6 +214,9 @@ const (
 	OriginLLM       EdgeOrigin = "llm"
 	OriginCitation  EdgeOrigin = "citation"
 	OriginCommunity EdgeOrigin = "community"
+	// OriginSource: explicit structure in the problem's own source (formal-conjectures
+	// variants/parts, nested Wikipedia list entries).
+	OriginSource EdgeOrigin = "source"
 )
 
 // Edge links two nodes. Src/Dst are item or problem ids (prefix tells which).

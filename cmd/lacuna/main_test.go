@@ -13,7 +13,7 @@ func TestVersionAndStubs(t *testing.T) {
 	if code := run(context.Background(), []string{"version"}, &out, &errb); code != 0 || !strings.HasPrefix(out.String(), "lacuna ") {
 		t.Fatalf("version: code=%d out=%q err=%q", code, out.String(), errb.String())
 	}
-	for _, c := range []string{"serve", "mcp", "link", "rank", "update", "snapshot"} {
+	for _, c := range []string{"serve", "mcp", "rank", "update", "snapshot"} {
 		out.Reset()
 		if code := run(context.Background(), []string{c}, &out, &errb); code != 0 || !strings.Contains(out.String(), "not implemented yet") {
 			t.Errorf("%s: code=%d out=%q", c, code, out.String())

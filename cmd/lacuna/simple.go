@@ -27,7 +27,6 @@ func init() {
 	for _, c := range []struct{ name, summary string }{
 		{"serve", "run the web UI on localhost and open the browser"},
 		{"mcp", "run the stdio MCP server for agents"},
-		{"link", "link papers and problems (embeddings, graph, PageRank)"},
 		{"rank", "compute rankings"},
 		{"update", "download the latest data snapshot"},
 		{"snapshot", "build or verify a data snapshot"},

@@ -1,0 +1,5 @@
+# Model export + Go parity vectors (export_model.py, scripts/publish-model.sh). Python 3.9-3.12.
+model2vec==0.7.0
+numpy==2.0.2
+safetensors==0.7.0
+tokenizers==0.22.2
