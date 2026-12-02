@@ -107,7 +107,28 @@ day-1 features and 6-month labels to train a model ranker with the same pipeline
 
 ## 7. Decision-model features (Jev-like)
 
-(see below)
+Candidates (Apache-2.0 weights, from `docs/research/sources-and-models.md` §6.5): **OneJev1.6-4B**
+(`mradermacher/OneJev1.6-4B-GGUF` Q4_K_M, 2.7 GB) and **Kev-4B** (`ggml-org/Kev-4B-GGUF` Q4_K_M, 3.0 GB).
+OneJev1.6-9B was not run: its CPU cost is ~2× the 4B's, which already misses the budget (below).
+
+Serving: Ollama 0.34.2 (the installed version) cannot load these qwen35 GGUFs
+(`check_tensor_dims: tensor 'blk.32.attn_norm.weight' not found`), so both run on llama.cpp `llama-server`
+(Homebrew build 12774). OneJev has no decision head in the GGUF; it is read the way its Flide plugin reads it
+(prompt `onejev-labels-v2`: system turn, `<state>` block, question, lettered options, "Answer with one letter",
+chat template with thinking off; probability = softmax over the option-letter logits of the next token, temperature 1).
+Kev ships decision metadata and is served by llama.cpp's native `/v1/systemone` (all questions in one call; score
+questions limited to 10 levels there, rescaled to 0..10).
+
+Questions per paper (state = title + first 300 words of the abstract): novelty (score 0..10), concrete result
+(yes/no), addresses a known open problem (yes/no), significance (score 0..10). Features: expected level / P(yes).
+
+Protocol (`pipeline/decision.py`, no test tuning): the base LightGBM model (§4) supplies candidates. A stacker is fit
+on validation (top-12 of each of the 54 validation queries = 648 papers): LightGBM lambdarank (4 leaves) and a linear
+blend `z(base) + w · mean z(decision features)` with w on a grid; the better one on validation is used. Test: the
+top-10 of each test query in every 4th ISO week of 2024 (40 queries, 390 papers; reduced to bound local LLM time) are
+re-ranked by the stacker, everything else keeps the base order; NDCG@50 over the full query lists; paired bootstrap.
+
+Results: run in progress at the time of this commit (see pipeline/results/decision_onejev4b.json when present).
 
 ## 8. Problem ranking
 
