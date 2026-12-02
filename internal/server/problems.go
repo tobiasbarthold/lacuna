@@ -159,6 +159,7 @@ func (sn *snapshot) movement(ctx context.Context, id string, newSince int64, lim
 	rows, err := sn.st.DB.QueryContext(ctx, `SELECT i.id, i.kind, i.title, i.url, substr(i.summary, 1, 400), i.published_at, i.first_seen_at,
 		e.type, e.origin, e.weight
 		FROM edges e JOIN items i ON i.id = e.src WHERE e.dst = ?
+		  AND NOT (e.type = 'mentions' AND e.origin = 'embed') -- weak similarity: judged 15 % relevant (docs/embeddings.md §4b)
 		ORDER BY i.id, (e.origin = 'embed'), e.weight DESC`, id)
 	if err != nil {
 		return nil, err

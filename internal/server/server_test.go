@@ -370,9 +370,11 @@ func TestProblemPageWatchNotesExport(t *testing.T) {
 	if !p.Movement[0].New {
 		t.Fatalf("expected new paper: %+v", p.Movement)
 	}
-	// A plain embedding mention is listed but not flagged new (review I4).
-	if len(p.Movement) < 2 || p.Movement[1].ID != "gh:o/r" || p.Movement[1].Type != "mentions" || p.Movement[1].New {
-		t.Fatalf("weak mention flagged new or missing: %+v", p.Movement)
+	// A plain embedding mention is neither listed as movement nor flagged new (review I4).
+	for _, m := range p.Movement {
+		if m.ID == "gh:o/r" && !m.Suggested {
+			t.Fatalf("weak embedding mention listed as movement: %+v", p.Movement)
+		}
 	}
 	var wl struct {
 		Watchlist []watchJSON `json:"watchlist"`
@@ -412,7 +414,7 @@ func TestProblemPageWatchNotesExport(t *testing.T) {
 	}
 	var pack ContextPack
 	ts.get("/api/export?format=json&id=fc:twin", &pack)
-	if len(pack.Problems) != 1 || len(pack.Problems[0].Neighbours) != 1 || len(pack.Problems[0].RecentPapers) != 2 || len(pack.Problems[0].Notes) != 1 {
+	if len(pack.Problems) != 1 || len(pack.Problems[0].Neighbours) != 1 || len(pack.Problems[0].RecentPapers) != 1 || len(pack.Problems[0].Notes) != 1 {
 		t.Fatalf("json pack: %+v", pack)
 	}
 	ts.post("/api/notes/delete", map[string]any{"id": p.Notes[0].ID})
