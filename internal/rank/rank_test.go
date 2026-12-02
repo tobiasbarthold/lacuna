@@ -339,3 +339,34 @@ func TestKindModelDropIn(t *testing.T) {
 		t.Errorf("repo scorer %q", s)
 	}
 }
+
+// BenchmarkPaperFeatures measures feature extraction against a steady-state corpus
+// (90 days x 1,000 same-field papers/day, 256-d int8): one op = one paper.
+func BenchmarkPaperFeatures(b *testing.B) {
+	m, err := NewPaperModel()
+	if err != nil {
+		b.Fatal(err)
+	}
+	rnd := uint64(1)
+	vec := func() ([]int8, float32) {
+		q := make([]int8, 256)
+		for i := range q {
+			rnd = rnd*6364136223846793005 + 1442695040888963407
+			q[i] = int8(rnd >> 57)
+		}
+		return q, 1.0 / (127 * 16)
+	}
+	for d := int64(0); d < 90; d++ {
+		for i := 0; i < 1000; i++ {
+			q, s := vec()
+			m.AddCorpus(20000+d, []model.Field{model.FieldAI}, q, s)
+		}
+	}
+	m.Freeze()
+	q, s := vec()
+	doc := &PaperDoc{ID: "x", Day: 20090, Fields: []model.Field{model.FieldAI}, Cats: []string{"cs.LG"}, Title: "t", Summary: "s", Vec: q, Scale: s}
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		m.Score(m.Features(doc))
+	}
+}

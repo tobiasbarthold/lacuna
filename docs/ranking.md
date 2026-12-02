@@ -180,3 +180,105 @@ paper questions (0 otherwise: no other source gives a citation count yet). Momen
 days before the reference time that address the problem (best embedding hit ≥ threshold) or are linked by an
 exact/community/LLM edge – the same rule as `lacuna link`'s momentum_7d/30d. Centrality = percentile of `pagerank`.
 Partial results = status partial (no other source marks partial progress yet).
+
+## 9. Go inference (`lacuna rank`, package D2a)
+
+`lacuna rank [--full] [--offline] [--top N] [--json]` runs after `lacuna link` (`internal/rank`, workflow `link.yml`).
+Everything time-dependent uses the DB's **reference time** = latest crawl sighting (`MAX(item_sources.seen_at)`), never
+the wall clock, so the same DB (incl. its previous scores) gives byte-identical scores (`TestDeterministic`: 1 vs 4
+workers; `TestRunEndToEnd`: incremental rerun and `--full` give the same scores). Scores are rounded to 1e-9.
+
+**Papers – LightGBM.** Features exactly per `features.json` from the store: text/categories/licence from `items`
+(primary category from the `primary:<cat>` tag that the arXiv source now adds, because merging sorts tags; legacy rows
+fall back to their first category tag), doc vectors from `vectors` (potion-science-32M int8, the encoder of the
+training data), novelty / cluster / topic growth against all DB papers with vectors in the 90 days before the paper's
+day (same field, strictly earlier days, as in `features.py`). Day-1 signals: HN counts only if the item was seen on
+HN < 8 days after v1, HF only for an hf-papers sighting < 8 days after v1; value = last observation ≤ v1 + 8 d (else
+the first later one), divided by min(1, a/T) for observations at age a < T (T_hn = 1 d, T_hf = 2 d; a floored at T/4,
+so at most ×4). Papers without categories (HN/HF/INSPIRE-only) get n_categories 1 and cat_rate 0.5; papers without a
+vector get NaN for the embedding features (LightGBM's missing branch). Parity (`internal/rank/parity_test.go`,
+fixture from `pipeline/rank_fixture.py`, which runs `features.PaperData` + `Featurizer.from_spec` + the Python
+LightGBM on a 426-paper corpus stored through the real store): 72 papers × 34 features, max |Go − Python| = 6.4e-7,
+scores equal (|diff| 0); `internal/rank/model` checks the 50 `testvectors.json` rows to 1e-9.
+Incremental: a paper is rescored when it has no stored score, was published in the last 10 days and has an HN / HF
+Daily Papers sighting (the only inputs that change later – all other features look at strictly earlier days), or the
+model digest changed (meta `rank.scorer.paper`); `--full` rescores all and gives the same scores (test).
+
+**Other kinds – signals only** (no historic labels, §5/§6), raw = Σ w_s · log1p(v_s)/log1p(p99_s) + w_x · (sources − 1)
+with v_s the latest value, age-normalised like the paper signals (maturity T in days), p99_s over all items of the
+kind with v_s > 0 (100 if fewer than 10):
+
+| Kind | Terms (weight, T) | w_x |
+|---|---|---|
+| repo | gh_star_velocity (2, –), gh_stars (1, 7 d), gh_stars_today (1.5, –), gh_forks (0.5, 7 d), hn_points (1, 1 d) | 0.5 |
+| model | hf_trending (2, –), hf_likes (1.5, 7 d), hf_downloads (1, 30 d), hn_points (1, 1 d) | 0.5 |
+| post | hn_points (2, 1 d), hn_comments (1, 1 d) | 0.5 |
+| article | hn_points (2, 1 d), hn_comments (1, 1 d) | 1 |
+| question | mo_score (2, 2 d), mo_views (1, 2 d), mo_answers (0.5, 2 d) | 0.5 |
+
+**Per-kind model registry.** `rank.Registry` maps kinds to scorers. A trained model for another kind (e.g. D2b's repo
+ranker) is dropped in as `internal/rank/model/kinds/<kind>/ranker.txt` (LightGBM text, `version=v3` header as written
+by `backtest.write_model`) + `features.json` (`rank.KindSpec`): features are `{"signal": "gh_stars", "at_days": 7,
+"transform": "log1p"}` (value at item age ≤ at_days, age-normalised with T = at_days, NaN if never observed) or
+builtins (`age_days`, `cross_sources`, `title_words`, `n_fields`, `field_id`, `has_code`, `n_tags`). It replaces the
+signals formula automatically (`TestKindModelDropIn`: tiny Python-trained repo model, Go = Python to 1e-9).
+
+**Comparable impact and views.** Raw scores are only comparable within a kind, so
+`impact` = mid-rank percentile of raw among items of the same kind and primary field whose feed date lies in the
+trailing 30 days (same-day items included), shrunk to 0.5 by n/(n + 5) for small groups. Feed date = published_at;
+for non-papers first_seen_at when published_at is unknown or > 30 days older (an old repo trending now is news now).
+**Top** = −ln(1 − impact) · 2^(−age/3 d) (tail-emphasised: a top-1 % item stays above a fresh top-10 % one for ~3 days);
+with a period filter the UI sorts by `impact` inside the period. **New** = feed date (no stored score).
+
+**Scores table** (owner_kind / scorer): item `raw`, `impact`, `top`; problem `problem_score`, `fame`, `momentum`,
+`centrality`, `tractability`, `momentum_90d` (count), `pageviews_30d` (count; wiki-backed problems only), plus link's
+`pagerank`, `momentum_7d`, `momentum_30d`. Meta: `rank.scorer.<kind>`, `rank.ref_time`, `rank.last_summary`.
+
+Caveat: novelty and topic-growth reference windows are 90 days; until the daily snapshots cover 90 days of papers the
+corpus is shorter than in training (novelty biased up, growth counts small). The LightGBM order inside a day is still
+driven mostly by cat_rate / cluster_rate / text form (§4), which do not depend on history.
+
+**Run on GitHub Actions** (link workflow, run [46927505811](https://github.com/tobiasbarthold/lacuna/actions/runs/46927505811),
+4-CPU runner, reused crawl DB + fresh feed crawl: 3,044 items, 64,768 problems; after `lacuna link`):
+
+| Step | Wall time | Notes |
+|---|---|---|
+| `lacuna rank` cold (all 2,518 papers scored, pageviews fetched) | 2 min 19 s | pageviews 2 min 11 s (451 articles of 440 wiki-backed problems, 200 ms spacing); paper features + LightGBM 0.24 s; writing 64,768 × 7 problem scores 7.7 s; max RSS 116 MB |
+| `lacuna rank --offline` incremental | 10.2 s | 216 papers rescored (recent with HN/HF sightings), paper scoring 37 ms |
+
+Steady-state cost estimate: `BenchmarkPaperFeatures` = 7.7 ms per paper against a 90-day window of 90k same-field
+papers (one Apple core), i.e. ~3,000 new papers/day ≈ 25 s CPU; `--full` over a year of papers ≈ 2 h CPU (not needed
+daily).
+
+Sanity check – top 10 of that run (`lacuna rank --top 10`, abbreviated titles):
+
+- **Top, AI (all kinds):** post "Objections to 'AI'"; paper Deep Hilbert–Galerkin Methods for Partially Observed
+  Stochastic Control; post The Bitter Lesson Ate Your AI Factory; post Amazon Ergo: a fast, cost-effective open-weights
+  model; repo obra/superpowers; model Lightricks/LTX-2.5; repo elementalsouls/Claude-BugHunter; paper Sharp Minimax
+  Rates for Learning Lipschitz Operators; paper Sharp error asymptotics for batch optimal transport; repo
+  cathrynlavery/diagram-design.
+- **Papers by model score, AI:** Universal Procedural Boundary Decision Map; VeriScope (verification-ready Verilog);
+  TerminalWorld Multimodal; RoMA: VLM as universal robot policy; Manina-4B-HD GUI grounding; Video Models as Generative
+  Renderers; OpenEmbed (frontier multimodal embeddings, open data/code/weights); Omni-modal Compression can be
+  Surprisingly Simple; Fast 4-bit KV-Cache Decoding on Hopper; ShowNow speculative streaming for world models.
+- **Top, math:** Delta-encoded Ising engine for MIMO detection; Spectral Frontiers; Secure offloading in UAV relay IoT
+  networks; Slimmable graph condensation; Movable antennas in FDD MIMO; Glueball bound state and mass gap in SU(2)
+  lattice gauge theory; Secant acceleration of DC iterations; partitioned BEM-FEM fluid-structure framework; Deep
+  Hilbert–Galerkin methods; Pareto-optimal OTFS-ISAC pilot reordering.
+- **Top, physics:** Two-loop space-like splitting amplitudes from SCET; Spectral Frontiers; clustering of dynamical
+  dark energy; Quarkonium in the quark-gluon plasma; dark-matter admixed neutron stars; Glueball mass gap; KEDFS Euclid
+  Deep Field South DR1; BEM-FEM fluid-structure; 21 cm signatures of mass-varying dark matter; hidden supermassive
+  black-hole binaries.
+- **Problems, math:** Erdős Problem 78; Goldbach's conjecture; Skewes's number; Collatz conjecture; simple zeros of ζ on
+  the critical line; abc conjecture; (m,k)-perfect numbers; Wieferich primes; integer factorization in P; MLC
+  (Mandelbrot locally connected). **Physics:** quantum gravity; Yang–Mills theory; problem of time; Yang–Mills existence
+  and mass gap; holographic principle; dark energy; interpretation of quantum mechanics; emergence of spacetime;
+  nuclear astrophysics; cosmic inflation. **AI:** mostly paper questions and MathOverflow questions on gradient
+  descent / neural networks (the AI catalog is small: 111 problems).
+
+Reading: titles look sensible – the AI Top mixes the day's most discussed HN posts, trending repos/models and the
+model's top papers (each at its kind's percentile); the paper model favours benchmarks/systems/open-model papers in AI
+and large surveys/catalogues in astrophysics, consistent with 12-month citations. "Math" includes information-theory /
+signal-processing papers cross-listed to math.IT (arXiv's own mapping, same as in training; cs.IT has the highest
+cat_rate, 0.65). Pageviews of formal-conjectures problems use the max over all articles a file cites, so several
+problems of one file share a generic article's views (e.g. three at 48k); fame is capped at 100k views anyway.
