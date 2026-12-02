@@ -1,0 +1,45 @@
+name: gharchive
+
+# Repo backtest data (package D2b, docs/ranking.md §5): one job per block of creation weeks streams
+# every GH Archive hour of the block once (curl | gzip -dc | grep, nothing stored), keeps stars/forks
+# of repos created in the block and uploads a small artifact (repos with >= 2 stargazers).
+on:
+  workflow_dispatch:
+    inputs:
+      blocks:
+        description: 'JSON list of block names from pipeline/gharchive.py BLOCKS, e.g. ["2024a"]'
+        required: true
+      max_hours:
+        description: "debug: only the first N hours of each block (0 = all)"
+        default: "0"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  block:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        block: ${{ fromJSON(inputs.blocks) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: stream GH Archive hours of block ${{ matrix.block }}
+        run: |
+          set -o pipefail; mkdir -p out
+          nproc; python3 --version
+          /usr/bin/time -v python3 pipeline/gharchive.py --block "${{ matrix.block }}" --max-hours "${{ inputs.max_hours }}" \
+            --out "out/repos_${{ matrix.block }}.jsonl.gz" 2>&1 | grep -vE '^\s+(Average|Exit|Socket|Signals|Swaps|File system|Page size|Voluntary|Involuntary|Minor|Major|Percent)'
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: repos-${{ matrix.block }}
+          path: out/
+          retention-days: 30
