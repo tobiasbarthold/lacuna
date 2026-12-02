@@ -254,22 +254,23 @@ func TestErdosYAML(t *testing.T) {
 }
 
 func wikiRoutes(t *testing.T) map[string][]byte {
+	page := func(rev string) []byte {
+		return []byte(`<html><script>RLCONF={"wgRevisionId":` + rev + `,"wgCurRevisionId":` + rev + `};</script></html>`)
+	}
 	return map[string][]byte{
-		"/w/api.php?action=parse&page=List_of_unsolved_problems_in_mathematics&prop=wikitext%7Crevid&redirects=1&format=json&formatversion=2": fixture(t, "wiki_math.json"),
-		"/w/api.php?action=parse&page=List_of_unsolved_problems_in_physics&prop=wikitext%7Crevid&redirects=1&format=json&formatversion=2":     fixture(t, "wiki_physics.json"),
-		"/pv/Hodge_conjecture/daily/20260903/20261201": fixture(t, "pageviews_hodge.json"),
-		"/pv/Black_hole/daily/20260903/20261201":       []byte(`{"items":[{"views":1000},{"views":234}]}`),
+		"/wiki/List_of_unsolved_problems_in_mathematics":                             fixture(t, "wiki_math.html"),
+		"/wiki/List_of_unsolved_problems_in_mathematics?oldid=1389144036&action=raw": fixture(t, "wiki_math.wiki"),
+		"/wiki/List_of_unsolved_problems_in_physics":                                 page("1387943544"),
+		"/wiki/List_of_unsolved_problems_in_physics?oldid=1387943544&action=raw":     fixture(t, "wiki_physics.wiki"),
+		"/pv/Hodge_conjecture/daily/20260903/20261201":                               fixture(t, "pageviews_hodge.json"),
+		"/pv/Black_hole/daily/20260903/20261201":                                     []byte(`{"items":[{"views":1000},{"views":234}]}`),
 	}
 }
 
 func TestWikipedia(t *testing.T) {
-	routes := wikiRoutes(t)
-	// redirect resolution: every query batch answers with one redirect
-	routes["/w/api.php"] = []byte(`{"query":{"normalized":[{"from":"Black_holes","to":"Black holes"}],
-		"redirects":[{"from":"Black holes","to":"Black hole"}]}}`)
-	env, base := testEnv(t, routes)
+	env, base := testEnv(t, wikiRoutes(t))
 	s := NewWikipedia(env)
-	s.api, s.pageviews = base+"/w/api.php", base+"/pv/"
+	s.base, s.pageviews = base, base+"/pv/"
 	recs, err := s.Fetch(context.Background())
 	var pe *PartialError
 	if err != nil && !errors.As(err, &pe) {

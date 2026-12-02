@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -37,7 +38,10 @@ var DefaultWikiLists = []WikiList{
 }
 
 const (
-	wikiAPI       = "https://en.wikipedia.org/w/api.php"
+	// en.wikipedia.org/robots.txt disallows /w/ and /api/ (api.php, REST) for crawlers, so
+	// the lists are read through article URLs: the page HTML for the current revision id
+	// and ?oldid=<rev>&action=raw for that revision's wikitext.
+	wikiBase      = "https://en.wikipedia.org"
 	wikiPageviews = "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/"
 )
 
@@ -47,7 +51,7 @@ const (
 type Wikipedia struct {
 	env       Env
 	lists     []WikiList
-	api       string
+	base      string
 	pageviews string
 	Pageviews bool
 	// PageviewLimit caps pageview requests (0 = every linked article); used by smoke tests.
@@ -56,7 +60,7 @@ type Wikipedia struct {
 
 // NewWikipedia returns the Wikipedia lists source.
 func NewWikipedia(env Env) *Wikipedia {
-	return &Wikipedia{env: env, lists: DefaultWikiLists, api: wikiAPI, pageviews: wikiPageviews, Pageviews: true}
+	return &Wikipedia{env: env, lists: DefaultWikiLists, base: wikiBase, pageviews: wikiPageviews, Pageviews: true}
 }
 
 func (s *Wikipedia) Name() string   { return "wikipedia" }
@@ -67,26 +71,12 @@ func (s *Wikipedia) Fetch(ctx context.Context) ([]model.Problem, error) {
 	var out []model.Problem
 	var errs []error
 	for _, l := range s.lists {
-		var resp struct {
-			Parse struct {
-				Title    string `json:"title"`
-				RevID    int64  `json:"revid"`
-				Wikitext string `json:"wikitext"`
-			} `json:"parse"`
-			Error *struct {
-				Info string `json:"info"`
-			} `json:"error"`
-		}
-		u := s.api + "?action=parse&page=" + url.QueryEscape(l.Page) + "&prop=wikitext%7Crevid&redirects=1&format=json&formatversion=2"
-		if err := getJSON(ctx, s.env, u, &resp, httpx.WithTTL(20*time.Hour)); err != nil {
+		recs, err := s.fetchList(ctx, l)
+		if err != nil {
 			errs = append(errs, err)
 			continue
 		}
-		if resp.Error != nil || resp.Parse.Wikitext == "" {
-			errs = append(errs, fmt.Errorf("wikipedia %s: empty parse result", l.Page))
-			continue
-		}
-		out = append(out, ParseWikiList(l, resp.Parse.Wikitext, resp.Parse.RevID)...)
+		out = append(out, recs...)
 	}
 	if len(out) > 0 && s.Pageviews {
 		if err := s.addPageviews(ctx, out); err != nil {
@@ -100,6 +90,31 @@ func (s *Wikipedia) Fetch(ctx context.Context) ([]model.Problem, error) {
 		return out, &PartialError{Source: s.Name(), Errs: errs}
 	}
 	return out, nil
+}
+
+var reRevisionID = regexp.MustCompile(`"wgCurRevisionId":(\d+)`)
+
+// fetchList reads the current revision id from the page HTML, then that revision's wikitext.
+func (s *Wikipedia) fetchList(ctx context.Context, l WikiList) ([]model.Problem, error) {
+	page := s.base + "/wiki/" + url.PathEscape(l.Page)
+	resp, err := s.env.HTTP.Get(ctx, page, httpx.WithTTL(20*time.Hour))
+	if err != nil {
+		return nil, err
+	}
+	m := reRevisionID.FindSubmatch(resp.Body)
+	if m == nil {
+		return nil, fmt.Errorf("wikipedia %s: no revision id in page", l.Page)
+	}
+	revid, _ := strconv.ParseInt(string(m[1]), 10, 64)
+	raw, err := s.env.HTTP.Get(ctx, fmt.Sprintf("%s?oldid=%d&action=raw", page, revid), httpx.WithTTL(20*time.Hour))
+	if err != nil {
+		return nil, err
+	}
+	recs := ParseWikiList(l, string(raw.Body), revid)
+	if len(recs) == 0 {
+		return nil, fmt.Errorf("wikipedia %s: no entries parsed", l.Page)
+	}
+	return recs, nil
 }
 
 var (
@@ -347,8 +362,9 @@ func slug(s string) string {
 	return strings.ReplaceAll(strings.TrimSpace(n), " ", "_")
 }
 
-// addPageviews resolves article redirects (50 titles per query) and stores the summed
-// daily user pageviews of the last 90 days in meta wiki_pageviews_90d.
+// addPageviews stores the summed daily user pageviews of the last 90 days of each linked
+// article in meta wiki_pageviews_90d (Wikimedia REST API on wikimedia.org; link targets
+// are used as written: redirects are not resolved because api.php is robots-disallowed).
 func (s *Wikipedia) addPageviews(ctx context.Context, recs []model.Problem) error {
 	var titles []string
 	seen := map[string]bool{}
@@ -362,51 +378,13 @@ func (s *Wikipedia) addPageviews(ctx context.Context, recs []model.Problem) erro
 	if s.PageviewLimit > 0 && len(titles) > s.PageviewLimit {
 		titles = titles[:s.PageviewLimit]
 	}
-	target := map[string]string{}
 	var errs []error
-	for i := 0; i < len(titles); i += 50 {
-		batch := titles[i:min(i+50, len(titles))]
-		var q struct {
-			Query struct {
-				Normalized []struct{ From, To string } `json:"normalized"`
-				Redirects  []struct{ From, To string } `json:"redirects"`
-			} `json:"query"`
-		}
-		u := s.api + "?action=query&redirects=1&format=json&formatversion=2&titles=" + url.QueryEscape(strings.Join(batch, "|"))
-		if err := getJSON(ctx, s.env, u, &q, httpx.WithTTL(20*time.Hour)); err != nil {
-			errs = append(errs, err)
-			continue
-		}
-		norm := map[string]string{}
-		for _, n := range q.Query.Normalized {
-			norm[n.From] = n.To
-		}
-		red := map[string]string{}
-		for _, r := range q.Query.Redirects {
-			red[r.From] = r.To
-		}
-		for _, t := range batch {
-			cur := strings.ReplaceAll(t, "_", " ")
-			if n, ok := norm[cur]; ok {
-				cur = n
-			} else if n, ok := norm[t]; ok {
-				cur = n
-			}
-			if r, ok := red[cur]; ok {
-				cur = r
-			}
-			target[t] = strings.ReplaceAll(cur, " ", "_")
-		}
-	}
 	end := s.env.now().AddDate(0, 0, -1)
 	start := end.AddDate(0, 0, -89)
 	views := map[string]float64{}
 	fails := 0
-	for _, t := range titles {
-		art := target[t]
-		if art == "" {
-			art = t
-		}
+fetch:
+	for _, art := range titles {
 		if _, ok := views[art]; ok {
 			continue
 		}
@@ -432,7 +410,7 @@ func (s *Wikipedia) addPageviews(ctx context.Context, recs []model.Problem) erro
 			}
 			if fails > 20 {
 				errs = append(errs, fmt.Errorf("pageviews: giving up after %d failures", fails))
-				goto assign
+				break fetch
 			}
 			continue
 		}
@@ -442,22 +420,12 @@ func (s *Wikipedia) addPageviews(ctx context.Context, recs []model.Problem) erro
 		}
 		views[art] = sum
 	}
-assign:
 	for i := range recs {
 		a, _ := recs[i].Meta["wiki_article"].(string)
 		if a == "" {
 			continue
 		}
-		art := target[a]
-		if art == "" {
-			art = a
-		}
-		if art != a {
-			recs[i].SetMeta("wiki_link", a)
-			recs[i].SetMeta("wiki_article", art)
-			recs[i].SetMeta("article_url", "https://en.wikipedia.org/wiki/"+url.PathEscape(art))
-		}
-		if v, ok := views[art]; ok {
+		if v, ok := views[a]; ok {
 			recs[i].SetMeta("wiki_pageviews_90d", v)
 		}
 	}
