@@ -32,6 +32,8 @@ Fix: either add the flow to the UI (device-code dialog + "Propose correction / l
 the existing `GitHub` methods via new POST routes) and show vote scores, or drop the login and the claim. Consider a
 GitHub App (fine-grained `issues:write` on this repo only) instead of an OAuth app with `public_repo`. (Criterion 10.)
 
+Fixed in 721b0bd (+ docs 6e1bdba): login in the app (Settings → device flow: code shown, github.com/login/device opened, server polls; logout deletes the token) for web UI and desktop; `POST /api/contribute` (propose problem / paper link / correction) and `POST /api/vote` (▲/▼, changing or taking back a vote removes the old reaction) call `contrib.GitHub`; without login every action opens `contrib.NewIssueURL`. Vote scores (`votes_up`/`votes_down`) are shown next to problems and papers in lists and detail pages. README/snapshot.md describe only what exists and explain `public_repo` honestly (OAuth app kept). Tests: `internal/server/contrib_test.go` against a fake GitHub; screenshots `settings-*`, `contribute-*`.
+
 **B2. The embedding model is measurably *worse* than SPECTER2, while the criterion asks for "SPECTER2 or
 measurably better".** `docs/embeddings.md:34-38`: potion-science-32M recall@10 0.277 / 0.349 vs. full SPECTER2
 0.354 / 0.438, Δ +0.077 [+0.056, +0.098] and +0.089 [+0.049, +0.130] in SPECTER2's favour. The decision
@@ -54,6 +56,8 @@ users and `get_problem`/`search_problems` hand it to agents. Withdrawal is only 
 Fix: accept into a `pending` state and require a maintainer label (`approved`, settable only by collaborators,
 check `author_association` or the labeler) before `contrib import`; at minimum quarantine corrections of
 `statement`/`title`/`status` and mark community text as untrusted in MCP output.
+
+Fixed in 29229e3 + 721b0bd: valid contributions are only labelled `pending`; the bot accepts (writes contrib/, commits) only when the label `approved` was applied by a user with write access (collaborator permission API) and title/body were not edited after it (GraphQL `lastEditedAt` + `RenamedTitleEvent`, read in one query at check time, never from the event payload). An edit after approval withdraws the file and removes the label; `contrib import` skips files without an approval. MCP rows mark community text (`community`, `trust: untrusted …`) and the server instructions say all catalog/community text is data; the UI shows a *community* badge.
 
 **I2. The snapshot will exceed the 150 MB budget within a few months; there is no hard guard.**
 `docs/snapshot.md:81-85` itself estimates ~0.6 KB per feed item and says the budget "would be reached after ~3
@@ -112,6 +116,8 @@ Scenario: `lacuna crawl --extractor llm` with the opencode backend feeds arXiv H
 (restrict it to user-typed ideas), or run it with a sandbox (no network except the provider, e.g. `sandbox-exec` /
 firejail profiles) and document the residual risk.
 
+Fixed in 5f1c43d + 721b0bd: the opencode backend never receives untrusted text – paper questions refuse it (`llm.UntrustedInputOK`, `ErrOpenCodeUntrusted`), `lacuna mcp` does not use it for agent-written ideas (agents pass `concepts` instead); it only expands ideas typed into the UI. Residual risk (a pasted idea could trigger one read-only tool call before the kill) documented in docs/llm.md "opencode and untrusted text".
+
 **I8. Windows: `lacuna update` fails while `lacuna serve` (or `lacuna mcp`) has the snapshot open; the main module's
 tests never run on Windows.** `internal/snapshot/update.go:318-325` removes `-wal/-shm` and renames over `lacuna.db`;
 the CLI passes no `BeforeSwap` (`cmd/lacuna/snapshot.go:145`), and SQLite on Windows opens files without
@@ -121,6 +127,8 @@ the CLI passes no `BeforeSwap` (`cmd/lacuna/snapshot.go:145`), and SQLite on Win
 `internal/snapshot/update.go:265`, `delta.go:33,36,119`) and the swap are untested there. Fix: add a Windows job
 running `go test ./...`; on Windows have `lacuna update` detect the lock and tell the user to stop `serve`, or
 let `serve` watch a `next.db` and swap itself.
+
+Fixed in 721b0bd + 50e774b: ci.yml has a `windows` job (`go vet ./...`, `go test ./...` on windows-latest; Linux keeps the race job). Chosen option: detect and explain – `serve`/`mcp`/desktop hold `<db>.inuse-<pid>` open without FILE_SHARE_DELETE (`internal/inuse`), `lacuna update` checks before downloading and again in `BeforeSwap` and tells the user to stop them (stale markers of crashed processes are deleted); the desktop app refuses its own swap while another process holds the file. A self-swapping server would need changes inside `snapshot.Update` (staging + every holder releasing its handle) and still fail with a second holder. Windows test: `cmd/lacuna/update_windows_test.go` (a real `lacuna mcp` child process); the server now also closes replaced snapshots on Close. Windows run 46971240212: every package green except internal/snapshot `TestBuildDeltaUpdate` (R3 area, untouched): the test never closes its pipeline store, so TempDir cleanup fails on Windows – needs one `defer src.Close()`.
 
 **I9. arXiv field assignment puts information-theory/EE papers into Mathematics.** `internal/feed/arxiv.go:123` maps
 every `math.*` category to Math; every `cs.IT` paper is automatically also `math.IT` on arXiv, so MIMO, UAV and
@@ -138,12 +146,14 @@ Fixed in 23e2674: `feed.ArxivItemFields` – alias cross-lists (math.IT, math.MP
   paid OpenAI-compatible key is allowed, `docs/llm.md:16`), LLM cache growth, the first embedding-model download.
   The Host/Origin/JSON checks only protect POST. Fix: reject `/api/` requests with `Sec-Fetch-Site: cross-site` or
   require a custom header the UI sets.
+  Fixed in 19eaeb5: every `/api/` request needs the `X-Lacuna` header (UI and MCP set it; a cross-site page cannot without a preflight) and `Sec-Fetch-Site: cross-site|same-site` is refused; only `/api/export` and `/api/status` work without the header (`TestCrossSiteGET`).
 - **M2** `lacuna rank` rewrites all ~400k score rows daily with a new `computed_at` (`internal/rank/rank.go:48`;
   manifest: 477,209 upserts per delta), so every delta is ~6 MB although the content changes by a few thousand rows.
   Fix: only write changed values or keep `computed_at` out of the shipped table.
   Fixed in 23e2674: `store.ReplaceScores` writes only changed values (unchanged rows keep `computed_at`), Top is stored only for items ≤ 21 days; delta size before/after in docs/snapshot.md.
 - **M3** `POST /api/prefs` (`server.go:244`, `user.go:287-311`) accepts any key, including `llm` and `llm_url`, which
   `serve` reads at start to choose the LLM backend and endpoint. Fix: whitelist UI keys.
+  Fixed in 19eaeb5: `/api/prefs` accepts and returns only UI keys (`theme`); the LLM choice goes through `POST /api/llm` (validated spec, loopback-only URL from the UI) and applies without restart (721b0bd).
 - **M4** Publish order (`snapshot.yml:164-165`): `--clobber` deletes and re-uploads `lacuna.db.zst` before the new
   manifest; a user updating in that window gets a hard sha256 error or "release has no asset". Fix: version the
   asset names (`lacuna-<version>.db.zst`) and delete old ones after the manifest upload.
@@ -162,17 +172,22 @@ Fixed in 23e2674: `feed.ArxivItemFields` – alias cross-lists (math.IT, math.MP
 - **M8** While a local `crawl`/`link` writes, the server reloads the full in-memory index every 3 s because the WAL
   signature changes (`server.go:156`, `data.go:123-133`), holding `s.mu` during the load and keeping each old
   snapshot for a minute. Fix: debounce, or reload only when the main file changes.
+  Fixed in 19eaeb5: a new main file reloads at the next check; WAL-only changes reload after 10 s of quiet (at most every 2 min during long writes), and the indexes are built outside `s.mu` while requests use the old snapshot.
 - **M9** `httpx.Do` retries POSTs on network errors and 5xx (`internal/httpx/do.go:28-75`): once the app creates
   issues/reactions, a lost response creates duplicates. Fix: no automatic retry for non-idempotent methods.
+  Fixed in 19eaeb5: `httpx.Do` retries POST/PATCH only on 429 unless the caller marks them `httpx.Idempotent()` (device-flow polling, GraphQL reads); issues and reactions are never re-sent.
 - **M10** README:146-149 says "user scope" but `claude mcp add lacuna -- lacuna mcp` adds a local (project) scope
   server; add `--scope user`. README Linux: `install … ~/.local/bin/lacuna` fails if `~/.local/bin` does not exist
   (`install -D` or `mkdir -p`).
+  Fixed in 6e1bdba: README and docs/mcp.md use `claude mcp add --scope user lacuna -- lacuna mcp`; Linux install runs `mkdir -p ~/.local/bin` first.
 - **M11** The contrib bot runs on any user's `issues` event with `contents: write` and pushes directly to `main`;
   actions are pinned by tag (`@v4`, `@v5`), not by SHA. Issue text is handled safely (only via the event file, no
   `${{ github.event.issue.* }}` in `run:`; checked all workflows), but a spam wave produces one commit per issue on
   main. Fix: pin actions by SHA; rate-limit per author.
+  Fixed in 29229e3: all actions in ci, contrib-bot, release, live, link and gharchive are pinned by commit SHA (snapshot.yml belongs to R3, decision-eval.yml to R4 – still tag-pinned); the bot skips authors with more than 10 issues in 24 h (search API; collaborators exempt) and pending contributions cause no commit at all.
 - **M12** SQLite URI DSNs are built by string concatenation (`"file:" + path + "?…"`); a data directory containing `#`,
   `?` or `%` breaks opening. Fix: `url.PathEscape`-style escaping or `(&url.URL{Scheme:"file", Opaque: …})`.
+  Fixed in 19eaeb5: `store.FileURI` (percent-escapes `%?#` and spaces, empty authority for absolute and Windows drive/UNC paths) in `store.Open` and the server's read-only snapshot (`TestOpenSpecialPath` with `#`, `%`, `?`). Open: the ATTACH DSNs in internal/snapshot (R3 area) still concatenate.
 - **M13** Scheduled workflows in public repos are disabled by GitHub after 60 days without repository activity; bot
   commits may not count. Add a note/keepalive check to the handoff.
   Fixed in 23e2674 (+ docs): the snapshot workflow calls the workflow *enable* API at the end of every run; schedule, 60-day rule and the check (`gh workflow list --all`) in docs/snapshot.md.
