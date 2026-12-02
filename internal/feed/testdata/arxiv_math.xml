@@ -1,0 +1,153 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns="http://www.w3.org/2005/Atom" xml:lang="en-us">
+  <id>http://rss.arxiv.org/atom/math</id>
+  <title>math updates on arXiv.org</title>
+  <updated>2026-12-02T06:24:29.626037+00:00</updated>
+  <link href="http://rss.arxiv.org/atom/math" rel="self" type="application/atom+xml"/>
+  <subtitle>math updates on the arXiv.org e-print archive.</subtitle>
+  <entry>
+    <id>oai:arXiv.org:2612.00029v1</id>
+    <title>Graphs with a given number of cut vertices and the fewest connected induced subgraphs</title>
+    <updated>2026-12-02T06:24:29.626122+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.00029"/>
+    <summary>arXiv:2612.00029v1 Announce Type: new 
+Abstract: For a graph $G$, let $N(G)$ be the number of nonempty vertex sets that induce a connected subgraph. In 2021 the second author determined the maximum of $N$ over the connected graphs of order $n$ with exactly $c$ cut vertices, showed that the cycle is the minimiser for $c=0$, and asked for the minimisers for $c&gt;0$. We answer this question for $c\in\{1,2,3,4\}$ and for $c\ge n-4$, for every $n$. In all these cases the minimiser is unique, and it is a \emph{chain}: a path whose two end vertices carry a pendant vertex, two pendant vertices or a cycle. For $1\le c\le4$ and $n\ge2c+3$ ($n\ge6$ if $c=1$) it is the tadpole formed by the cycle $C_{n-c}$ and a pendant path of $c$ vertices, with $N=\binom{c-1}2+3c+(c+2)\binom{n-c}2$; for $c\ge n-4$ it is the Li--Wang tree with $n-c$ leaves; three small cases remain. For $c=n-4$ we also determine the next three smallest values of $N$. As corollaries we obtain the unicyclic minimisers for $c\le4$ and for $c=n-4$, which answers a question from earlier work in these cases. We conjecture that for every $c$ all minimisers are chains, and support this by an exhaustive computation for $n\le12$. Unlike the analogous problem for connected subgraphs that need not be induced, solved by Pandey and Ravi for at most four cut vertices, the optimal chain is not always a tadpole: a chain with two cycles ties at $(n,c)=(12,6)$ and wins at $(13,7)$.</summary>
+    <category term="math.CO"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>Ahmed Alghafri, Audace A. V. Dossou-Olory</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2612.00031v1</id>
+    <title>On strong edge-coloring of graphs with maximum degree 6</title>
+    <updated>2026-12-02T06:24:29.626217+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.00031"/>
+    <summary>arXiv:2612.00031v1 Announce Type: new 
+Abstract: A strong edge-coloring of a graph is an edge-coloring in which every color class is an induced matching. We prove that every graph $G$ with maximum degree at most six and maximum average degree less than $26/5$ has strong chromatic index at most $45$. For maximum degree six, this is the bound predicted by the Erd\H{o}s--Ne\v{s}et\v{r}il conjecture. The proof combines local coloring extensions with discharging. An eleven-edge extension is established by an explicit nonzero coefficient in a conflict polynomial, while Hall-deficient color lists yield the neighborhood restrictions needed to control the charge received by vertices of degree four.</summary>
+    <category term="math.CO"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>Xiaolei Lu, Yong-De Feng</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2612.00032v1</id>
+    <title>BV-BFV Geometry and Donaldson-Thomas Theory</title>
+    <updated>2026-12-02T06:24:29.626261+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.00032"/>
+    <summary>arXiv:2612.00032v1 Announce Type: new 
+Abstract: We relate BV-BFV boundary geometry to Donaldson-Thomas theory via oriented derived Lagrangian intersections. For a Tyurin-type union $Y_0=X_0\cup_D X_1$ of two smooth threefolds along a smooth anticanonical surface, we show that the derived moduli stack of perfect complexes on $Y_0$ is the derived Lagrangian intersection of the restriction maps $\mathfrak M_{X_i}\to\mathfrak M_D$, and hence carries a $(-1)$-shifted symplectic structure. The Behrend-weighted counts of perfect zero-dimensional subschemes of $Y_0$ have generating series $M(-q)^{\chi(X_0)+\chi(X_1)-2\chi(D)}$, which agrees with the degree-zero DT series of every semistable smoothing with Calabi-Yau fibres (e.g. $M(-q)^{-200}$ for the quintic). For torus-equivariant degenerations we extend this to all curve classes: the equivariant DT series of the smoothing counts perfect torus-fixed subschemes of $Y_0$, without expanded degenerations. Locally, exact cotangent charts identify boundary matching with a critical-locus BV complex and its DT vanishing cycles, and a normalized Gaussian pushforward gives a finite-dimensional part of quantum gluing. Compatibility with pushforwards in a specified BV-BFV field theory remains conjectural.</summary>
+    <category term="math-ph"/>
+    <category term="math.AG"/>
+    <category term="math.MP"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>Nima Moshayedi</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2612.00040v1</id>
+    <title>Improving the stepping-up lemma for hypergraph Ramsey numbers, with proofs verified in Lean</title>
+    <updated>2026-12-02T06:24:29.626315+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.00040"/>
+    <summary>arXiv:2612.00040v1 Announce Type: new 
+Abstract: The stepping-up lemma of Erd\H{o}s and Hajnal turns a colouring of the $k$-subsets of an $N$-set into a colouring of the $(k+1)$-subsets of a $2^N$-set. We give versions that keep the palette and accept every input colouring. At $k=4$, Theorem A raises two sizes by two and the others by one; in particular $R(s+2,t+2;5)&gt;2^{R(s,t;4)-1}$ for all $s,t\ge4$, where Theorem 4 of Conlon, Fox and Sudakov gives $(s+3,t+3)$. At odd $k\ge5$ we show $R(k+2,2n+k-2\lceil\log_2(k+1)\rceil;k+1)&gt;2^{R(k+1,n;k)-1}$ for all $n\ge k+1$, and the second size is sharp for the colouring we use; at $k=5$ it is $2n-1$, where the published transfers of Mubayi and Suk give $6n$ and $12n$. From published colourings, our sizes for the two-input step of He, Nie, Wigderson and Yu at $k=3$ give $R(8,8;4)&gt;2^{37}$, and Theorem A gives $R(7,7;5)&gt;2^{48}$ and $R(7,8;5)&gt;2^{200}$; from a new colouring of the $4$-subsets of the projective line over $\mathbb{F}_{857}$, which shows $R(5,7;4)\ge859$, it gives $R(7,9;5)&gt;2^{858}$. These four bounds exceed those given by the ordered-path theorem of Moshkovitz and Shapira, and to our knowledge they are the best known lower bounds for these numbers. With two colours we also obtain $(+1,+2)$ at every $k\ge5$ once the sizes pass explicit floors, against $(+2,+2)$ at odd $k$ and $(+3,+3)$ at even $k$ from Conlon, Fox and Sudakov, and $R(k+2,n+2;k+1)&gt;2^{R(k+1,n;k)-1}$ at every $k\ge7$ once $n\ge\max(k+1,2^{k-3}-1)$. As in the colouring of Jartoux, Keller, Smorodinsky and Yuditsky, every caterpillar takes the input colour of its set of splitting levels; where they use one to three new colours, we colour the other sets with original colours. Theorems A-D and the step with two input colourings are formalized in Lean 4 with Mathlib. A new colouring of the triples of $\mathbb{Z}_{100}$ shows $R(5,5;3)\ge101$. The formal proofs, the two colourings and programs that check them accompany the paper.</summary>
+    <category term="math.CO"/>
+    <category term="cs.DM"/>
+    <category term="cs.LO"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>Christian Lysenst{\o}en</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2612.00046v1</id>
+    <title>Towards an understanding of the Yang-Mills Existence and Mass Gap problem</title>
+    <updated>2026-12-02T06:24:29.626357+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.00046"/>
+    <summary>arXiv:2612.00046v1 Announce Type: new 
+Abstract: Among the seven Millennium Prize Problems posed by the Clay Mathematics Institute, the Yang--Mills problem is arguably the least precisely formulated. A quarter-century after its announcement, it remains unclear what constitutes its solution. This non-technical discussion should pave the way towards a mathematically sound and physically meaningful statement of the problem. We also comment on proof strategies. This article continues our work on the Ba{\l}aban approach to Wilsonian renormalization, initiated several years ago.</summary>
+    <category term="math-ph"/>
+    <category term="hep-th"/>
+    <category term="math.MP"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://arxiv.org/licenses/nonexclusive-distrib/1.0/</dc:rights>
+    <dc:creator>Wojciech Dybalski, Yoh Tanimoto, Alexander Stottmeister</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2612.00047v1</id>
+    <title>Upper bounds for the number of phylogenetic trees displayed by a reticulation-visible network</title>
+    <updated>2026-12-02T06:24:29.626395+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.00047"/>
+    <summary>arXiv:2612.00047v1 Announce Type: new 
+Abstract: Displayed trees describe the tree topologies represented by a phylogenetic network. For binary reticulation-visible networks with $n$ labelled leaves and $r$ reticulations, we determine upper bounds on the number of displayed trees for every admissible pair $(n,r)$. For each $n\ge4$, these bounds are sharp for more than five ninths of the admissible values of $r$.
+  We first identify the exact boundary of the saturation regime: for $n\ge4$, the maximum $M_{\mathrm{RV}}(n,r)$ equals the switching bound $2^r$ precisely when $r\le n-1+\lfloor(n-1)/6\rfloor$. For the same range of $n$, writing $k=3n-3-r$, we also obtain the exact formula $M_{\mathrm{RV}}(n,3n-3-k)=2^{n-1}(5/4)^k-1$ throughout $0\le k\le\lfloor(n-1)/2\rfloor$. In this upper band, the maximum decreases as $r$ increases at fixed $n$. For $n\ge5$, we also determine the exact maximum on the first line below this band, where a structural obstruction leads to separate formulas for even and odd $n$.
+  A decoupling inequality for component display sets gives the uniform bound $d(N)&lt;18^{(n-1)/3}$, where $d(N)$ denotes the number of displayed trees, together with quantitative losses beyond switching saturation and outside the upper band.
+  Explicit constructions, decoded by labelled cherries and rooted triples, establish sharpness in the exact regimes.</summary>
+    <category term="math.CO"/>
+    <category term="q-bio.PE"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://arxiv.org/licenses/nonexclusive-distrib/1.0/</dc:rights>
+    <dc:creator>Miquel Pons Viver</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2210.09218v3</id>
+    <title>Collision-induced flavor instability in dense neutrino gases with energy-dependent scattering</title>
+    <updated>2026-12-02T06:24:29.730554+00:00</updated>
+    <link href="https://arxiv.org/abs/2210.09218"/>
+    <summary>arXiv:2210.09218v3 Announce Type: cross 
+Abstract: We investigate the collision-induced flavor instability in homogeneous, isotropic, dense neutrino gases in the two-flavor mixing scenario with energy-dependent scattering. We uncover a simple expression of the growth rate of this instability in terms of the flavor-decohering collision rates and the electron lepton number distribution of the neutrino. This growth rate is common to the neutrinos and antineutrinos of different energies, and is independent of the mass-splitting and vacuum mixing angle of the neutrino, the matter density, and the neutrino density, although the initial amplitude of the unstable oscillation mode can be suppressed by a large matter density. Our results suggest that neutrinos are likely to experience collision-induced flavor conversions deep inside a core-collapse supernova even when both the fast and slow collective flavor oscillations are suppressed.</summary>
+    <category term="hep-ph"/>
+    <category term="astro-ph.HE"/>
+    <category term="math.DS"/>
+    <category term="nucl-th"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>cross</arxiv:announce_type>
+    <dc:rights>http://arxiv.org/licenses/nonexclusive-distrib/1.0/</dc:rights>
+    <arxiv:journal_reference>Phys. Rev. D 107 (2023) 083034</arxiv:journal_reference>
+    <arxiv:DOI>10.1103/PhysRevD.107.083034</arxiv:DOI>
+    <dc:creator>Yu-Chia Lin (UNM), Huaiyu Duan (UNM)</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2610.31088v1</id>
+    <title>A sharp isoperimetric bound for the ratio of the fifth and fourth eigenvalues of Dirichlet Laplacian</title>
+    <updated>2026-12-02T06:24:29.730590+00:00</updated>
+    <link href="https://arxiv.org/abs/2610.31088"/>
+    <summary>arXiv:2610.31088v1 Announce Type: cross 
+Abstract: Let $\Omega\subset\mathbb{R}^n$ be a bounded domain with $n\geq2$. The well-known Payne-P\'olya-Weinberger conjecture for consecutive eigenvalue ratios asserts that
+  $$
+  \frac{\lambda_{m+1}(\Omega)}{\lambda_m(\Omega)}\leq\left(\frac{j_{n / 2,1}}{j_{n / 2-1,1}}\right)^2,\quad m=1,2,3,\cdots.
+  $$
+  Here, $j_{p,k}$ denotes the $k$-th positive zero of the Bessel function $J_p$, and $\lambda_j(\Omega)$ are the Dirichlet eigenvalues of $\Omega$, counted with multiplicity and ordered as
+  $$
+  0&lt;\lambda_1(\Omega)&lt;\lambda_2(\Omega)\leq\lambda_3(\Omega)\leq\cdots.
+  $$
+  The cases $m=1,2,3$ were established by Ashbaugh and Benguria in their seminal works. In this paper, we give an affirmative answer to the Payne-P\'olya-Weinberger conjecture for $m=4$ by combining a quadratic-form identity with a Brouwer degree argument. We also extend the corresponding spectral inequality to arbitrary bounded open sets in $\mathbb{R}^n$.</summary>
+    <category term="math.AP"/>
+    <category term="math.SP"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>cross</arxiv:announce_type>
+    <dc:rights>http://arxiv.org/licenses/nonexclusive-distrib/1.0/</dc:rights>
+    <dc:creator>Zhen Song, Ruixiao Zhang</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:0704.1503v2</id>
+    <title>A Diagrammatic Category for the Representation Theory of U_q(sl_n)</title>
+    <updated>2026-12-02T06:24:29.751328+00:00</updated>
+    <link href="https://arxiv.org/abs/0704.1503"/>
+    <summary>arXiv:0704.1503v2 Announce Type: replace 
+Abstract: This thesis provides a partial answer to a question posed by Greg Kuperberg in q-alg/9712003 and again by Justin Roberts as problem 12.18 in "Problems on invariants of knots and 3-manifolds", math.GT/0406190, essentially: "Can one describe the category of representations of the quantum group U_q(sl_n) (thought of as a spherical category) via generators and relations?"
+  For each n \geq 0, I define a certain tensor category of trivalent graphs, modulo isotopy, and construct a functor from this category onto (a full subcategory of) the category of representations of the quantum group U_q(sl_n). One would like to describe completely the kernel of this functor, by providing generators. The resulting quotient of the diagrammatic category would then be a category equivalent to the representation category of U_q(sl_n).
+  I make significant progress towards this, describing certain generators of the kernel, and some obstructions to further elements. It remains a conjecture that these relations generate the kernel. My results extend those of q-alg/9712003, MR1659228, math.QA/0310143 and math.GT/0506403.
+  The argument is essentially by constructing a diagrammatic version of the forgetful functor coming from the inclusion of U_q(sl_{n-1}) in U_q(sl_n}. We know this functor is faithful, so a diagram is in the kernel for n exactly if its image under the diagrammatic forgetful functor is in the kernel for n-1. This allows us to perform inductive calculations, both establishing families of elements of the kernel, and finding obstructions.</summary>
+    <category term="math.QA"/>
+    <category term="math.RT"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>replace</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>Kim Morrison</dc:creator>
+  </entry>
+</feed>

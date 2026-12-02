@@ -1,0 +1,574 @@
+{
+ "hits": {
+  "hits": [
+   {
+    "metadata": {
+     "authors": [
+      {
+       "full_name": "Hulik, Ondrej"
+      }
+     ],
+     "citation_count": 0,
+     "inspire_categories": [
+      {
+       "term": "Theory-HEP",
+       "source": "arxiv"
+      },
+      {
+       "term": "Math and Math Physics",
+       "source": "arxiv"
+      }
+     ],
+     "abstracts": [
+      {
+       "source": "arXiv",
+       "value": "We study D2-brane probes of local Calabi-Yau threefolds whose circle reduction gives D6-branes wrapping compact curves in a Du Val surface. For a single D6-brane on the exceptional curve of the resolved A_1 surface, we argue that the naive quiver description fails because the fractional open strings contain a morphism of degree zero, and that recombination removes it together with an extra flavor direction. We realize this mechanism in a framed U(1) x U(2) gauged linear sigma model, which reproduces the mobile conifold geometry and extends classically to compact curves of A_n surfaces, where reproducing the exchanged geometry requires an additional monopole superpotential, which we propose for A_2 and for curves at the ends of the A_n chain. We then use the exchange of the two circles of the toric fibration, the M-theory origin of three-dimensional mirror symmetry, to relate the framed theory to the probe of a second circle reduction of the conifold. We argue that the two theories are mirror, and show that their squashed-sphere partition functions agree up to a background contact phase. Finally, we apply the circle exchange to compact A_n cycles, and show that coincident D6 stacks reconstruct a toric partial blowdown, while the framed theory acquires additional classical vacua.",
+       "abstract_source_suggest": {
+        "input": "arXiv"
+       }
+      }
+     ],
+     "control_number": 3235907,
+     "preprint_date": "2026-12-01",
+     "titles": [
+      {
+       "source": "arXiv",
+       "title": "Framed quivers from compact D6-branes and their mirrors"
+      }
+     ],
+     "arxiv_eprints": [
+      {
+       "categories": [
+        "hep-th",
+        "math-ph",
+        "math.MP"
+       ],
+       "value": "2612.00991"
+      }
+     ],
+     "earliest_date": "2026-12-01"
+    },
+    "updated": "2026-12-02T10:47:39.084376+00:00",
+    "created": "2026-12-02T08:38:30.914728+00:00",
+    "id": "3235907"
+   },
+   {
+    "metadata": {
+     "authors": [
+      {
+       "full_name": "Mandal, Ipsita"
+      }
+     ],
+     "citation_count": 0,
+     "inspire_categories": [
+      {
+       "term": "Theory-HEP",
+       "source": "arxiv"
+      },
+      {
+       "term": "Condensed Matter",
+       "source": "arxiv"
+      },
+      {
+       "term": "Math and Math Physics",
+       "source": "arxiv"
+      },
+      {
+       "term": "General Physics",
+       "source": "arxiv"
+      }
+     ],
+     "abstracts": [
+      {
+       "source": "arXiv",
+       "value": "We study free-fermion chains with an exceptional point (EP) at a gap closing and ask which field-theoretic structures describe their critical behaviour. The fractional-power dispersion is the single-band remnant of a local multiband model with a Jordan block, which makes the results exact for the free theory. Since a single central charge does not fix them, the symmetry, the scaling dimensions, the correlators, the entanglement entropy, and the finite-size spectrum are determined separately. The dynamical exponent is set by the Puiseux exponent, while the Jordan structure determines whether logarithmic correlators arise. The linear dispersion gives a relativistic-like logarithmic theory, which in the simplest case is a symplectic-fermion theory with a complex velocity. Its two Virasoro algebras contract to the sector of the Galilean conformal algebra with vanishing rapidity. The square-root dispersion has the Schr\u00f6dinger symmetry with the position playing the role of time, whereas higher Puiseux orders have scale invariance as their only manifest symmetry, and neither class has a Virasoro algebra. The entanglement entropy depends on the regularisation of the unbounded correlation matrix, and its logarithmic coefficient is fixed by the principal angles between the filled subspaces on the two sides of the EP. The Casimir energy of a ring yields a universal complex amplitude in place of a central charge. The nonlocality and the one-sidedness of the correlations stem from the non-analytic dispersion, whereas the Jordan structure determines the logarithms and the staircase of dimensions.",
+       "abstract_source_suggest": {
+        "input": "arXiv"
+       }
+      }
+     ],
+     "control_number": 3235913,
+     "preprint_date": "2026-12-01",
+     "titles": [
+      {
+       "source": "arXiv",
+       "title": "Exceptional-point criticality beyond the central charge: Logarithmic, Galilean, and Schr\u00f6dinger field theories"
+      }
+     ],
+     "arxiv_eprints": [
+      {
+       "categories": [
+        "hep-th",
+        "cond-mat.mes-hall",
+        "math-ph",
+        "math.MP",
+        "physics.optics"
+       ],
+       "value": "2612.00922"
+      }
+     ],
+     "earliest_date": "2026-12-01"
+    },
+    "updated": "2026-12-02T08:41:07.896418+00:00",
+    "created": "2026-12-02T08:41:06.391441+00:00",
+    "id": "3235913"
+   },
+   {
+    "metadata": {
+     "authors": [
+      {
+       "full_name": "Zhou, Ye"
+      }
+     ],
+     "citation_count": 0,
+     "inspire_categories": [
+      {
+       "term": "Theory-HEP",
+       "source": "arxiv"
+      },
+      {
+       "term": "Math and Math Physics",
+       "source": "arxiv"
+      }
+     ],
+     "abstracts": [
+      {
+       "source": "arXiv",
+       "value": "{At the free-fermion point $c=-2$, distinct quantum KdV eigenstates can acquire the same Bazhanov--Lukyanov--Zamolodchikov (BLZ) polynomial at integer momentum. We recover the joint action of the local charges on each resonant Virasoro Verma sector, up to simultaneous similarity, from the Wronskian coefficients and their first momentum derivatives along the colliding branches. We obtain the exact size of the largest Jordan block at each level and integer momentum. It is the same for every higher charge and grows as the square root of the level at fixed momentum. Within each joint generalized eigenspace the longest chains of all higher charges end on its unique common eigenline. The line survives in the irreducible quotient precisely when the continued monic Wronskian has nonzero constant term. Otherwise the multiplicity of its zero at the origin gives the level of the deepest singular submodule containing the line. We classify all even rational extensions of the oscillator with trivial local monodromy away from the origin and prove the projected-eigenvector count conjectured by Masoero and Ruzza. On the first singular level at even momentum, we also determine exactly how many local charges this count requires.}",
+       "abstract_source_suggest": {
+        "input": "arXiv"
+       }
+      }
+     ],
+     "control_number": 3235920,
+     "preprint_date": "2026-12-01",
+     "titles": [
+      {
+       "source": "arXiv",
+       "title": "Jordan blocks of quantum KdV from resonant BLZ polynomials at $c=-2$"
+      }
+     ],
+     "arxiv_eprints": [
+      {
+       "categories": [
+        "hep-th",
+        "math-ph",
+        "math.MP",
+        "nlin.SI"
+       ],
+       "value": "2612.01968"
+      }
+     ],
+     "earliest_date": "2026-12-01"
+    },
+    "updated": "2026-12-02T08:45:38.428859+00:00",
+    "created": "2026-12-02T08:45:37.718315+00:00",
+    "id": "3235920"
+   },
+   {
+    "metadata": {
+     "authors": [
+      {
+       "full_name": "Kudler-Flam, Jonah"
+      },
+      {
+       "full_name": "Labbedi, Badis"
+      }
+     ],
+     "citation_count": 0,
+     "inspire_categories": [
+      {
+       "term": "Theory-HEP",
+       "source": "arxiv"
+      },
+      {
+       "term": "Math and Math Physics",
+       "source": "arxiv"
+      },
+      {
+       "term": "Quantum Physics",
+       "source": "arxiv"
+      }
+     ],
+     "abstracts": [
+      {
+       "source": "arXiv",
+       "value": "Some theories of two-dimensional quantum gravity are understood to be dual to matrix integrals, where an ensemble average over theories is explicit, unlike higher-dimensional theories of quantum gravity where there is no manifest ensemble. For topological gravity, we show that no ensemble is needed, only a suitable notion of pseudorandomness. Mellin averaging over the rank, $L$, of either a single infinite matrix or an explicitly deterministic family of matrices reproduces the genus expansion to all orders with $\\log L$ playing the role of $e^{S_0}$. At late times, the same procedure applied to a single matrix, and to a dense deterministic family, also reproduces the ramp-to-plateau crossover. Mellin averages of connected correlators between matrices of different rank add to the double trumpet a factor that decays exponentially with the length of the wormhole throat, suggestive of a rank-changing domain wall.",
+       "abstract_source_suggest": {
+        "input": "arXiv"
+       }
+      }
+     ],
+     "control_number": 3235923,
+     "preprint_date": "2026-12-01",
+     "titles": [
+      {
+       "source": "arXiv",
+       "title": "2D Gravity from Mellin Averaging"
+      }
+     ],
+     "arxiv_eprints": [
+      {
+       "categories": [
+        "hep-th",
+        "math-ph",
+        "math.MP",
+        "quant-ph"
+       ],
+       "value": "2612.02044"
+      }
+     ],
+     "earliest_date": "2026-12-01"
+    },
+    "updated": "2026-12-02T09:14:16.750562+00:00",
+    "created": "2026-12-02T08:47:35.150768+00:00",
+    "id": "3235923"
+   },
+   {
+    "metadata": {
+     "authors": [
+      {
+       "full_name": "Gahramanov, Ilmar"
+      }
+     ],
+     "citation_count": 0,
+     "inspire_categories": [
+      {
+       "term": "Theory-HEP",
+       "source": "arxiv"
+      },
+      {
+       "term": "Math and Math Physics",
+       "source": "arxiv"
+      },
+      {
+       "term": "Quantum Physics",
+       "source": "arxiv"
+      }
+     ],
+     "abstracts": [
+      {
+       "source": "arXiv",
+       "value": "We show that in Krefl's cubic $\u03b2$-ensemble a rescaling of all eigenvalues relates the derivative with respect to the parameter of the potential to the derivative with respect to $\\hbar$. The quantum B-period is invariant under this rescaling, and its Gaussian normalization gives the inhomogeneous term of the P/NP relation. As a result, Krefl's relation and the P/NP relation are equivalent in perturbation theory. We identify Krefl's model with the quantum-corrected double well of Koz\u00e7az and give the change of variables that maps it to the deformed anharmonic oscillator of \u00c7avu\u015fo\u011flu, Koz\u00e7az and Tezgin. The corresponding relations are the same relation in different coordinates, and the scaled residue of the spectral curve is fixed by the total filling of the ensemble, up to the choice of branch. For the symmetric triple well, the quartic ensemble predicts the first two relative corrections to the splitting of the lowest outer doublet, which we test against parity-resolved eigenvalues.",
+       "abstract_source_suggest": {
+        "input": "arXiv"
+       }
+      }
+     ],
+     "control_number": 3235924,
+     "preprint_date": "2026-12-01",
+     "titles": [
+      {
+       "source": "arXiv",
+       "title": "Perturbative/non-perturbative relations from $\u03b2$-ensembles"
+      }
+     ],
+     "arxiv_eprints": [
+      {
+       "categories": [
+        "hep-th",
+        "math-ph",
+        "math.MP",
+        "quant-ph"
+       ],
+       "value": "2612.02271"
+      }
+     ],
+     "earliest_date": "2026-12-01"
+    },
+    "updated": "2026-12-02T08:47:48.198227+00:00",
+    "created": "2026-12-02T08:47:47.650368+00:00",
+    "id": "3235924"
+   },
+   {
+    "metadata": {
+     "authors": [
+      {
+       "full_name": "Kaidi, Justin"
+      }
+     ],
+     "citation_count": 0,
+     "inspire_categories": [
+      {
+       "term": "Theory-HEP",
+       "source": "arxiv"
+      },
+      {
+       "term": "Math and Math Physics",
+       "source": "arxiv"
+      }
+     ],
+     "abstracts": [
+      {
+       "source": "arXiv",
+       "value": "We show that the worldsheet theory of Type II strings on $T^6$, at the point of enhanced $E_6$ symmetry, has topological lines obeying the Haagerup fusion rules. The massless states invariant under the left-moving lines are those of $\\mathcal{N}=5$ supergravity. Fusing the non-invertible line with the D0-brane gives an exact ${1 \\over 8}$-BPS boundary state, which we call the Haagerup brane. It has mass $(3+\\sqrt{13})/2$ times that of the D0-brane, the charges of a D4-brane bound to three D0-branes, and quartic invariant $I_4 = 27$. Its massless open strings form one vector multiplet and twelve chiral multiplets, only six of which follow from translations.",
+       "abstract_source_suggest": {
+        "input": "arXiv"
+       }
+      }
+     ],
+     "control_number": 3235927,
+     "preprint_date": "2026-12-01",
+     "titles": [
+      {
+       "source": "arXiv",
+       "title": "Haagerup Symmetry in String Theory"
+      }
+     ],
+     "arxiv_eprints": [
+      {
+       "categories": [
+        "hep-th",
+        "math.CT",
+        "math.QA"
+       ],
+       "value": "2612.02358"
+      }
+     ],
+     "earliest_date": "2026-12-01"
+    },
+    "updated": "2026-12-02T08:51:26.549225+00:00",
+    "created": "2026-12-02T08:51:26.149005+00:00",
+    "id": "3235927"
+   },
+   {
+    "metadata": {
+     "authors": [
+      {
+       "full_name": "Li, Jinzheng"
+      },
+      {
+       "full_name": "Li, Yuqi"
+      },
+      {
+       "full_name": "Qi, Yidi"
+      },
+      {
+       "full_name": "Sun, Hao-Yu"
+      }
+     ],
+     "citation_count": 0,
+     "inspire_categories": [
+      {
+       "term": "Theory-HEP",
+       "source": "arxiv"
+      },
+      {
+       "term": "Condensed Matter",
+       "source": "arxiv"
+      },
+      {
+       "term": "Lattice",
+       "source": "arxiv"
+      },
+      {
+       "term": "Math and Math Physics",
+       "source": "arxiv"
+      }
+     ],
+     "abstracts": [
+      {
+       "source": "arXiv",
+       "value": "We establish differential-algebraic obstructions for the zero-field nearest-neighbor Ising model on the simple cubic lattice. For equal transverse couplings, cyclotomic poles exclude algebraic PDEs in squared hyperbolic-tangent coordinates at high temperature, and extremal droplets exclude algebraic ODEs in the transverse Boltzmann variable at low temperature. Both obstructions hold for the reduced and full pressures and their exponentials over rational function fields. At isotropic high temperature, reduction modulo two and a cyclic Igusa tower establish non-holonomicity of both partition functions per site. Over the rational function field, the internal energy and its first derivative are algebraically independent, as are each pressure and its first two derivatives. Both pressures, both partition functions, the energy and the reduced pressure derivative are individually algebraically transcendental over globally meromorphic functions. D-finiteness of the isotropic pressures remains open.",
+       "abstract_source_suggest": {
+        "input": "arXiv"
+       }
+      }
+     ],
+     "control_number": 3235930,
+     "preprint_date": "2026-12-01",
+     "titles": [
+      {
+       "source": "arXiv",
+       "title": "Differential Transcendence and Non-Holonomicity of the Three-Dimensional Ising Model"
+      }
+     ],
+     "arxiv_eprints": [
+      {
+       "categories": [
+        "hep-th",
+        "cond-mat.stat-mech",
+        "cond-mat.str-el",
+        "hep-lat",
+        "math-ph",
+        "math.MP"
+       ],
+       "value": "2612.02396"
+      }
+     ],
+     "earliest_date": "2026-12-01"
+    },
+    "updated": "2026-12-02T08:53:19.686633+00:00",
+    "created": "2026-12-02T08:53:17.275679+00:00",
+    "id": "3235930"
+   },
+   {
+    "metadata": {
+     "authors": [
+      {
+       "full_name": "Ahmed, Taushif"
+      },
+      {
+       "full_name": "Hasan, Syed Mehedi"
+      }
+     ],
+     "citation_count": 0,
+     "inspire_categories": [
+      {
+       "term": "Theory-HEP",
+       "source": "arxiv"
+      },
+      {
+       "term": "Gravitation and Cosmology",
+       "source": "arxiv"
+      },
+      {
+       "term": "Phenomenology-HEP",
+       "source": "arxiv"
+      }
+     ],
+     "abstracts": [
+      {
+       "source": "arXiv",
+       "value": "Particles coupled in pairs to the inflaton reveal themselves in primordial correlations only through loops. The massive triangle has resisted analytic treatment at generic mass and momentum. From its first four mass-expansion coefficients, we reconstruct a 19-function differential system for the physical correlator rather than loop master integrals. Its solution reduces to Legendre functions of a single massive line. We conjecture that it describes the full triangle at any mass, supported by direct loop integrations and exact massless and squeezed limits.",
+       "abstract_source_suggest": {
+        "input": "arXiv"
+       }
+      }
+     ],
+     "control_number": 3236287,
+     "preprint_date": "2026-12-01",
+     "titles": [
+      {
+       "source": "arXiv",
+       "title": "A Legendre Representation of the Massive Cosmological Triangle"
+      }
+     ],
+     "arxiv_eprints": [
+      {
+       "categories": [
+        "hep-th",
+        "gr-qc",
+        "hep-ph"
+       ],
+       "value": "2612.00699"
+      }
+     ],
+     "earliest_date": "2026-12-01"
+    },
+    "updated": "2026-12-02T09:45:43.839893+00:00",
+    "created": "2026-12-02T09:45:43.129737+00:00",
+    "id": "3236287"
+   },
+   {
+    "metadata": {
+     "authors": [
+      {
+       "full_name": "Ma, Chen-Te"
+      }
+     ],
+     "citation_count": 0,
+     "inspire_categories": [
+      {
+       "term": "Theory-HEP",
+       "source": "arxiv"
+      }
+     ],
+     "abstracts": [
+      {
+       "source": "arXiv",
+       "value": "Bending a two-dimensional defect in four dimensions can reveal phase information beyond its partition-function magnitude and gravitational anomaly. An orientation-sensitive response coupling four small bends measures the difference between normal and tangent rotation anomalies, which fully account for the relevant tilt response at fixed sources. An interacting surface theory has four different responses at zero gravitational anomaly, despite equal magnitudes for each fixed smooth, compactly supported height profile under a common prescription. Explicit bends isolate a pure phase. A free smooth-core Weyl defect realizes the response microscopically; independent Weyl species give different responses at fixed gravitational anomaly.",
+       "abstract_source_suggest": {
+        "input": "arXiv"
+       }
+      }
+     ],
+     "control_number": 3236288,
+     "preprint_date": "2026-12-01",
+     "titles": [
+      {
+       "source": "arXiv",
+       "title": "Phase Response of Surface Defects"
+      }
+     ],
+     "arxiv_eprints": [
+      {
+       "categories": [
+        "hep-th"
+       ],
+       "value": "2612.00795"
+      }
+     ],
+     "earliest_date": "2026-12-01"
+    },
+    "updated": "2026-12-02T12:51:31.803610+00:00",
+    "created": "2026-12-02T09:45:48.521285+00:00",
+    "id": "3236288"
+   },
+   {
+    "metadata": {
+     "authors": [
+      {
+       "full_name": "Almheiri, Ahmed"
+      },
+      {
+       "full_name": "Liu, Yuhang"
+      }
+     ],
+     "citation_count": 0,
+     "inspire_categories": [
+      {
+       "term": "Theory-HEP",
+       "source": "arxiv"
+      },
+      {
+       "term": "Gravitation and Cosmology",
+       "source": "arxiv"
+      }
+     ],
+     "abstracts": [
+      {
+       "source": "arXiv",
+       "value": "We study the analytic extension of the thermal two-point function in JT gravity at finite $G_N$ on the disk. We show that continuing Euclidean time separation to negative values generates a sequence of non-perturbative terms that can be matched onto solutions of JT gravity. These describe complexified black hole spacetimes with a number of asymptotic boundaries connected through the inner horizon region. The path of the matter particle introduced by the correlator enters this region and, in the UV limit, approaches a null bouncing geodesic. Up to a remnant divergence from the coincident singularity, all of the non-perturbative corrections are finite in this limit, showing that backreaction can smooth out the bouncing singularity. We find that the infinite sum generates a natural boundary that bounds the analytic extension of the correlator.",
+       "abstract_source_suggest": {
+        "input": "arXiv"
+       }
+      }
+     ],
+     "control_number": 3236292,
+     "preprint_date": "2026-12-01",
+     "titles": [
+      {
+       "source": "arXiv",
+       "title": "Many backreacted bouncing geodesics in JT gravity"
+      }
+     ],
+     "arxiv_eprints": [
+      {
+       "categories": [
+        "hep-th",
+        "gr-qc"
+       ],
+       "value": "2612.00662"
+      }
+     ],
+     "earliest_date": "2026-12-01"
+    },
+    "updated": "2026-12-02T09:46:19.639180+00:00",
+    "created": "2026-12-02T09:46:16.353644+00:00",
+    "id": "3236292"
+   }
+  ],
+  "total": 116247
+ },
+ "links": {
+  "self": "https://inspirehep.net/api/literature/?sort=mostrecent&q=primarch%3Ahep-th&size=25&page=1&fields=titles,abstracts,arxiv_eprints,citation_count,control_number,dois,earliest_date,inspire_categories,authors.full_name,preprint_date",
+  "next": "https://inspirehep.net/api/literature/?sort=mostrecent&q=primarch%3Ahep-th&size=25&page=2&fields=titles,abstracts,arxiv_eprints,citation_count,control_number,dois,earliest_date,inspire_categories,authors.full_name,preprint_date",
+  "bibtex": "https://inspirehep.net/api/literature/?sort=mostrecent&q=primarch%3Ahep-th&size=25&page=1&format=bibtex",
+  "latex-eu": "https://inspirehep.net/api/literature/?sort=mostrecent&q=primarch%3Ahep-th&size=25&page=1&format=latex-eu",
+  "latex-us": "https://inspirehep.net/api/literature/?sort=mostrecent&q=primarch%3Ahep-th&size=25&page=1&format=latex-us",
+  "json": "https://inspirehep.net/api/literature/?sort=mostrecent&q=primarch%3Ahep-th&size=25&page=1&fields=titles,abstracts,arxiv_eprints,citation_count,control_number,dois,earliest_date,inspire_categories,authors.full_name,preprint_date&format=json",
+  "json-expanded": "https://inspirehep.net/api/literature/?sort=mostrecent&q=primarch%3Ahep-th&size=25&page=1&format=json-expanded",
+  "cv": "https://inspirehep.net/api/literature/?sort=mostrecent&q=primarch%3Ahep-th&size=25&page=1&format=cv"
+ }
+}

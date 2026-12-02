@@ -1,0 +1,787 @@
+[
+ {
+  "paper": {
+   "id": "2612.02432",
+   "authors": [
+    {
+     "_id": "6b0faa38c4114dfa98f9aad7",
+     "user": {
+      "_id": "654a771a2d2fcd6bf27ff0de",
+      "avatarUrl": "/avatars/98091f828a3c75d1d59fbef57656169a.svg",
+      "isPro": false,
+      "fullname": "Liuyanqing",
+      "user": "Yanqing0327",
+      "type": "user",
+      "name": "Yanqing0327"
+     },
+     "name": "Yanqing Liu",
+     "status": "claimed_verified",
+     "statusLastChangedAt": "2026-12-02T08:45:06.062Z",
+     "hidden": false
+    },
+    {
+     "_id": "6b0faa38c4114dfa98f9aad8",
+     "name": "Letian Zhang",
+     "hidden": false
+    },
+    {
+     "_id": "6b0faa38c4114dfa98f9aad9",
+     "name": "Huaxiu Yao",
+     "hidden": false
+    },
+    {
+     "_id": "6b0faa38c4114dfa98f9aada",
+     "name": "Zeyu Zheng",
+     "hidden": false
+    },
+    {
+     "_id": "6b0faa38c4114dfa98f9aadb",
+     "name": "Yuyin Zhou",
+     "hidden": false
+    },
+    {
+     "_id": "6b0faa38c4114dfa98f9aadc",
+     "name": "Cihang Xie",
+     "hidden": false
+    }
+   ],
+   "mediaUrls": [
+    "https://cdn-uploads.huggingface.co/production/uploads/654a771a2d2fcd6bf27ff0de/6r3zMhjsNL28sjEMicV2M.mp4"
+   ],
+   "publishedAt": "2026-12-01T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-02T00:00:00.000Z",
+   "title": "OpenEmbed: A Family of Frontier Multimodal Embedding Models with Open Data, Code, and Weights",
+   "submittedOnDailyBy": {
+    "_id": "654a771a2d2fcd6bf27ff0de",
+    "avatarUrl": "/avatars/98091f828a3c75d1d59fbef57656169a.svg",
+    "isPro": false,
+    "fullname": "Liuyanqing",
+    "user": "Yanqing0327",
+    "type": "user",
+    "name": "Yanqing0327"
+   },
+   "summary": "Industry labs offer leading multimodal embedding models only via proprietary APIs (e.g., Google, Amazon, ByteDance) or open weights (e.g., Alibaba, Tencent, NVIDIA), without releasing their full post-training data, recipes, and code. We present OpenEmbed, a family of 0.8B-9B multimodal embedding models with frontier-competitive performance and fully open post-training. Built on Qwen3.5 backbones over 122 datasets (51M curated query-target pairs), our two-stage recipe pairs contrastive learning with decoupled distillation. Across 2B-9B, OpenEmbed matches or approaches leading industry models on MMEB-V2, scoring 81.1 on its 36 image tasks (including a state-of-the-art 97.6 on grounding) and 82.4 on 24 visual-document tasks at 9B. OpenEmbed-2B exceeds the strongest prior fully open 2B model (VLM2Vec-V2) by 14 points on images and 11 on visual documents. OpenEmbed-9B also surpasses public benchmark results for Google, Amazon, and Voyage APIs on DOCCI and ViDoRe V3. Controlled ablations show that broader task coverage, lightweight vision adaptation, explicit page negatives, and decoupled distillation drive these gains. We release our data, code, and weights to support fully reproducible multimodal embedding research.",
+   "upvotes": 2,
+   "discussionId": "6b0faa38c4114dfa98f9aadd",
+   "projectPage": "https://ucsc-vlaa.github.io/OpenEmbed/",
+   "githubRepo": "https://github.com/UCSC-VLAA/OpenEmbed",
+   "githubRepoAddedBy": "user",
+   "githubStars": 1,
+   "organization": {
+    "_id": "65346047b3852ed1cec0c2f4",
+    "name": "UCSC-VLAA",
+    "fullname": "UCSC-VLAA",
+    "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/645eb61da3c5cd8a16efffff/E7m3g_fFhz32pGsnK0eqX.png"
+   }
+  },
+  "publishedAt": "2026-11-30T19:00:00.000Z",
+  "title": "OpenEmbed: A Family of Frontier Multimodal Embedding Models with Open Data, Code, and Weights",
+  "summary": "Industry labs offer leading multimodal embedding models only via proprietary APIs (e.g., Google, Amazon, ByteDance) or open weights (e.g., Alibaba, Tencent, NVIDIA), without releasing their full post-training data, recipes, and code. We present OpenEmbed, a family of 0.8B-9B multimodal embedding models with frontier-competitive performance and fully open post-training. Built on Qwen3.5 backbones over 122 datasets (51M curated query-target pairs), our two-stage recipe pairs contrastive learning with decoupled distillation. Across 2B-9B, OpenEmbed matches or approaches leading industry models on MMEB-V2, scoring 81.1 on its 36 image tasks (including a state-of-the-art 97.6 on grounding) and 82.4 on 24 visual-document tasks at 9B. OpenEmbed-2B exceeds the strongest prior fully open 2B model (VLM2Vec-V2) by 14 points on images and 11 on visual documents. OpenEmbed-9B also surpasses public benchmark results for Google, Amazon, and Voyage APIs on DOCCI and ViDoRe V3. Controlled ablations show that broader task coverage, lightweight vision adaptation, explicit page negatives, and decoupled distillation drive these gains. We release our data, code, and weights to support fully reproducible multimodal embedding research.",
+  "mediaUrls": [
+   "https://cdn-uploads.huggingface.co/production/uploads/654a771a2d2fcd6bf27ff0de/6r3zMhjsNL28sjEMicV2M.mp4"
+  ],
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.02432.png",
+  "numComments": 1,
+  "submittedBy": {
+   "_id": "654a771a2d2fcd6bf27ff0de",
+   "avatarUrl": "/avatars/98091f828a3c75d1d59fbef57656169a.svg",
+   "fullname": "Liuyanqing",
+   "name": "Yanqing0327",
+   "type": "user",
+   "isPro": false,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "isUserFollowing": false
+  },
+  "organization": {
+   "_id": "65346047b3852ed1cec0c2f4",
+   "name": "UCSC-VLAA",
+   "fullname": "UCSC-VLAA",
+   "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/645eb61da3c5cd8a16efffff/E7m3g_fFhz32pGsnK0eqX.png"
+  },
+  "isAuthorParticipating": true
+ },
+ {
+  "paper": {
+   "id": "2611.39630",
+   "authors": [
+    {
+     "_id": "6b0ef89a419c01fbff9d0ca6",
+     "name": "Paul Gavrikov",
+     "hidden": false
+    },
+    {
+     "_id": "6b0ef89a419c01fbff9d0ca7",
+     "name": "Arnas Uselis",
+     "hidden": false
+    },
+    {
+     "_id": "6b0ef89a419c01fbff9d0ca8",
+     "name": "Jovita Lukasik",
+     "hidden": false
+    },
+    {
+     "_id": "6b0ef89a419c01fbff9d0ca9",
+     "name": "Simon Schrodi",
+     "hidden": false
+    },
+    {
+     "_id": "6b0ef89a419c01fbff9d0caa",
+     "name": "Bernard Ghanem",
+     "hidden": false
+    }
+   ],
+   "mediaUrls": [
+    "https://cdn-uploads.huggingface.co/production/uploads/6266c07e7a1f5a1562c4113b/Tm9k8qF3iM4Pu_-KDIZdP.gif"
+   ],
+   "publishedAt": "2026-11-29T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-02T00:00:00.000Z",
+   "title": "Steering What VLMs Should See Beyond the Limits of Prompting",
+   "submittedOnDailyBy": {
+    "_id": "6266c07e7a1f5a1562c4113b",
+    "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/6266c07e7a1f5a1562c4113b/GEt70X7-UmNIbECDA0eVs.jpeg",
+    "isPro": false,
+    "fullname": "Paul Gavrikov",
+    "user": "paulgavrikov",
+    "type": "user",
+    "name": "paulgavrikov"
+   },
+   "summary": "Models inevitably pick up biases from their training, which may be misaligned with the task at hand at test time. Modern vision models are increasingly multi-modal and offer prompting potentially as a natural way to steer such biases. We investigate the opportunities and limits of this approach. We build a controlled behavioral test bed of seven cue conflicts across spatial, chromatic, spectral, and semantic features, in which each cue supports a different class. Across open-weight VLMs, biases vary widely and often differ from those of human observers. Targeted prompts indeed steer some biases almost perfectly in either direction, e.g., the bias toward overlaid text to over 98%, while failing on others. In-context learning is almost never effective. Probes show that several of the cues that resist prompting are only weakly decodable from the visual tokens, which creates a bottleneck for steering through prompting. To steer beyond it, we propose learnable steering tokens injected into the frozen vision encoder. They steer foreground-background and spatial-frequency biases to 87-99%, where prompting reaches at most 68% on the same models. Project: https://paulgavrikov.github.io/cuelimits",
+   "upvotes": 8,
+   "discussionId": "6b0ef89a419c01fbff9d0cab",
+   "projectPage": "https://paulgavrikov.github.io/cuelimits/",
+   "githubRepo": "https://github.com/paulgavrikov/cuelimits",
+   "githubRepoAddedBy": "user",
+   "ai_summary": "A controlled benchmark of seven cue conflicts shows that prompting can steer some biases in vision-language models but fails on others, while learnable steering tokens injected into a frozen vision encoder improve steering of foreground-background and spatial-frequency biases.",
+   "ai_keywords": [
+    "multi-modal vision models",
+    "prompting",
+    "vision-language models",
+    "VLMs",
+    "open-weight VLMs",
+    "cue conflicts",
+    "spatial features",
+    "chromatic features",
+    "spectral features",
+    "semantic features",
+    "targeted prompts",
+    "in-context learning",
+    "probes",
+    "visual tokens",
+    "learnable steering tokens",
+    "frozen vision encoder",
+    "foreground-background biases",
+    "spatial-frequency biases"
+   ],
+   "ai_summary_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+   "organization": {
+    "_id": "667dda1c1fc985946ecf1d78",
+    "name": "kaust-generative-ai",
+    "fullname": "KAUST Center of Excellence in Generative AI",
+    "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/643651b41adb261e94e11ca4/sYnzHTtTrFK2h-nSrIL7A.png"
+   }
+  },
+  "publishedAt": "2026-11-28T19:00:00.000Z",
+  "title": "Steering What VLMs Should See Beyond the Limits of Prompting",
+  "summary": "Models inevitably pick up biases from their training, which may be misaligned with the task at hand at test time. Modern vision models are increasingly multi-modal and offer prompting potentially as a natural way to steer such biases. We investigate the opportunities and limits of this approach. We build a controlled behavioral test bed of seven cue conflicts across spatial, chromatic, spectral, and semantic features, in which each cue supports a different class. Across open-weight VLMs, biases vary widely and often differ from those of human observers. Targeted prompts indeed steer some biases almost perfectly in either direction, e.g., the bias toward overlaid text to over 98%, while failing on others. In-context learning is almost never effective. Probes show that several of the cues that resist prompting are only weakly decodable from the visual tokens, which creates a bottleneck for steering through prompting. To steer beyond it, we propose learnable steering tokens injected into the frozen vision encoder. They steer foreground-background and spatial-frequency biases to 87-99%, where prompting reaches at most 68% on the same models. Project: https://paulgavrikov.github.io/cuelimits",
+  "mediaUrls": [
+   "https://cdn-uploads.huggingface.co/production/uploads/6266c07e7a1f5a1562c4113b/Tm9k8qF3iM4Pu_-KDIZdP.gif"
+  ],
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2611.39630.png",
+  "numComments": 1,
+  "submittedBy": {
+   "_id": "6266c07e7a1f5a1562c4113b",
+   "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/6266c07e7a1f5a1562c4113b/GEt70X7-UmNIbECDA0eVs.jpeg",
+   "fullname": "Paul Gavrikov",
+   "name": "paulgavrikov",
+   "type": "user",
+   "isPro": false,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "followerCount": 5,
+   "isUserFollowing": false
+  },
+  "organization": {
+   "_id": "667dda1c1fc985946ecf1d78",
+   "name": "kaust-generative-ai",
+   "fullname": "KAUST Center of Excellence in Generative AI",
+   "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/643651b41adb261e94e11ca4/sYnzHTtTrFK2h-nSrIL7A.png"
+  },
+  "isAuthorParticipating": false
+ },
+ {
+  "paper": {
+   "id": "2611.36705",
+   "authors": [
+    {
+     "_id": "6b100339811b5b68d4d919d5",
+     "name": "Mirko Casu",
+     "hidden": false
+    },
+    {
+     "_id": "6b100339811b5b68d4d919d6",
+     "name": "Sebastiano Battiato",
+     "hidden": false
+    },
+    {
+     "_id": "6b100339811b5b68d4d919d7",
+     "name": "Andrea Cavallaro",
+     "hidden": false
+    }
+   ],
+   "mediaUrls": [
+    "https://cdn-uploads.huggingface.co/production/uploads/658d34c27f5ad5641904ad39/Y4b3tyPmb5sKAslm1Jyt9.mp4"
+   ],
+   "publishedAt": "2026-11-26T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-02T00:00:00.000Z",
+   "title": "Diffusion Large Language Models as Judges: Accuracy, Latency and Biases",
+   "submittedOnDailyBy": {
+    "_id": "658d34c27f5ad5641904ad39",
+    "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/658d34c27f5ad5641904ad39/ChgrzkOHWbgfuYD08ZeRt.png",
+    "isPro": false,
+    "fullname": "Mirko Casu",
+    "user": "m1rkocasu",
+    "type": "user",
+    "name": "m1rkocasu"
+   },
+   "summary": "LLM judges, Large Language Models that evaluate the outputs of other language models, suffer from evaluation biases, such as position and verbosity. Autoregressive LLMs, today's standard, read their input sequentially, whereas Diffusion Large Language Models (dLLMs) can read it with bidirectional attention. Hence, dLLMs are strong candidates as judges. In this work we present the first evaluation of dLLMs as judges on nine evaluation biases. Furthermore, we introduce paradigm bias, a judge's preference for or against responses generated by models of its own paradigm (diffusion or autoregressive, in our case). We test three diffusion judges, Mercury-2, LLaDA-2.1-flash, and DiffusionGemma, against three capability-matched autoregressive ones, Claude-Haiku-4.5, Nemotron-3-Super, and Gemma-4-26B-A4B. On human agreement the two paradigms are statistically equivalent, while in every pair the dLLM is at least as precise and as robust as the autoregressive judge, and in the pair that shares an architecture it runs five to seven times faster. Two of the six judges also give lower scores to responses from their own paradigm, and self-preference bias appears in both paradigms. We release code, verdicts and anonymised annotations at https://github.com/epfl-mints/dllms-as-judges.",
+   "upvotes": 0,
+   "discussionId": "6b100339811b5b68d4d919d8",
+   "projectPage": "https://epfl-mints.github.io/dllms-as-judges/",
+   "githubRepo": "https://github.com/epfl-mints/dllms-as-judges",
+   "githubRepoAddedBy": "user",
+   "ai_summary": "Diffusion large language models used as judges show comparable human agreement and at least equal precision and robustness to autoregressive judges across nine evaluation biases, while exhibiting paradigm and self-preference biases.",
+   "ai_keywords": [
+    "LLM judges",
+    "autoregressive LLMs",
+    "Diffusion Large Language Models (dLLMs)",
+    "bidirectional attention",
+    "evaluation biases",
+    "position bias",
+    "verbosity bias",
+    "paradigm bias",
+    "self-preference bias",
+    "human agreement",
+    "diffusion judges",
+    "autoregressive judges"
+   ],
+   "ai_summary_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+   "organization": {
+    "_id": "6a576b8869ba8959b34804a4",
+    "name": "epfl-ch",
+    "fullname": "EPFL",
+    "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/64623812d9b49021880ebab1/W0HJnlYYzjvwRFn8hDC5h.png"
+   }
+  },
+  "publishedAt": "2026-11-25T19:00:00.000Z",
+  "title": "Diffusion Large Language Models as Judges: Accuracy, Latency and Biases",
+  "summary": "LLM judges, Large Language Models that evaluate the outputs of other language models, suffer from evaluation biases, such as position and verbosity. Autoregressive LLMs, today's standard, read their input sequentially, whereas Diffusion Large Language Models (dLLMs) can read it with bidirectional attention. Hence, dLLMs are strong candidates as judges. In this work we present the first evaluation of dLLMs as judges on nine evaluation biases. Furthermore, we introduce paradigm bias, a judge's preference for or against responses generated by models of its own paradigm (diffusion or autoregressive, in our case). We test three diffusion judges, Mercury-2, LLaDA-2.1-flash, and DiffusionGemma, against three capability-matched autoregressive ones, Claude-Haiku-4.5, Nemotron-3-Super, and Gemma-4-26B-A4B. On human agreement the two paradigms are statistically equivalent, while in every pair the dLLM is at least as precise and as robust as the autoregressive judge, and in the pair that shares an architecture it runs five to seven times faster. Two of the six judges also give lower scores to responses from their own paradigm, and self-preference bias appears in both paradigms. We release code, verdicts and anonymised annotations at https://github.com/epfl-mints/dllms-as-judges.",
+  "mediaUrls": [
+   "https://cdn-uploads.huggingface.co/production/uploads/658d34c27f5ad5641904ad39/Y4b3tyPmb5sKAslm1Jyt9.mp4"
+  ],
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2611.36705.png",
+  "numComments": 1,
+  "submittedBy": {
+   "_id": "658d34c27f5ad5641904ad39",
+   "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/658d34c27f5ad5641904ad39/ChgrzkOHWbgfuYD08ZeRt.png",
+   "fullname": "Mirko Casu",
+   "name": "m1rkocasu",
+   "type": "user",
+   "isPro": false,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "followerCount": 5,
+   "isUserFollowing": false
+  },
+  "organization": {
+   "_id": "6a576b8869ba8959b34804a4",
+   "name": "epfl-ch",
+   "fullname": "EPFL",
+   "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/64623812d9b49021880ebab1/W0HJnlYYzjvwRFn8hDC5h.png"
+  },
+  "isAuthorParticipating": false
+ },
+ {
+  "paper": {
+   "id": "2612.01881",
+   "authors": [
+    {
+     "_id": "6b0ffa8fa25da7e82b560c11",
+     "name": "Dolly Sah",
+     "hidden": false
+    },
+    {
+     "_id": "6b0ffa8fa25da7e82b560c12",
+     "name": "Tanmay Sah",
+     "hidden": false
+    },
+    {
+     "_id": "6b0ffa8fa25da7e82b560c13",
+     "name": "Harshul Jain",
+     "hidden": false
+    },
+    {
+     "_id": "6b0ffa8fa25da7e82b560c14",
+     "name": "Tanya Sah",
+     "hidden": false
+    },
+    {
+     "_id": "6b0ffa8fa25da7e82b560c15",
+     "name": "Saroj Pradhan",
+     "hidden": false
+    }
+   ],
+   "mediaUrls": [
+    "https://cdn-uploads.huggingface.co/production/uploads/64de9c210f599f78efa3c7d4/Jh8YREXUtU79NEDVoZr9Q.gif"
+   ],
+   "publishedAt": "2026-12-01T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-02T00:00:00.000Z",
+   "title": "EnterpriseSim: A Transactional Gym and Benchmark for AI Agent Reliability",
+   "submittedOnDailyBy": {
+    "_id": "64de9c210f599f78efa3c7d4",
+    "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/64de9c210f599f78efa3c7d4/LJN_iUNVuv6IHn3nebhcn.jpeg",
+    "isPro": false,
+    "fullname": "Tanmay Sah",
+    "user": "TanmaySah",
+    "type": "user",
+    "name": "TanmaySah"
+   },
+   "summary": "Most AI agent benchmarks test agents in single-actor settings. If an agent calls tools and closes a ticket, it passes. Production enterprise systems behave differently. An agent can satisfy a user's request while breaking the database, such as duplicating a refund after a network timeout, overwriting a concurrent security patch, or acting on a frozen account. To solve this problem, we introduce EnterpriseSim, an open-source, PostgreSQL-based gym of 83 tasks (30 single-incident, 53 with 2+ hazards) across six connected departments. It injects ambiguous timeouts, runs four live background worker bots over shared records, evaluates SQL state directly without LLM judges, and replays every run deterministically. We run 3,619 episodes in total and find four main results. First, under guided prompts on these 53 multi-hazard tasks, model pass rates span 47.2% to 98.1%, yet none of the 7 evaluated models pass a concurrent security patch race unguarded. Second, switching to vague inbox alerts, 55-tool consoles, distraction tickets, and live contention drops every model by 10pp to 30pp, lowering the top model from 95% to 65%. Third, across seven runtime safety layers, a commit gate before PostgreSQL prevents all observed single-agent unsafe writes with 0% false blocking and under 10 ms p99 latency, while parallel multi-writer budget caps still require database locks. Fourth, models frequently spot silent data bugs they fail to fix safely and get stuck in repetitive loops under long safety prompts.",
+   "upvotes": 1,
+   "discussionId": "6b0ffa96a25da7e82b560c16",
+   "projectPage": "https://enterprisesim.github.io/enterprisesim/",
+   "githubRepo": "https://github.com/EnterpriseSim/enterprisesim",
+   "githubRepoAddedBy": "user",
+   "githubStars": 1
+  },
+  "publishedAt": "2026-11-30T19:00:00.000Z",
+  "title": "EnterpriseSim: A Transactional Gym and Benchmark for AI Agent Reliability",
+  "summary": "Most AI agent benchmarks test agents in single-actor settings. If an agent calls tools and closes a ticket, it passes. Production enterprise systems behave differently. An agent can satisfy a user's request while breaking the database, such as duplicating a refund after a network timeout, overwriting a concurrent security patch, or acting on a frozen account. To solve this problem, we introduce EnterpriseSim, an open-source, PostgreSQL-based gym of 83 tasks (30 single-incident, 53 with 2+ hazards) across six connected departments. It injects ambiguous timeouts, runs four live background worker bots over shared records, evaluates SQL state directly without LLM judges, and replays every run deterministically. We run 3,619 episodes in total and find four main results. First, under guided prompts on these 53 multi-hazard tasks, model pass rates span 47.2% to 98.1%, yet none of the 7 evaluated models pass a concurrent security patch race unguarded. Second, switching to vague inbox alerts, 55-tool consoles, distraction tickets, and live contention drops every model by 10pp to 30pp, lowering the top model from 95% to 65%. Third, across seven runtime safety layers, a commit gate before PostgreSQL prevents all observed single-agent unsafe writes with 0% false blocking and under 10 ms p99 latency, while parallel multi-writer budget caps still require database locks. Fourth, models frequently spot silent data bugs they fail to fix safely and get stuck in repetitive loops under long safety prompts.",
+  "mediaUrls": [
+   "https://cdn-uploads.huggingface.co/production/uploads/64de9c210f599f78efa3c7d4/Jh8YREXUtU79NEDVoZr9Q.gif"
+  ],
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.01881.png",
+  "numComments": 1,
+  "submittedBy": {
+   "_id": "64de9c210f599f78efa3c7d4",
+   "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/64de9c210f599f78efa3c7d4/LJN_iUNVuv6IHn3nebhcn.jpeg",
+   "fullname": "Tanmay Sah",
+   "name": "TanmaySah",
+   "type": "user",
+   "isPro": false,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "followerCount": 4,
+   "isUserFollowing": false
+  },
+  "isAuthorParticipating": false
+ },
+ {
+  "paper": {
+   "id": "2611.37400",
+   "authors": [
+    {
+     "_id": "6b0ffa6ba25da7e82b560c0c",
+     "name": "Georgios Feretzakis",
+     "hidden": false
+    },
+    {
+     "_id": "6b0ffa6ba25da7e82b560c0d",
+     "name": "Alexandros Papaspyridis",
+     "hidden": false
+    }
+   ],
+   "mediaUrls": [
+    "https://cdn-uploads.huggingface.co/production/uploads/6ae057f8e1ace3a999e98fa6/j14QuDmQRadsN9NuZnAz1.png"
+   ],
+   "publishedAt": "2026-11-27T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-02T00:00:00.000Z",
+   "title": "Exact Embedding Verification on an Edge NPU: Measurements and Deployment Constraints",
+   "submittedOnDailyBy": {
+    "_id": "6ae057f8e1ace3a999e98fa6",
+    "avatarUrl": "/avatars/6c19789969ab097f204323f56db68908.svg",
+    "isPro": false,
+    "fullname": "Georgios Feretzakis",
+    "user": "gferetzakis",
+    "type": "user",
+    "name": "gferetzakis"
+   },
+   "summary": "Offline retrieval-augmented generation (RAG) on edge devices receives knowledge as signed packs of text and precomputed embedding vectors. Prior work showed that a signature does not bind the vectors to the text, that any verifier which accepts recomputed vectors within a cosine tolerance concedes a predictable share of queries, and that on a Raspberry Pi 5 the recomputation needed for exact checks costs a concurrently running language model 23-31% of its decoding speed on the CPU. Here we ask whether a neural processing unit (NPU) makes exact verification practical. On a Raspberry Pi 5 with a Hailo-8L accelerator, verifying 8 text-vector pairs per second costs the language model 1.3% of its decoding speed instead of 23-31%, and re-embedding a 1,745-window corpus takes 3.4 s instead of 72.9 s in FP32 on the CPU. The NPU's INT8 embeddings deviate from floating point (median cosine 0.917), so a tolerance set at the empirical 0.1% quantile of honest NPU-FP32 cosine similarities (0.784, about 38 degrees) would let an attacker who controls the vectors displace the correct document for essentially all evaluated queries; with that tolerance applied as an angular budget in a separate BGE-M3 experiment, an end-to-end attack lowers correct answers from 0.75 to 0.35. The same chip, however, returns bit-identical embeddings across repetitions, batch sizes and processes, which makes exact comparison against a reference generated on the same tested device and configuration possible. We also describe how to deploy exact verification: the device recomputes every chunk, retrieves only with its own vectors and, where the reference comes from a computation shown to reproduce its output, compares shipped reference vectors bit for bit; a mismatch is treated as an integrity event to be investigated rather than resolved by a tolerance; and a signed manifest binds every element that determines the bits.",
+   "upvotes": 0,
+   "discussionId": "6b0ffa6ba25da7e82b560c0e",
+   "projectPage": "https://doi.org/10.5281/zenodo.24688686",
+   "githubRepo": "https://github.com/securagenai/edge-embedding-cpu-benchmarks",
+   "githubRepoAddedBy": "user",
+   "ai_summary": "On an edge NPU, exact verification of text-embedding packs is fast enough for concurrent language-model use, but INT8 embedding deviations make cosine-tolerance verification vulnerable, so bitwise comparison against reproducible reference vectors is required.",
+   "ai_keywords": [
+    "retrieval-augmented generation",
+    "embedding vectors",
+    "neural processing unit",
+    "Hailo-8L accelerator",
+    "language model decoding speed",
+    "re-embedding",
+    "FP32",
+    "INT8 embeddings",
+    "cosine similarities",
+    "BGE-M3",
+    "bit-identical embeddings"
+   ],
+   "ai_summary_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+   "githubStars": 0,
+   "organization": {
+    "_id": "6ae05b0b0f8a7fd42d505a2b",
+    "name": "securagenai",
+    "fullname": "securagen.ai P.C.",
+    "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/6ae057f8e1ace3a999e98fa6/_9MBtAEqyGPO7PIq91beb.png"
+   }
+  },
+  "publishedAt": "2026-11-26T19:00:00.000Z",
+  "title": "Exact Embedding Verification on an Edge NPU: Measurements and Deployment Constraints",
+  "summary": "Offline retrieval-augmented generation (RAG) on edge devices receives knowledge as signed packs of text and precomputed embedding vectors. Prior work showed that a signature does not bind the vectors to the text, that any verifier which accepts recomputed vectors within a cosine tolerance concedes a predictable share of queries, and that on a Raspberry Pi 5 the recomputation needed for exact checks costs a concurrently running language model 23-31% of its decoding speed on the CPU. Here we ask whether a neural processing unit (NPU) makes exact verification practical. On a Raspberry Pi 5 with a Hailo-8L accelerator, verifying 8 text-vector pairs per second costs the language model 1.3% of its decoding speed instead of 23-31%, and re-embedding a 1,745-window corpus takes 3.4 s instead of 72.9 s in FP32 on the CPU. The NPU's INT8 embeddings deviate from floating point (median cosine 0.917), so a tolerance set at the empirical 0.1% quantile of honest NPU-FP32 cosine similarities (0.784, about 38 degrees) would let an attacker who controls the vectors displace the correct document for essentially all evaluated queries; with that tolerance applied as an angular budget in a separate BGE-M3 experiment, an end-to-end attack lowers correct answers from 0.75 to 0.35. The same chip, however, returns bit-identical embeddings across repetitions, batch sizes and processes, which makes exact comparison against a reference generated on the same tested device and configuration possible. We also describe how to deploy exact verification: the device recomputes every chunk, retrieves only with its own vectors and, where the reference comes from a computation shown to reproduce its output, compares shipped reference vectors bit for bit; a mismatch is treated as an integrity event to be investigated rather than resolved by a tolerance; and a signed manifest binds every element that determines the bits.",
+  "mediaUrls": [
+   "https://cdn-uploads.huggingface.co/production/uploads/6ae057f8e1ace3a999e98fa6/j14QuDmQRadsN9NuZnAz1.png"
+  ],
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2611.37400.png",
+  "numComments": 1,
+  "submittedBy": {
+   "_id": "6ae057f8e1ace3a999e98fa6",
+   "avatarUrl": "/avatars/6c19789969ab097f204323f56db68908.svg",
+   "fullname": "Georgios Feretzakis",
+   "name": "gferetzakis",
+   "type": "user",
+   "isPro": false,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "followerCount": 1,
+   "isUserFollowing": false
+  },
+  "organization": {
+   "_id": "6ae05b0b0f8a7fd42d505a2b",
+   "name": "securagenai",
+   "fullname": "securagen.ai P.C.",
+   "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/6ae057f8e1ace3a999e98fa6/_9MBtAEqyGPO7PIq91beb.png"
+  },
+  "isAuthorParticipating": false
+ },
+ {
+  "paper": {
+   "id": "2611.36272",
+   "authors": [
+    {
+     "_id": "6b0ff4e1a25da7e82b560bbe",
+     "name": "Philippe Bich",
+     "hidden": false
+    },
+    {
+     "_id": "6b0ff4e1a25da7e82b560bbf",
+     "name": "Chiara Boretti",
+     "hidden": false
+    },
+    {
+     "_id": "6b0ff4e1a25da7e82b560bc0",
+     "name": "Hyun-Min Chang",
+     "hidden": false
+    },
+    {
+     "_id": "6b0ff4e1a25da7e82b560bc1",
+     "name": "Lukas Cavigelli",
+     "hidden": false
+    },
+    {
+     "_id": "6b0ff4e1a25da7e82b560bc2",
+     "name": "Lorenz K Muller",
+     "hidden": false
+    }
+   ],
+   "publishedAt": "2026-11-26T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-02T00:00:00.000Z",
+   "title": "Diff4Diff: Differential Activation Quantization for Diffusion Transformers",
+   "submittedOnDailyBy": {
+    "_id": "68b1e03b8aefe9d999b719f2",
+    "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/no-auth/XyPVTSmon49qmwELaMrnX.png",
+    "isPro": false,
+    "fullname": "Philippe Bich",
+    "user": "pbicho",
+    "type": "user",
+    "name": "pbicho"
+   },
+   "summary": "Diffusion transformers require repeated, computationally intensive denoising evaluations, motivating low-bit weight and activation quantization. Yet low-bit activation quantization can degrade generation quality. We identify a source of this degradation in classifier-free guidance (CFG): existing quantizers process conditional and unconditional branches independently, while CFG amplifies their difference. Quantization errors enter both branches before subtraction and are amplified by the guidance scale. We introduce Diff4Diff (D4D), a quantizer-agnostic activation transformation applied around linear projections. D4D maps paired branch activations to their mean and difference, allowing the quantizer to operate on these components before reconstructing the branches. The transformation leaves full-precision projections unchanged in exact arithmetic. D4D uses a fixed 2x2 transform and its inverse, introducing minimal computational overhead without requiring training, calibration data, or estimated statistics for the transformation. The method is compatible with different weight and activation quantizers and requires no high-precision correction path. Our evaluation on image, video, and 3D diffusion transformers shows that D4D improves fidelity to full-precision outputs when combined with existing W4A4 quantizers, reducing LPIPS by up to 11.3%, 29.6%, and 52.8% for images, videos, and rendered 3D surface normals, respectively. Fused kernels introduce less than 0.3% end-to-end latency overhead in W4A4 image and video pipelines. Code is available at https://github.com/huawei-csl/MACaQ.",
+   "upvotes": 2,
+   "discussionId": "6b0ff4e1a25da7e82b560bc3",
+   "projectPage": "https://huawei-csl.com/blog/diff4diff/",
+   "ai_summary": "A quantizer-agnostic transformation of paired conditional and unconditional activations reduces low-bit quantization errors in diffusion transformers, improving image, video, and 3D generation fidelity with minimal overhead.",
+   "ai_keywords": [
+    "diffusion transformers",
+    "denoising evaluations",
+    "low-bit weight and activation quantization",
+    "activation quantization",
+    "classifier-free guidance (CFG)",
+    "quantizers",
+    "conditional and unconditional branches",
+    "guidance scale",
+    "quantization errors",
+    "Diff4Diff (D4D)",
+    "quantizer-agnostic activation transformation",
+    "linear projections",
+    "paired branch activations",
+    "mean and difference",
+    "full-precision projections",
+    "fixed 2x2 transform",
+    "calibration data",
+    "estimated statistics",
+    "weight and activation quantizers",
+    "high-precision correction path",
+    "image/video/3D diffusion transformers",
+    "W4A4 quantizers",
+    "LPIPS",
+    "rendered 3D surface normals",
+    "fused kernels",
+    "W4A4 image and video pipelines"
+   ],
+   "ai_summary_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+   "organization": {
+    "_id": "68dd34af7ffcb962c2e1c461",
+    "name": "huawei-csl",
+    "fullname": "HUAWEI Computing Systems Lab",
+    "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/6442ef61860f7a25bef0ea51/rkv-GMqP_NCzoQxXhsvuW.jpeg"
+   }
+  },
+  "publishedAt": "2026-11-25T19:00:00.000Z",
+  "title": "Diff4Diff: Differential Activation Quantization for Diffusion Transformers",
+  "summary": "Diffusion transformers require repeated, computationally intensive denoising evaluations, motivating low-bit weight and activation quantization. Yet low-bit activation quantization can degrade generation quality. We identify a source of this degradation in classifier-free guidance (CFG): existing quantizers process conditional and unconditional branches independently, while CFG amplifies their difference. Quantization errors enter both branches before subtraction and are amplified by the guidance scale. We introduce Diff4Diff (D4D), a quantizer-agnostic activation transformation applied around linear projections. D4D maps paired branch activations to their mean and difference, allowing the quantizer to operate on these components before reconstructing the branches. The transformation leaves full-precision projections unchanged in exact arithmetic. D4D uses a fixed 2x2 transform and its inverse, introducing minimal computational overhead without requiring training, calibration data, or estimated statistics for the transformation. The method is compatible with different weight and activation quantizers and requires no high-precision correction path. Our evaluation on image, video, and 3D diffusion transformers shows that D4D improves fidelity to full-precision outputs when combined with existing W4A4 quantizers, reducing LPIPS by up to 11.3%, 29.6%, and 52.8% for images, videos, and rendered 3D surface normals, respectively. Fused kernels introduce less than 0.3% end-to-end latency overhead in W4A4 image and video pipelines. Code is available at https://github.com/huawei-csl/MACaQ.",
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2611.36272.png",
+  "numComments": 2,
+  "submittedBy": {
+   "_id": "68b1e03b8aefe9d999b719f2",
+   "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/no-auth/XyPVTSmon49qmwELaMrnX.png",
+   "fullname": "Philippe Bich",
+   "name": "pbicho",
+   "type": "user",
+   "isPro": false,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "followerCount": 8,
+   "isUserFollowing": false
+  },
+  "organization": {
+   "_id": "68dd34af7ffcb962c2e1c461",
+   "name": "huawei-csl",
+   "fullname": "HUAWEI Computing Systems Lab",
+   "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/6442ef61860f7a25bef0ea51/rkv-GMqP_NCzoQxXhsvuW.jpeg"
+  },
+  "isAuthorParticipating": false
+ },
+ {
+  "paper": {
+   "id": "2612.01501",
+   "authors": [
+    {
+     "_id": "6b0ff4d4a25da7e82b560bb5",
+     "name": "Junpeng Jing",
+     "hidden": false
+    },
+    {
+     "_id": "6b0ff4d4a25da7e82b560bb6",
+     "name": "Yihan Wang",
+     "hidden": false
+    },
+    {
+     "_id": "6b0ff4d4a25da7e82b560bb7",
+     "name": "Zhelun Shen",
+     "hidden": false
+    },
+    {
+     "_id": "6b0ff4d4a25da7e82b560bb8",
+     "name": "Rolandos Alexandros Potamias",
+     "hidden": false
+    },
+    {
+     "_id": "6b0ff4d4a25da7e82b560bb9",
+     "name": "Stefanos Zafeiriou",
+     "hidden": false
+    },
+    {
+     "_id": "6b0ff4d4a25da7e82b560bba",
+     "name": "Jiankang Deng",
+     "hidden": false
+    }
+   ],
+   "mediaUrls": [
+    "https://cdn-uploads.huggingface.co/production/uploads/661660bad1ee4e645641fafb/fbanCLjUR-wwIXnaWaZ4i.mp4"
+   ],
+   "publishedAt": "2026-12-01T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-02T00:00:00.000Z",
+   "title": "Stereo Geometry Transformer",
+   "submittedOnDailyBy": {
+    "_id": "661660bad1ee4e645641fafb",
+    "avatarUrl": "/avatars/991fb563d1a8333c25000c43fb84c1ea.svg",
+    "isPro": false,
+    "fullname": "Junpeng Jing",
+    "user": "tomtomtommi",
+    "type": "user",
+    "name": "tomtomtommi"
+   },
+   "summary": "We present Stereo Geometry Transformer (SGT), a large transformer for full-resolution stereo matching with strong zero-shot generalization. Despite the success of transformers in 3D vision, effective model scaling for full-resolution stereo matching remains challenging. SGT retains simple geometric guidance and uses standard vision transformer architectures for disparity initialization and iterative refinement, maintaining dense features, recurrent states, and disparity predictions at full image resolution. Our analysis identifies refinement as a key performance bottleneck and guides the development of an effective scaling strategy. Naively increasing model capacity, however, can destabilize training. We therefore introduce a simplified mixture-of-Laplace loss that improves the conditioning of uncertainty prediction, stabilizing optimization and enabling more effective model scaling. Extensive experiments demonstrate state-of-the-art results in both zero-shot and in-domain evaluations on standard stereo benchmarks. In particular, SGT reduces zero-shot Bad-1 error by 42.3\\% on the ETH3D test leaderboard relative to the strongest compared baseline.",
+   "upvotes": 0,
+   "discussionId": "6b0ff4d5a25da7e82b560bbb",
+   "projectPage": "https://tomtomtommi.github.io/SGT/",
+   "githubRepo": "https://github.com/TomTomTommi/SGT",
+   "githubRepoAddedBy": "user",
+   "githubStars": 1,
+   "organization": {
+    "_id": "650987fc2feb9570c5137ac2",
+    "name": "ImperialCollegeLondon",
+    "fullname": "Imperial College London",
+    "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/630ca0817dacb93b33506ce7/u6ceSXXV6ldtt0qZOOMJw.jpeg"
+   }
+  },
+  "publishedAt": "2026-11-30T19:00:00.000Z",
+  "title": "Stereo Geometry Transformer",
+  "summary": "We present Stereo Geometry Transformer (SGT), a large transformer for full-resolution stereo matching with strong zero-shot generalization. Despite the success of transformers in 3D vision, effective model scaling for full-resolution stereo matching remains challenging. SGT retains simple geometric guidance and uses standard vision transformer architectures for disparity initialization and iterative refinement, maintaining dense features, recurrent states, and disparity predictions at full image resolution. Our analysis identifies refinement as a key performance bottleneck and guides the development of an effective scaling strategy. Naively increasing model capacity, however, can destabilize training. We therefore introduce a simplified mixture-of-Laplace loss that improves the conditioning of uncertainty prediction, stabilizing optimization and enabling more effective model scaling. Extensive experiments demonstrate state-of-the-art results in both zero-shot and in-domain evaluations on standard stereo benchmarks. In particular, SGT reduces zero-shot Bad-1 error by 42.3\\% on the ETH3D test leaderboard relative to the strongest compared baseline.",
+  "mediaUrls": [
+   "https://cdn-uploads.huggingface.co/production/uploads/661660bad1ee4e645641fafb/fbanCLjUR-wwIXnaWaZ4i.mp4"
+  ],
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.01501.png",
+  "numComments": 1,
+  "submittedBy": {
+   "_id": "661660bad1ee4e645641fafb",
+   "avatarUrl": "/avatars/991fb563d1a8333c25000c43fb84c1ea.svg",
+   "fullname": "Junpeng Jing",
+   "name": "tomtomtommi",
+   "type": "user",
+   "isPro": false,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "isUserFollowing": false
+  },
+  "organization": {
+   "_id": "650987fc2feb9570c5137ac2",
+   "name": "ImperialCollegeLondon",
+   "fullname": "Imperial College London",
+   "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/630ca0817dacb93b33506ce7/u6ceSXXV6ldtt0qZOOMJw.jpeg"
+  },
+  "isAuthorParticipating": false
+ },
+ {
+  "paper": {
+   "id": "2612.00173",
+   "authors": [
+    {
+     "_id": "6b0f7825c4114dfa98f9a79d",
+     "name": "Zhaoyang Chu",
+     "hidden": false
+    },
+    {
+     "_id": "6b0f7825c4114dfa98f9a79e",
+     "name": "Tianyi Zhao",
+     "hidden": false
+    },
+    {
+     "_id": "6b0f7825c4114dfa98f9a79f",
+     "name": "Shuaiting Li",
+     "hidden": false
+    },
+    {
+     "_id": "6b0f7825c4114dfa98f9a7a0",
+     "name": "Peter O'Hearn",
+     "hidden": false
+    },
+    {
+     "_id": "6b0f7825c4114dfa98f9a7a1",
+     "name": "Mark Harman",
+     "hidden": false
+    },
+    {
+     "_id": "6b0f7825c4114dfa98f9a7a2",
+     "name": "Earl T. Barr",
+     "hidden": false
+    },
+    {
+     "_id": "6b0f7825c4114dfa98f9a7a3",
+     "name": "Federica Sarro",
+     "hidden": false
+    },
+    {
+     "_id": "6b0f7825c4114dfa98f9a7a4",
+     "name": "He Ye",
+     "hidden": false
+    }
+   ],
+   "mediaUrls": [
+    "https://cdn-uploads.huggingface.co/production/uploads/64fb128552e82dd432682b06/WiuRvdT5N_tW87bqbh_fU.png"
+   ],
+   "publishedAt": "2026-11-30T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-02T00:00:00.000Z",
+   "title": "TerminalWorld Multimodal: Agentic Terminal Use Is Visual",
+   "submittedOnDailyBy": {
+    "_id": "64fb128552e82dd432682b06",
+    "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/64fb128552e82dd432682b06/GYcOiwa4R3RrgcM2tSuV_.png",
+    "isPro": false,
+    "fullname": "Zhaoyang Chu",
+    "user": "chuzy",
+    "type": "user",
+    "name": "chuzy"
+   },
+   "summary": "Terminals play a central role in computer use, yet they have been largely overlooked by existing multimodal research. One might assume that terminal interaction is simply a textual sequence-to-sequence problem, naturally suited to a language model issuing shell commands and reading character streams. Yet we argue that the terminal is inherently a visually rich environment: modern Terminal User Interface (TUI) applications render complex two-dimensional displays and animations, supporting tasks across 3D modeling (e.g., CAD design, mesh segmentation), scientific research (e.g., protein structure analysis, gene sequence alignment), and real-time control (e.g., strategy gaming, cluster monitoring).\n  In this work, we introduce TerminalWorld Multimodal, a benchmark of 365 tasks across 60 TUI applications in 12 categories, in which an agent must accomplish a terminal goal by observing the rendered screen and acting through keystrokes and mouse input. Comprehensive experiments across 12 frontier multimodal models on the hard subset of 200 tasks show that current agents still struggle: the strongest proprietary model, GPT-6 Astra, solves only 45.5% overall, and open-weight models reach at most 12.0%. Although most models already handle routine software and system tasks well (up to 70.0%), even the best model solves fewer than half of the scientific tasks (47.8%), and its success rate drops further when tasks span multiple applications (31.8%) or require real-time control (23.3%). Project page: https://terminalworld.ai/multimodal. Code and benchmark data are available at https://github.com/terminalworld/TerminalWorld-Multimodal.",
+   "upvotes": 1,
+   "discussionId": "6b0f7825c4114dfa98f9a7a5",
+   "projectPage": "https://terminalworld.ai/multimodal",
+   "githubRepo": "https://github.com/terminalworld/TerminalWorld-Multimodal",
+   "githubRepoAddedBy": "user",
+   "ai_summary": "A benchmark of 365 terminal tasks across 60 TUI applications shows that current multimodal agents struggle with visually rich terminal environments, particularly on scientific, multi-application, and real-time control tasks.",
+   "ai_keywords": [
+    "sequence-to-sequence",
+    "language model",
+    "multimodal research",
+    "multimodal models",
+    "multimodal agents",
+    "agents",
+    "open-weight models",
+    "frontier multimodal models"
+   ],
+   "ai_summary_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+   "githubStars": 3,
+   "organization": {
+    "_id": "69f86cce1e8381974c45e5ad",
+    "name": "terminalworld",
+    "fullname": "Terminal World Labs",
+    "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/64fb128552e82dd432682b06/aWgIudWlLQ-vBfhjh4sig.png"
+   }
+  },
+  "publishedAt": "2026-11-29T19:00:00.000Z",
+  "title": "TerminalWorld Multimodal: Agentic Terminal Use Is Visual",
+  "summary": "Terminals play a central role in computer use, yet they have been largely overlooked by existing multimodal research. One might assume that terminal interaction is simply a textual sequence-to-sequence problem, naturally suited to a language model issuing shell commands and reading character streams. Yet we argue that the terminal is inherently a visually rich environment: modern Terminal User Interface (TUI) applications render complex two-dimensional displays and animations, supporting tasks across 3D modeling (e.g., CAD design, mesh segmentation), scientific research (e.g., protein structure analysis, gene sequence alignment), and real-time control (e.g., strategy gaming, cluster monitoring).\n  In this work, we introduce TerminalWorld Multimodal, a benchmark of 365 tasks across 60 TUI applications in 12 categories, in which an agent must accomplish a terminal goal by observing the rendered screen and acting through keystrokes and mouse input. Comprehensive experiments across 12 frontier multimodal models on the hard subset of 200 tasks show that current agents still struggle: the strongest proprietary model, GPT-6 Astra, solves only 45.5% overall, and open-weight models reach at most 12.0%. Although most models already handle routine software and system tasks well (up to 70.0%), even the best model solves fewer than half of the scientific tasks (47.8%), and its success rate drops further when tasks span multiple applications (31.8%) or require real-time control (23.3%). Project page: https://terminalworld.ai/multimodal. Code and benchmark data are available at https://github.com/terminalworld/TerminalWorld-Multimodal.",
+  "mediaUrls": [
+   "https://cdn-uploads.huggingface.co/production/uploads/64fb128552e82dd432682b06/WiuRvdT5N_tW87bqbh_fU.png"
+  ],
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.00173.png",
+  "numComments": 1,
+  "submittedBy": {
+   "_id": "64fb128552e82dd432682b06",
+   "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/64fb128552e82dd432682b06/GYcOiwa4R3RrgcM2tSuV_.png",
+   "fullname": "Zhaoyang Chu",
+   "name": "chuzy",
+   "type": "user",
+   "isPro": false,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "followerCount": 5,
+   "isUserFollowing": false
+  },
+  "organization": {
+   "_id": "69f86cce1e8381974c45e5ad",
+   "name": "terminalworld",
+   "fullname": "Terminal World Labs",
+   "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/64fb128552e82dd432682b06/aWgIudWlLQ-vBfhjh4sig.png"
+  },
+  "isAuthorParticipating": false
+ }
+]

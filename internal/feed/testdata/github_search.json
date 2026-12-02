@@ -1,0 +1,638 @@
+{
+ "total_count": 3282,
+ "incomplete_results": false,
+ "items": [
+  {
+   "full_name": "QuixiAI/nvdriver",
+   "html_url": "https://github.com/QuixiAI/nvdriver",
+   "description": null,
+   "topics": [],
+   "stargazers_count": 4984,
+   "forks_count": 649,
+   "created_at": "2026-11-27T20:42:34Z",
+   "language": "Rust",
+   "fork": false,
+   "license": {
+    "key": "mit",
+    "name": "MIT License",
+    "spdx_id": "MIT",
+    "url": "https://api.github.com/licenses/mit",
+    "node_id": "MDc6TGljZW5zZTEz"
+   }
+  },
+  {
+   "full_name": "gary23w/f-ck_data_brokers",
+   "html_url": "https://github.com/gary23w/f-ck_data_brokers",
+   "description": "f*ck_data_brokers.py is a free, open-source Python script that sends opt-out and deletion requests to data brokers on your behalf.",
+   "topics": [
+    "ccpa",
+    "cli",
+    "data-brokers",
+    "data-deletion",
+    "gdpr",
+    "lgpd",
+    "mcp",
+    "mcp-server",
+    "opt-out",
+    "personal-data",
+    "pipeda",
+    "privacy",
+    "privacy-tools",
+    "python"
+   ],
+   "stargazers_count": 3891,
+   "forks_count": 378,
+   "created_at": "2026-11-26T17:53:07Z",
+   "language": "Python",
+   "fork": false,
+   "license": {
+    "key": "mit",
+    "name": "MIT License",
+    "spdx_id": "MIT",
+    "url": "https://api.github.com/licenses/mit",
+    "node_id": "MDc6TGljZW5zZTEz"
+   }
+  },
+  {
+   "full_name": "readmet3xt-lab/foxhound",
+   "html_url": "https://github.com/readmet3xt-lab/foxhound",
+   "description": "A compatibility layer that runs Xbox Series (GDK) executables on Windows: console Direct3D 12 and GPU shaders translated to PC Direct3D 12/DXIL, plus the console's memory, file, audio and input APIs. Developed and tested against one title so far; contains no game files.",
+   "topics": [],
+   "stargazers_count": 3088,
+   "forks_count": 469,
+   "created_at": "2026-11-26T21:26:45Z",
+   "language": "Rust",
+   "fork": false,
+   "license": {
+    "key": "gpl-3.0",
+    "name": "GNU General Public License v3.0",
+    "spdx_id": "GPL-3.0",
+    "url": "https://api.github.com/licenses/gpl-3.0",
+    "node_id": "MDc6TGljZW5zZTk="
+   }
+  },
+  {
+   "full_name": "sol1560/Captae",
+   "html_url": "https://github.com/sol1560/Captae",
+   "description": "Local media downloader and library for macOS, Windows and Linux, with a browser extension and an MCP server for AI assistants",
+   "topics": [
+    "browser-extension",
+    "downloader",
+    "mcp",
+    "media-library",
+    "rust",
+    "tauri",
+    "video-downloader",
+    "yt-dlp"
+   ],
+   "stargazers_count": 1740,
+   "forks_count": 221,
+   "created_at": "2026-11-26T17:28:47Z",
+   "language": "Rust",
+   "fork": false,
+   "license": {
+    "key": "agpl-3.0",
+    "name": "GNU Affero General Public License v3.0",
+    "spdx_id": "AGPL-3.0",
+    "url": "https://api.github.com/licenses/agpl-3.0",
+    "node_id": "MDc6TGljZW5zZTE="
+   }
+  },
+  {
+   "full_name": "Nwflower/Reims-Go",
+   "html_url": "https://github.com/Nwflower/Reims-Go",
+   "description": "Portable GPU-accelerated macOS VM launcher for Windows. \u5728X86 Windows \u5e73\u53f0\u4e0a\u8fd0\u884c\u5e26\u56fe\u5f62\u52a0\u901f\u7684 macOS \u865a\u62df\u673a",
+   "topics": [
+    "golang",
+    "gpu-acceleration",
+    "macos",
+    "qemu",
+    "reims-vgpu",
+    "virtual-machine",
+    "vulkan",
+    "wails",
+    "whpx",
+    "windows"
+   ],
+   "stargazers_count": 1684,
+   "forks_count": 154,
+   "created_at": "2026-11-28T10:38:22Z",
+   "language": "Go",
+   "fork": false,
+   "license": {
+    "key": "apache-2.0",
+    "name": "Apache License 2.0",
+    "spdx_id": "Apache-2.0",
+    "url": "https://api.github.com/licenses/apache-2.0",
+    "node_id": "MDc6TGljZW5zZTI="
+   }
+  },
+  {
+   "full_name": "beautifulrem/tdl-next",
+   "html_url": "https://github.com/beautifulrem/tdl-next",
+   "description": "A fast, resumable Telegram downloader, uploader and exporter, written in Rust. Command-line tool and full-screen TUI.",
+   "topics": [
+    "cli",
+    "downloader",
+    "file-transfer",
+    "mtproto",
+    "ratatui",
+    "resumable-download",
+    "rust",
+    "tdl",
+    "telegram",
+    "telegram-downloader",
+    "telegram-export",
+    "telegram-uploader",
+    "tui",
+    "uploader"
+   ],
+   "stargazers_count": 1663,
+   "forks_count": 33,
+   "created_at": "2026-11-26T17:00:03Z",
+   "language": "Rust",
+   "fork": false,
+   "license": {
+    "key": "agpl-3.0",
+    "name": "GNU Affero General Public License v3.0",
+    "spdx_id": "AGPL-3.0",
+    "url": "https://api.github.com/licenses/agpl-3.0",
+    "node_id": "MDc6TGljZW5zZTE="
+   }
+  },
+  {
+   "full_name": "lobomfz/VIctory-xmem",
+   "html_url": "https://github.com/lobomfz/VIctory-xmem",
+   "description": null,
+   "topics": [],
+   "stargazers_count": 1270,
+   "forks_count": 286,
+   "created_at": "2026-11-28T02:16:43Z",
+   "language": "Rust",
+   "fork": false,
+   "license": {
+    "key": "gpl-3.0",
+    "name": "GNU General Public License v3.0",
+    "spdx_id": "GPL-3.0",
+    "url": "https://api.github.com/licenses/gpl-3.0",
+    "node_id": "MDc6TGljZW5zZTk="
+   }
+  },
+  {
+   "full_name": "DoubleGhosty/cool_fox",
+   "html_url": "https://github.com/DoubleGhosty/cool_fox",
+   "description": "cool_fox: Leading CGBJ runtime continuation for GTA VI PC - Pareto residency, Wine/Vulkan fixes, FPS unlock, Port 5 CBV",
+   "topics": [],
+   "stargazers_count": 1254,
+   "forks_count": 526,
+   "created_at": "2026-11-26T08:48:31Z",
+   "language": "Rust",
+   "fork": false,
+   "license": {
+    "key": "gpl-3.0",
+    "name": "GNU General Public License v3.0",
+    "spdx_id": "GPL-3.0",
+    "url": "https://api.github.com/licenses/gpl-3.0",
+    "node_id": "MDc6TGljZW5zZTk="
+   }
+  },
+  {
+   "full_name": "Wangdev0/ebti",
+   "html_url": "https://github.com/Wangdev0/ebti",
+   "description": "Open-source market event engine. Solana, Robinhood Chain, and file imports become one record: who, action, asset, time, and a proof you can recompute.",
+   "topics": [
+    "blockchain",
+    "cli",
+    "cryptocurrency",
+    "defi",
+    "ethereum",
+    "market-data",
+    "open-source",
+    "solana",
+    "trading",
+    "typescript"
+   ],
+   "stargazers_count": 1160,
+   "forks_count": 132,
+   "created_at": "2026-11-30T16:12:36Z",
+   "language": "TypeScript",
+   "fork": false,
+   "license": {
+    "key": "mit",
+    "name": "MIT License",
+    "spdx_id": "MIT",
+    "url": "https://api.github.com/licenses/mit",
+    "node_id": "MDc6TGljZW5zZTEz"
+   }
+  },
+  {
+   "full_name": "gokayfem/glsl-studies",
+   "html_url": "https://github.com/gokayfem/glsl-studies",
+   "description": "454 procedural graphics studies in GLSL ES 3.00 for WebGL2, from woven cloth and animal fur to glacial terrain and atmospheric optics. Each study includes shader source and a rendered preview.",
+   "topics": [
+    "computer-graphics",
+    "fragment-shader",
+    "glsl",
+    "procedural-generation",
+    "procedural-materials",
+    "raymarching",
+    "shaders",
+    "signed-distance-functions",
+    "volume-rendering",
+    "webgl2"
+   ],
+   "stargazers_count": 1093,
+   "forks_count": 106,
+   "created_at": "2026-11-27T09:15:43Z",
+   "language": "GLSL",
+   "fork": false,
+   "license": {
+    "key": "mit",
+    "name": "MIT License",
+    "spdx_id": "MIT",
+    "url": "https://api.github.com/licenses/mit",
+    "node_id": "MDc6TGljZW5zZTEz"
+   }
+  },
+  {
+   "full_name": "ZiZc3/VI-Patch",
+   "html_url": "https://github.com/ZiZc3/VI-Patch",
+   "description": "VI patches for PS5",
+   "topics": [],
+   "stargazers_count": 1075,
+   "forks_count": 39,
+   "created_at": "2026-11-27T02:41:47Z",
+   "language": "C",
+   "fork": false,
+   "license": null
+  },
+  {
+   "full_name": "eikkapine/jaxe",
+   "html_url": "https://github.com/eikkapine/jaxe",
+   "description": "jaxe: Xbox Series compatibility layer, tuned for stable frame pacing. GPL-3.0.",
+   "topics": [],
+   "stargazers_count": 939,
+   "forks_count": 144,
+   "created_at": "2026-11-27T13:53:26Z",
+   "language": "Rust",
+   "fork": false,
+   "license": {
+    "key": "gpl-3.0",
+    "name": "GNU General Public License v3.0",
+    "spdx_id": "GPL-3.0",
+    "url": "https://api.github.com/licenses/gpl-3.0",
+    "node_id": "MDc6TGljZW5zZTk="
+   }
+  },
+  {
+   "full_name": "EchoStretch/kstuff-ng",
+   "html_url": "https://github.com/EchoStretch/kstuff-ng",
+   "description": null,
+   "topics": [],
+   "stargazers_count": 927,
+   "forks_count": 35,
+   "created_at": "2026-11-30T01:52:39Z",
+   "language": "C",
+   "fork": false,
+   "license": {
+    "key": "gpl-3.0",
+    "name": "GNU General Public License v3.0",
+    "spdx_id": "GPL-3.0",
+    "url": "https://api.github.com/licenses/gpl-3.0",
+    "node_id": "MDc6TGljZW5zZTk="
+   }
+  },
+  {
+   "full_name": "dazacode/vilauncher",
+   "html_url": "https://github.com/dazacode/vilauncher",
+   "description": "VILauncher: install, update and play community game projects. You bring your own game build.",
+   "topics": [
+    "game-tools",
+    "gta",
+    "launcher",
+    "rockstar",
+    "rockstar-games",
+    "rockstargames",
+    "rust",
+    "tauri",
+    "windows"
+   ],
+   "stargazers_count": 924,
+   "forks_count": 96,
+   "created_at": "2026-11-27T01:11:31Z",
+   "language": "Rust",
+   "fork": false,
+   "license": {
+    "key": "gpl-3.0",
+    "name": "GNU General Public License v3.0",
+    "spdx_id": "GPL-3.0",
+    "url": "https://api.github.com/licenses/gpl-3.0",
+    "node_id": "MDc6TGljZW5zZTk="
+   }
+  },
+  {
+   "full_name": "wespreadjam/openaeo",
+   "html_url": "https://github.com/wespreadjam/openaeo",
+   "description": null,
+   "topics": [],
+   "stargazers_count": 730,
+   "forks_count": 74,
+   "created_at": "2026-11-29T19:24:32Z",
+   "language": "Python",
+   "fork": false,
+   "license": {
+    "key": "mit",
+    "name": "MIT License",
+    "spdx_id": "MIT",
+    "url": "https://api.github.com/licenses/mit",
+    "node_id": "MDc6TGljZW5zZTEz"
+   }
+  },
+  {
+   "full_name": "antfu/img-auto-parallax",
+   "html_url": "https://github.com/antfu/img-auto-parallax",
+   "description": "An <img> drop-in WebComponent that brings any photo to life with depth and parallax effects, right on the device.",
+   "topics": [
+    "depth-estimation",
+    "photo-gallery",
+    "vgpu",
+    "webcomponents",
+    "webgl",
+    "webgpu"
+   ],
+   "stargazers_count": 699,
+   "forks_count": 23,
+   "created_at": "2026-11-30T07:59:14Z",
+   "language": "TypeScript",
+   "fork": false,
+   "license": {
+    "key": "mit",
+    "name": "MIT License",
+    "spdx_id": "MIT",
+    "url": "https://api.github.com/licenses/mit",
+    "node_id": "MDc6TGljZW5zZTEz"
+   }
+  },
+  {
+   "full_name": "paipiange/uncensored-nsfw-ai-zh",
+   "html_url": "https://github.com/paipiange/uncensored-nsfw-ai-zh",
+   "description": "\u65e0\u5ba1\u67e5 NSFW AI \u56fe\u50cf\u4e0e\u89c6\u9891\u5de5\u5177\u5bfc\u822a\uff08\u7b80\u4f53\u4e2d\u6587\u6c49\u5316\u7248\uff0c\u542b 54 \u6b3e\u5de5\u5177\u4e0e 8 \u6b3e\u7cbe\u9009\u6a21\u578b\u6559\u7a0b\uff0c18+\uff09",
+   "topics": [],
+   "stargazers_count": 683,
+   "forks_count": 146,
+   "created_at": "2026-12-01T11:45:03Z",
+   "language": "HTML",
+   "fork": false,
+   "license": {
+    "key": "mit",
+    "name": "MIT License",
+    "spdx_id": "MIT",
+    "url": "https://api.github.com/licenses/mit",
+    "node_id": "MDc6TGljZW5zZTEz"
+   }
+  },
+  {
+   "full_name": "sherwinvishesh/clara",
+   "html_url": "https://github.com/sherwinvishesh/clara",
+   "description": "Project management for software teams that work with coding agents. The board is Markdown in your repo; people use a CLI and a web board, agents use MCP.",
+   "topics": [
+    "agile",
+    "ai-agents",
+    "claude-code",
+    "cli",
+    "codex",
+    "coding-agents",
+    "developer-tools",
+    "git-worktree",
+    "kanban",
+    "markdown",
+    "mcp",
+    "model-context-protocol",
+    "project-management",
+    "typescript"
+   ],
+   "stargazers_count": 678,
+   "forks_count": 149,
+   "created_at": "2026-11-26T23:46:06Z",
+   "language": "TypeScript",
+   "fork": false,
+   "license": {
+    "key": "apache-2.0",
+    "name": "Apache License 2.0",
+    "spdx_id": "Apache-2.0",
+    "url": "https://api.github.com/licenses/apache-2.0",
+    "node_id": "MDc6TGljZW5zZTI="
+   }
+  },
+  {
+   "full_name": "HSgod/ps5-fpsunlocker-gta6",
+   "html_url": "https://github.com/HSgod/ps5-fpsunlocker-gta6",
+   "description": "Unlock FPS, enable FrameGen and fix Weather on Vice City for jailbroken PS5, better than ever before [.elf]",
+   "topics": [
+    "fix",
+    "fpsunlocker",
+    "gta6",
+    "gta6-weather",
+    "gtavi",
+    "ps5",
+    "ps5-payload",
+    "weather"
+   ],
+   "stargazers_count": 671,
+   "forks_count": 35,
+   "created_at": "2026-11-26T08:38:39Z",
+   "language": "C",
+   "fork": false,
+   "license": {
+    "key": "gpl-3.0",
+    "name": "GNU General Public License v3.0",
+    "spdx_id": "GPL-3.0",
+    "url": "https://api.github.com/licenses/gpl-3.0",
+    "node_id": "MDc6TGljZW5zZTk="
+   }
+  },
+  {
+   "full_name": "stonemillkeystone33/nsp-box-emulator-x64",
+   "html_url": "https://github.com/stonemillkeystone33/nsp-box-emulator-x64",
+   "description": "NSP Box, NSP Box Download Free Windows x64, NSP Box Pro Portable Studio Setup, Nsp Box Emulator",
+   "topics": [
+    "box",
+    "download",
+    "emulator",
+    "free",
+    "nsp",
+    "nsp-box",
+    "nsp-box-download",
+    "nsp-box-emulator",
+    "nsp-box-free",
+    "nsp-box-portable",
+    "nsp-box-pro",
+    "nsp-box-setup",
+    "portable",
+    "pro",
+    "setup",
+    "windows",
+    "x64"
+   ],
+   "stargazers_count": 660,
+   "forks_count": 12,
+   "created_at": "2026-11-30T20:31:14Z",
+   "language": "Python",
+   "fork": false,
+   "license": {
+    "key": "mit",
+    "name": "MIT License",
+    "spdx_id": "MIT",
+    "url": "https://api.github.com/licenses/mit",
+    "node_id": "MDc6TGljZW5zZTEz"
+   }
+  },
+  {
+   "full_name": "oatraven/pro-tools-audio-x64",
+   "html_url": "https://github.com/oatraven/pro-tools-audio-x64",
+   "description": "Pro Tools Audio, Pro Tools Audio Windows, Pro Tools Audio, Pro Tools",
+   "topics": [
+    "pro",
+    "pro-tools",
+    "pro-tools-2026",
+    "pro-tools-audio",
+    "pro-tools-audio-suite",
+    "pro-tools-audio-x64",
+    "pro-tools-full",
+    "pro-tools-portable",
+    "pro-tools-setup",
+    "pro-tools-vst3",
+    "pro-tools-windows",
+    "pro-tools-windows-download"
+   ],
+   "stargazers_count": 653,
+   "forks_count": 17,
+   "created_at": "2026-11-30T07:12:27Z",
+   "language": "Python",
+   "fork": false,
+   "license": {
+    "key": "mit",
+    "name": "MIT License",
+    "spdx_id": "MIT",
+    "url": "https://api.github.com/licenses/mit",
+    "node_id": "MDc6TGljZW5zZTEz"
+   }
+  },
+  {
+   "full_name": "Robbyant/lingbot-map-v2",
+   "html_url": "https://github.com/Robbyant/lingbot-map-v2",
+   "description": "LingBot-Map 2.0: Reconsolidatable Streaming 3D Reconstruction",
+   "topics": [
+    "3d-vision",
+    "reconstruction",
+    "slam"
+   ],
+   "stargazers_count": 630,
+   "forks_count": 24,
+   "created_at": "2026-11-26T10:17:03Z",
+   "language": "Python",
+   "fork": false,
+   "license": {
+    "key": "other",
+    "name": "Other",
+    "spdx_id": "NOASSERTION",
+    "url": null,
+    "node_id": "MDc6TGljZW5zZTA="
+   }
+  },
+  {
+   "full_name": "AttilaHuff/roblox-executor-x64",
+   "html_url": "https://github.com/AttilaHuff/roblox-executor-x64",
+   "description": "Roblox Executor, Roblox Roblox Executor PC, Roblox Keyless Luau Executor Cheat Hack, Roblox Executor Download",
+   "topics": [
+    "cheat",
+    "executor",
+    "hack",
+    "keyless",
+    "luau",
+    "luau-executor",
+    "roblox",
+    "roblox-download-pc",
+    "roblox-executor",
+    "roblox-executor-x64",
+    "roblox-keyless",
+    "roblox-roblox",
+    "roblox-roblox-executor",
+    "roblox-script",
+    "robloxexecutor",
+    "robloxexecutor-setup",
+    "script-executor",
+    "windows"
+   ],
+   "stargazers_count": 622,
+   "forks_count": 12,
+   "created_at": "2026-11-30T05:39:37Z",
+   "language": "Lua",
+   "fork": false,
+   "license": {
+    "key": "mit",
+    "name": "MIT License",
+    "spdx_id": "MIT",
+    "url": "https://api.github.com/licenses/mit",
+    "node_id": "MDc6TGljZW5zZTEz"
+   }
+  },
+  {
+   "full_name": "Root0ne/gguf-radar",
+   "html_url": "https://github.com/Root0ne/gguf-radar",
+   "description": "Checks LLM model files for hidden malware and poisoned chat templates without running them, and builds clean copies of GGUF files.",
+   "topics": [
+    "ai-security",
+    "gguf",
+    "llm-security",
+    "malware-analysis",
+    "safetensors",
+    "supply-chain-security",
+    "yara"
+   ],
+   "stargazers_count": 608,
+   "forks_count": 64,
+   "created_at": "2026-11-27T16:43:35Z",
+   "language": "Python",
+   "fork": false,
+   "license": {
+    "key": "mit",
+    "name": "MIT License",
+    "spdx_id": "MIT",
+    "url": "https://api.github.com/licenses/mit",
+    "node_id": "MDc6TGljZW5zZTEz"
+   }
+  },
+  {
+   "full_name": "egretprairie62787/solana-bot-cli",
+   "html_url": "https://github.com/egretprairie62787/solana-bot-cli",
+   "description": "Solana Bot Cli, Solana Bot Cli Windows, Solana Bot Cli, Solana",
+   "topics": [
+    "pumpfun",
+    "sniper-bot",
+    "solana",
+    "solana-2026",
+    "solana-bot",
+    "solana-bot-cli",
+    "solana-github",
+    "solana-portable",
+    "solana-pro",
+    "solana-sniper-bot",
+    "solana-trading-bot",
+    "solana-windows"
+   ],
+   "stargazers_count": 583,
+   "forks_count": 13,
+   "created_at": "2026-11-30T04:27:26Z",
+   "language": "TypeScript",
+   "fork": false,
+   "license": {
+    "key": "mit",
+    "name": "MIT License",
+    "spdx_id": "MIT",
+    "url": "https://api.github.com/licenses/mit",
+    "node_id": "MDc6TGljZW5zZTEz"
+   }
+  }
+ ]
+}

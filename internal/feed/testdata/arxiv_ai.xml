@@ -1,0 +1,144 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns="http://www.w3.org/2005/Atom" xml:lang="en-us">
+  <id>http://rss.arxiv.org/atom/cs.AI+cs.LG+cs.CL+cs.CV+cs.RO+stat.ML</id>
+  <title>cs.AI, cs.LG, cs.CL, cs.CV, cs.RO, stat.ML updates on arXiv.org</title>
+  <updated>2026-12-02T09:30:46.074674+00:00</updated>
+  <link href="http://rss.arxiv.org/atom/cs.AI+cs.LG+cs.CL+cs.CV+cs.RO+stat.ML" rel="self" type="application/atom+xml"/>
+  <subtitle>cs.AI, cs.LG, cs.CL, cs.CV, cs.RO, stat.ML updates on the arXiv.org e-print archive.</subtitle>
+  <entry>
+    <id>oai:arXiv.org:2612.00002v1</id>
+    <title>Slate-ANN: A Scalable Locality-Aware Traversal Engine for Disk-Backed Approximate Nearest Neighbor Search</title>
+    <updated>2026-12-02T09:30:46.074767+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.00002"/>
+    <summary>arXiv:2612.00002v1 Announce Type: new 
+Abstract: Approximate nearest-neighbor (ANN) search is a core component of retrieval-augmented generation, recommendation, and semantic search. Widely used graph-based methods such as HNSW achieve high recall and low latency when indexes and vectors reside in memory, but their memory requirements can limit deployment at large scale and on resource-constrained devices. Moreover, conventional graph search optimizes traversal efficiency without explicitly accounting for heterogeneous storage-access costs, which can dominate latency when vectors are stored on secondary storage.
+  We present Slate-ANN, a disk-backed ANN engine implemented from scratch in Rust and designed around storage-aware query execution. Slate-ANN combines a sequential block layout, an elevator-style I/O scheduler, graph-aware relabeling, narrow on-disk vector representations (float16 and int8), and a product-quantization fetch gate to reduce expensive storage accesses while preserving retrieval quality.
+  On SIFT1M, containing one million 128-dimensional vectors, Slate-ANN keeps an approximately 247 MB graph resident in memory and streams approximately 132 MB of int8-quantized vectors from disk, achieving 0.97 recall. In comparison, FAISS HNSW uses approximately 660 MB of memory and achieves 0.9988 recall, while FAISS IVF-PQ uses approximately 90 MB but achieves 0.589 recall. We further observe that an identical query workload can run approximately 4000 times slower from cold disk than from warm memory despite unchanged traversal counts, demonstrating that graph traversal metrics alone are insufficient predictors of latency for disk-backed ANN. These results motivate storage-aware ANN designs for large-scale and on-device retrieval, where memory capacity is constrained and shared with increasingly large local models.</summary>
+    <category term="cs.LG"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>Anirudh Ganesh</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2612.00003v1</id>
+    <title>Sparse Autoencoders Find Causal, Lineage-Specific Context Features in Chromatin Foundation Models</title>
+    <updated>2026-12-02T09:30:46.074863+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.00003"/>
+    <summary>arXiv:2612.00003v1 Announce Type: new 
+Abstract: Sparse autoencoders (SAEs) have produced important insights in language model interpretability, but their utility on transformers trained on scientific data remains underexplored. We extend the SAE-plus-causal-intervention toolkit to an epigenomics foundation model, EpiBERT, and ask whether it internally encodes a biologically meaningful contrast: in vitro (cell line) vs. in vivo (primary tissue) chromatin context. We train layer-wise Sparse Autoencoders with BatchTopK activations across six matched ATAC-seq conditions spanning blood, liver, and lymph lineages, introduce the Context Divergence Score---a contrastive $t$-statistic applicable to any probed transformer---to identify context-specific features, and validate them through causal ablation, linear context-steering, and three-level biological annotation (ChromHMM, HOMER, GO:BP). We find a depth-stratified context representation: context-specific features grow 3.8-fold from early to late layer (57 $\to$ 215 Bonferroni-significant), mirroring the late-layer concentration of high-level features in language model SAEs. Causal ablation of CDS-selected features yields a large effect, context-steering closes 11.2% of the prediction gap at $4.5{\times}$ above random, and biological annotation grounds the discovered features in lineage-defining transcription factors. These results demonstrate that the SAE methodology transfers cleanly from language to genomics, and that CDS provides a general primitive for identifying contrastive concepts in any probed transformer. Code is available at https://github.com/nicoleching515/gene_expression_predictions</summary>
+    <category term="cs.LG"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://arxiv.org/licenses/nonexclusive-distrib/1.0/</dc:rights>
+    <dc:creator>Nicole Ching, Ayushi Mehrotra</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2612.00004v1</id>
+    <title>Awareness-Enabled Physics for Missing-Mechanism Discovery in Battery Ageing Dynamics</title>
+    <updated>2026-12-02T09:30:46.074909+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.00004"/>
+    <summary>arXiv:2612.00004v1 Announce Type: new 
+Abstract: Accurate prediction of battery ageing is limited not only by parameter uncertainty, but also by physical mechanisms that are absent from the governing model and progressively emerge during long-term operation. Existing physics-informed learning approaches generally operate within prescribed physical structures and therefore have limited capability to determine when and how those structures should evolve. Here we introduce an Awareness-enabled Associative Physics Network (A2PN), in which model mismatch generates node-wise Awareness across the electrochemical domain. The adaptive dynamics of Awareness provide the fundamental state through which the model senses structural insufficiency and initiates autonomous physical adaptation. On a slower cycle-level timescale, Awareness-induced physical evidence drives autonomous competition among candidate mechanisms and enables cognition of the dominant ageing process, while information accumulated from multiple batteries is progressively consolidated into transferable cross-battery memory. Without prescribing the evolution of the missing degradation source a priori, the resulting electrochemical model generalizes across batteries with terminal SoH spanning approximately 0.8 to 0.2. Using only the first 100 cycles for initialization, the A2PN reproduces the subsequent SoH trajectories of 47 validation batteries with a mean prediction error of 0.016. Finally, deployment on a resource-constrained edge platform demonstrates the feasibility of online operation. These results establish a pathway towards physical models that can sense their own insufficiency, autonomously identify missing ageing mechanisms and progressively evolve their governing representation during operation.</summary>
+    <category term="cs.AI"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>Wei Li, Wei Zhang, Bei-er Jia</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2612.00005v1</id>
+    <title>SURMA-Flow: A Deep Learning Rectified-Flow Rainfall Prior with Gauge and Satellite Guidance for 5-km Daily Analysis over Bangladesh</title>
+    <updated>2026-12-02T09:30:46.074949+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.00005"/>
+    <summary>arXiv:2612.00005v1 Announce Type: new 
+Abstract: Daily rainfall analyses for Bangladesh must reconcile coarse gauge analyses, satellite retrievals and two uneven national gauge networks. SURMA-Flow (Score-guided Unified Rainfall Modeling and Assimilation with Rectified Flow) separates a learned rainfall prior from observation assimilation. The prior is a conditional rectified-flow U-Net trained on 1981-2018 CHIRPS fields given CPC precipitation, ERA5 atmospheric state, terrain and season. At analysis time the weights are frozen and each sampling step is nudged by a joint likelihood of Bangladesh Meteorological Department (BMD) and Bangladesh Water Development Board (BWDB) gauges and 0.4-degree IMERG area means, producing 30-member ensembles on a 0.05-degree grid. We evaluate the whole generated test archive, 489 dates in the 2021-2024 wet seasons, at 132 gauges withheld from assimilation (29,401 station-days). Assimilation reduces fair continuous ranked probability score from 8.77 to 6.26 mm/day and RMSE from 20.8 to 17.1 mm/day. On identical station-days the analysis RMSE is 12%, 28% and 30% lower than native 0.1-degree IMERG, same-day CPC and CHIRPS, and it is the most accurate estimate at 83% of gauges, in every year, and for monthly and seasonal means; its ensemble is also more informative than direct interpolation of the assimilated gauges (CRPS 33% lower). The verification gauges are excluded only from SURMA-Flow: CPC, CHIRPS and IMERG all use gauge data and may already contain them. The ensemble is too narrow (72.7% coverage of a nominal 90% interval) and heavy rain is underestimated, as in all the products compared.</summary>
+    <category term="cs.LG"/>
+    <category term="physics.ao-ph"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>Abdullah A. Fahad, Mizanur Rahman, Torikul Islam Sanjid, Soelem Aafnan Bhuiyan, Md Jamal Uddin Khan</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2612.00006v1</id>
+    <title>Lebesgue Integral-based Shape Vector Descriptors with Applications to GPS-Denied UAV Localization</title>
+    <updated>2026-12-02T09:30:46.074990+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.00006"/>
+    <summary>arXiv:2612.00006v1 Announce Type: new 
+Abstract: Map-based localization of a UAV without GPS compares a descriptor computed from the onboard view with the descriptors of a reference map. Let $\Omega,\mathcal{O}\subset\mathbb{R}^d$ be bounded sets, the environment and the obstacles. At a point $x^*\in\Omega\setminus\mathcal{O}$ we define a shape vector $W(x^*)$ whose components are Lebesgue integrals of a weight function over the parts of a fixed partition of a neighborhood of $x^*$ that are visible from $x^*$. Under two hypotheses, continuous observability and local Lipschitz continuity of the visible set in the symmetric-difference measure, we prove that $x^*\mapsto W(x^*)$ is lower semicontinuous, continuous and locally Lipschitz, and we give $L^p$ bounds. Both hypotheses hold at every point of $\Omega\setminus\mathcal{O}$ when $\Omega$ and $\mathcal{O}$ are finite unions of polygons, which is the case for building maps. We also prove that refining the partition makes the cell-averaged descriptor converge in $L^p$ to the exact shape density, so two configurations that differ on a set of positive measure are eventually distinguished. With a uniform weight the descriptor reduces to an existing polygon-based descriptor, and a decaying weight separates configurations that the uniform weight cannot. On aerial imagery near Gia Dinh Park, Ho Chi Minh City, refining the partition reduces the average number of matching candidates from 3.42 to 2.83 while the true building stays among the candidates.</summary>
+    <category term="cs.CV"/>
+    <category term="cs.LG"/>
+    <category term="cs.RO"/>
+    <category term="eess.IV"/>
+    <category term="math.FA"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>Phan Thanh An, Pham Thanh Huu, Duong Xuan Vinh, Anh-Dung Tran</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2612.00007v1</id>
+    <title>Evaluating Mars 2.0 Across Past and Present Climates: Interpolation, Extrapolation, and Reanalysis</title>
+    <updated>2026-12-02T09:30:46.075035+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.00007"/>
+    <summary>arXiv:2612.00007v1 Announce Type: new 
+Abstract: Deep-learning emulators of planetary atmospheres are usually evaluated under conditions similar to those used for training, but their generalization to different climate regimes is largely untested. Early Mars provides a useful test case, as its obliquity varied by tens of degrees and produced distinct climate regimes that can be reproduced with a global climate model. We evaluate Mars 2.0, a HEALPix U-Net surrogate of the Generic Planetary Climate Model in an early-Mars configuration, under four test cases: in-domain, interpolation to a withheld obliquity, extrapolation beyond the training range, and transfer to present-day Mars by fine-tuning on the OpenMARS reanalysis. In-domain, autoregressive rollout error is comparable to the GCM's own internal-variability level, while the model also generalizes well when interpolating and extrapolating across different obliquity-driven climate regimes, with surface-temperature seasonal damping emerging as the primary out-of-distribution error. Fine-tuning on reanalysis equivalent to 8% of the pretraining data produces stable rollouts for nearly six held-out Mars years and reproduces the annual surface-temperature cycle to 1% in amplitude and 0.4{\deg} in phase.</summary>
+    <category term="cs.LG"/>
+    <category term="astro-ph.EP"/>
+    <category term="astro-ph.IM"/>
+    <category term="physics.ao-ph"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://arxiv.org/licenses/nonexclusive-distrib/1.0/</dc:rights>
+    <dc:creator>Kartik Karpenko, Karthik Kashinath, Thorsten Kurth, James W. Head III</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2502.01071v1</id>
+    <title>Scalable, Training-Free Visual Language Robotics: A Modular Multi-Model Framework for Consumer-Grade GPUs</title>
+    <updated>2026-12-02T09:30:46.136454+00:00</updated>
+    <link href="https://arxiv.org/abs/2502.01071"/>
+    <summary>arXiv:2502.01071v1 Announce Type: cross 
+Abstract: The integration of language instructions with robotic control, particularly through Vision Language Action (VLA) models, has shown significant potential. However, these systems are often hindered by high computational costs, the need for extensive retraining, and limited scalability, making them less accessible for widespread use.
+  In this paper, we introduce SVLR (Scalable Visual Language Robotics), an open-source, modular framework that operates without the need for retraining, providing a scalable solution for robotic control. SVLR leverages a combination of lightweight, open-source AI models including the Vision-Language Model (VLM) Mini-InternVL, zero-shot image segmentation model CLIPSeg, Large Language Model Phi-3, and sentence similarity model all-MiniLM to process visual and language inputs. These models work together to identify objects in an unknown environment, use them as parameters for task execution, and generate a sequence of actions in response to natural language instructions. A key strength of SVLR is its scalability. The framework allows for easy integration of new robotic tasks and robots by simply adding text descriptions and task definitions, without the need for retraining. This modularity ensures that SVLR can continuously adapt to the latest advancements in AI technologies and support a wide range of robots and tasks.
+  SVLR operates effectively on an NVIDIA RTX 2070 (mobile) GPU, demonstrating promising performance in executing pick-and-place tasks. While these initial results are encouraging, further evaluation across a broader set of tasks and comparisons with existing VLA models are needed to assess SVLR's generalization capabilities and performance in more complex scenarios.</summary>
+    <category term="cs.RO"/>
+    <category term="cs.LG"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>cross</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <arxiv:journal_reference>2025 IEEE/SICE International Symposium on System Integration</arxiv:journal_reference>
+    <dc:creator>Marie Samson, Bastien Muraccioli, Fumio Kanehiro</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2507.01246v2</id>
+    <title>Quantum Machine Learning for State Tomography Using Classical Data</title>
+    <updated>2026-12-02T09:30:46.136489+00:00</updated>
+    <link href="https://arxiv.org/abs/2507.01246"/>
+    <summary>arXiv:2507.01246v2 Announce Type: cross 
+Abstract: Reconstructing quantum states from measurement data represents a formidable challenge in quantum information science, especially as system sizes grow beyond the reach of traditional tomography methods. While recent studies have explored quantum machine learning (QML) for quantum state tomography (QST), nearly all rely on idealized assumptions, such as direct access to the unknown quantum state as quantum data input, which are incompatible with current hardware constraints. In this work, we present a QML-based tomography protocol that operates entirely on classical measurement data and is fully executable on noisy intermediate-scale quantum (NISQ) devices. Our approach employs a variational quantum circuit trained to reconstruct quantum states based solely on measurement outcomes. We test the method in simulation, achieving high-fidelity reconstructions of diverse quantum states, including GHZ states, spin chain ground states, and states generated by random circuits. The protocol is then validated on quantum hardware from IBM and IonQ. Additionally, we demonstrate accurate tomography is possible using incomplete measurement bases, a crucial step towards scaling up our protocol. Our results in various scenarios illustrate successful state reconstruction with fidelity reaching 90% or higher. To our knowledge, this is the first QML-based tomography scheme that has been implemented on real quantum processors using exclusively classical measurements. This work establishes the feasibility of QML-based tomography on current quantum platforms and offers a scalable pathway for practical quantum state reconstruction.</summary>
+    <category term="quant-ph"/>
+    <category term="cs.LG"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>cross</arxiv:announce_type>
+    <dc:rights>http://arxiv.org/licenses/nonexclusive-distrib/1.0/</dc:rights>
+    <arxiv:journal_reference>Quantum Mach. Intell. 8, 40 (2026)</arxiv:journal_reference>
+    <arxiv:DOI>10.1007/s42484-026-00345-0</arxiv:DOI>
+    <dc:creator>Shabnam Jabeen, Dmytro Kurdydyk, Aadi Palnitkar, Mihir Talati, Jeffrey Yan, Jinghong Yang</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2402.03941v5</id>
+    <title>Discovering and Reasoning of Causality in the Hidden World with Large Language Models</title>
+    <updated>2026-12-02T09:30:46.143272+00:00</updated>
+    <link href="https://arxiv.org/abs/2402.03941"/>
+    <summary>arXiv:2402.03941v5 Announce Type: replace 
+Abstract: Revealing hidden causal variables alongside the underlying causal mechanisms is essential to the development of science. Despite the progress in the past decades, existing practice in causal discovery (CD) heavily relies on high-quality measured variables, which are usually given by human experts. In fact, the lack of well-defined high-level variables behind unstructured data has been a longstanding roadblock to a broader real-world application of CD. This procedure can naturally benefit from an automated process that can suggest potential hidden variables in the system. Interestingly, Large language models (LLMs) are trained on massive observations of the world and have demonstrated great capability in processing unstructured data. To leverage the power of LLMs, we develop a new framework termed Causal representatiOn AssistanT (COAT) that incorporates the rich world knowledge of LLMs to propose useful measured variables for CD with respect to high-value target variables on their paired unstructured data. Instead of directly inferring causality with LLMs, COAT constructs feedback from intermediate CD results to LLMs to refine the proposed variables. Given the target variable and the paired unstructured data, we first develop COAT-MB that leverages the predictivity of the proposed variables to iteratively uncover the Markov Blanket of the target variable. Built upon COAT-MB, COAT-PAG further extends to uncover a more complete causal graph, i.e., Partial Ancestral Graph, by iterating over the target variables and actively seeking new high-level variables. Moreover, the reliable CD capabilities of COAT also extend the debiased causal inference to unstructured data by discovering an adjustment set. We establish theoretical guarantees for the CD results and verify their efficiency and reliability across realistic benchmarks and real-world case studies.</summary>
+    <category term="cs.LG"/>
+    <category term="cs.AI"/>
+    <category term="stat.ME"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>replace</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>Chenxi Liu, Yongqiang Chen, Tongliang Liu, Mingming Gong, James Cheng, Bo Han, Kun Zhang</dc:creator>
+  </entry>
+</feed>

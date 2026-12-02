@@ -1,0 +1,139 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns="http://www.w3.org/2005/Atom" xml:lang="en-us">
+  <id>http://rss.arxiv.org/atom/hep-th+hep-ph+gr-qc+quant-ph+cond-mat+astro-ph+physics</id>
+  <title>hep-th, hep-ph, gr-qc, quant-ph, cond-mat, astro-ph, physics updates on arXiv.org</title>
+  <updated>2026-12-02T13:11:22.263462+00:00</updated>
+  <link href="http://rss.arxiv.org/atom/hep-th+hep-ph+gr-qc+quant-ph+cond-mat+astro-ph+physics" rel="self" type="application/atom+xml"/>
+  <subtitle>hep-th, hep-ph, gr-qc, quant-ph, cond-mat, astro-ph, physics updates on the arXiv.org e-print archive.</subtitle>
+  <entry>
+    <id>oai:arXiv.org:2612.00001v1</id>
+    <title>A Current Sheet With Reconnection Signatures at a Magnetosheath Jet-Driven Bow Wave</title>
+    <updated>2026-12-02T13:11:22.263563+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.00001"/>
+    <summary>arXiv:2612.00001v1 Announce Type: new 
+Abstract: High-speed jets are dynamic pressure enhancements in planetary magnetosheaths that carry energy, modify magnetic field topology, and may facilitate particle energization. These jets can generate bow waves by compressing ambient plasma at their leading edges. However, the effects of jet-driven bow waves on magnetosheath current sheet properties and associated particle energization remain unclear. In this paper, Magnetospheric Multiscale (MMS) observations reveal a high-speed jet in Earth's magnetosheath that drives an earthward bow wave at its leading edge. In the compressed foot region of this bow wave, we identify a current sheet showing ion-coupled magnetic reconnection signatures, including electron and ion flows, electron energization, Ohmic heating, Hall field signatures, and rapid changes in magnetic topology and electron velocity distribution functions. These results shed new light on the role of jet-driven magnetosonic compression in thin current sheet formation, reconnection-related energy conversion, and particle energization in planetary sheath regions and compressed solar wind.</summary>
+    <category term="physics.space-ph"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://arxiv.org/licenses/nonexclusive-distrib/1.0/</dc:rights>
+    <dc:creator>Wanxin Ouyang, Binbin Tang, Zhongwei Yang, Shimou Wang, Wence Jiang, Tianran Sun, Hui Li, Xiaocheng Guo, Jiuqi Ma, Rongsheng Wang, Chi Wang</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2612.00015v1</id>
+    <title>Semi-Cartan Supergeometry for Four-Dimensional Supergravity</title>
+    <updated>2026-12-02T13:11:22.263659+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.00015"/>
+    <summary>arXiv:2612.00015v1 Announce Type: new 
+Abstract: A restricted class of reductive Cartan supergeometries in which the isotropy subgroup coincides with the underlying even subgroup is considered and termed semi-Cartan supergeometry. For $\mathbf G=\mathrm{OSp}(\mathcal N\vert4)$ with even isotropy $\mathbf H=\mathrm{Sp}(4,\mathbb R)\times\mathrm O(\mathcal N)$, the exceptional isomorphism $\mathfrak{sp}(4,\mathbb R)\cong\mathfrak{so}(2,3)$ permits an explicit spinor-matrix description with a purely odd base modeled on $\mathbf G/\mathbf H$. The fermionic soldering form $\boldsymbol\Psi$ then contributes quadratically to the even part of the Cartan curvature, while the Cartan torsion is given by its covariant derivative. After supplying a four-dimensional spacetime realization and a Lorentz reduction, a fixed-insertion curvature pairing yields the MacDowell--Mansouri gravitational and gravitino action. Its component terms are derived directly from matrix contractions, and the additional sectors required for $\mathcal N=2,4$ supergravity are identified. The construction recovers minimal $\mathcal N=1$ AdS supergravity and clarifies the geometric requirements for possible higher-dimensional extensions.</summary>
+    <category term="hep-th"/>
+    <category term="gr-qc"/>
+    <category term="math-ph"/>
+    <category term="math.MP"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://arxiv.org/licenses/nonexclusive-distrib/1.0/</dc:rights>
+    <dc:creator>Chen-Hsu Chien</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2612.00017v1</id>
+    <title>Minimal discontinuous SLIP model for asymmetric human running gaits</title>
+    <updated>2026-12-02T13:11:22.263707+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.00017"/>
+    <summary>arXiv:2612.00017v1 Announce Type: new 
+Abstract: In this paper, we present a modified mathematical model for human running gaits. Our model is based on the spring-loaded inverted pendulum model (SLIP), but with modifications that allow for asymmetry in stable solutions. Asymmetry is defined here as distinct touchdown and take-off angles with respect to the vertical axis during running. Natural running is characterized by such asymmetry. Because the original SLIP model has symmetries linked with conservation laws, stable asymmetric solutions have not been found to occur within a feasible parameter range for such a system. The model we propose here successfully allows us to obtain solutions that describe running more accurately. We believe that this model may be used to approximate the musculoskeletal stiffness of runners during the stance phase. The two proposed models are characterized by discontinuous nonlinearities. Numerical investigations of our models were performed, and parameter fitting against experimental data was used to choose an appropriately calibrated model for asymmetric human running gaits.</summary>
+    <category term="physics.class-ph"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://arxiv.org/licenses/nonexclusive-distrib/1.0/</dc:rights>
+    <dc:creator>Piotr Kowalczyk, Zofia Wr\'oblewska</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2612.00023v1</id>
+    <title>The Maxwell equations on Myers--Perry spacetimes: The Schwarzschild--Tangherlini case</title>
+    <updated>2026-12-02T13:11:22.263746+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.00023"/>
+    <summary>arXiv:2612.00023v1 Announce Type: new 
+Abstract: The present work initiates a series of papers proving uniform boundedness and decay of solutions to the Maxwell equations on $(4+1)$-dimensional Myers--Perry black hole exteriors.
+  In this first work of the series, we derive the Maxwell equations on Myers--Perry spacetimes, whose geometry is characterised by their mass $\mu$ and rotational parameters $a,b$. The equations are formulated for components of the Maxwell tensor relative to the algebraically special frame of the Myers--Perry metric, with the unknowns treated as tensorial quantities associated with a non-integrable horizontal distribution. Contrary to Kerr spacetimes, on which the extremal Maxwell components decouple into Teukolsky equations, none of the Maxwell components is known to decouple from the rest of the system. The analytical difficulties originating from the lack of decoupling are the main novelty of the problem and will be addressed in the sequel of the series. As a primer, in this work we specialise the derived system of equations to the Schwarzschild--Tangherlini ($a=b=0$) case and prove uniform boundedness and decay of solutions. While the decoupling of the extremal Maxwell components already fails in this case, the middle Maxwell components decouple into wave-like equations and can be analysed independently from the rest of the system.</summary>
+    <category term="gr-qc"/>
+    <category term="math-ph"/>
+    <category term="math.AP"/>
+    <category term="math.MP"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>Pierfrancesco Martini</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2612.00024v1</id>
+    <title>Multicomponent detection of the 7 September Forbush decrease and its contrast with the preceding geomagnetic disturbance</title>
+    <updated>2026-12-02T13:11:22.263786+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.00024"/>
+    <summary>arXiv:2612.00024v1 Announce Type: new 
+Abstract: We investigate why the geomagnetic disturbance on 6 September 2025 produced only weak or ambiguous cosmic- ray modulation, whereas a substantially stronger multicomponent particle depression developed on 7 September. One- minute measurements from the Aragats and Nor Amberd neutron monitors, simultaneous neutron- and penetrating- muon- sensitive selections from the Aragats SEVAN detector system, additional ASNT particle channels, the East- European SEVAN network, and the Aragats magnetometer were compared with NASA OMNI solar- wind data and CME information. On 6 September, the local geomagnetic field underwent large changes, but the particle records did not show a comparably clear, network- wide decrease. On 7 September, a coherent depression was observed across neutron-, muon-, charged-, neutral particle channels. Nor Amberd and Aragats neutron monitors reached broad minima at 06:13 and 06:23 UT, respectively; the SEVAN Aragats 100 channel and the penetrating- muon detector reached minima near 06:24 UT. Moussala reached its minimum near 07: 06 UT in the 010 channel, while other European stations showed different minimum times. The particle minimum preceded the local geomagnetic BX minimum near 08:16 UT by approximately two hours. Solar- wind data indicate that the 6 September disturbance developed during the interaction of a coronal- hole high- speed stream with a CME shock/sheath, whereas the stronger 7 September depression occurred after entry into a low- density, enhanced, smoothly rotating magnetic- field interval consistent with a magnetic cloud. These observations demonstrate that the intensity and timing of ground-level cosmic-ray modulation cannot be inferred from the magnitude of the preceding local geomagnetic disturbance alone.</summary>
+    <category term="physics.space-ph"/>
+    <category term="astro-ph.SR"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>T. Karapetyan, A. Chilingarian, B. Sargsyan</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2612.00026v1</id>
+    <title>Interfacial Solvation as an Information Channel: An Information-Theoretic Framework for Surface State Inference</title>
+    <updated>2026-12-02T13:11:22.263829+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.00026"/>
+    <summary>arXiv:2612.00026v1 Announce Type: new 
+Abstract: Interfacial solvent structure reflects the physicochemical properties of a surface, but the amount of information carried by this response and the reliability with which the underlying surface state can be inferred have not been formulated within a unified probabilistic framework. Here, we treat interfacial solvation as an information channel and a Bayesian inverse problem. Using all-atom molecular dynamics simulations of positively and negatively charged graphene in six solvents, we develop an information-theoretic framework for inferring surface charge sign from solvent orientation. After coarse-graining the molecular orientation into an up/down variable, we represent the surface-to-solvent mapping as a binary asymmetric channel, quantify information transmission by mutual information, and recover the surface state by maximum a posteriori decoding. We find that mutual information increases with surface charge density magnitude for all solvents but varies significantly with solvent identity, ranging from 0.301 bits for water to 0.845 bits for dimethyl sulfoxide at 0.20 C/m2. Interestingly, solvent rankings change with charge density and cannot be explained by molecular dipole moment alone. Also, binary coarse-graining retains 77-98% of the surface charge sign information in the original orientational distributions at the highest charge density. Moreover, observations from multiple interfacial molecules progressively reduce the decoding error.</summary>
+    <category term="cond-mat.soft"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by-nc-nd/4.0/</dc:rights>
+    <dc:creator>Myongin Oh, Changin Oh</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2406.11947v2</id>
+    <title>Analytical approximations as close as desired to special functions</title>
+    <updated>2026-12-02T13:11:22.319373+00:00</updated>
+    <link href="https://arxiv.org/abs/2406.11947"/>
+    <summary>arXiv:2406.11947v2 Announce Type: cross 
+Abstract: We present a method for constructing global analytical expressions that approximate a function over its entire range. These approximations not only mirror the original function as accurately as desired, but are purposefully created to possess features that the original function lacks. This is particularly useful for functions that lack closed form and are defined by integrals or infinite series. Replacing these definitions with simple analytical expressions enables in-depth qualitative analysis and replaces the current methods of evaluation. We demonstrate this procedure by providing replacements for a variety of pivotal functions in physics and cosmology including the pressure and density of quantum gas, the one-loop correction in thermal field theory, common polylog functions, and the error function.</summary>
+    <category term="hep-ph"/>
+    <category term="hep-th"/>
+    <category term="math-ph"/>
+    <category term="math.MP"/>
+    <category term="physics.comp-ph"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>cross</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>Aviv Orly</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:2607.23992v2</id>
+    <title>JWST/NIRCam Imaging of Young Stellar Objects. IV. Detailed Imaging of the Protoplanetary Disk around TW Hya</title>
+    <updated>2026-12-02T13:11:22.319411+00:00</updated>
+    <link href="https://arxiv.org/abs/2607.23992"/>
+    <summary>arXiv:2607.23992v2 Announce Type: cross 
+Abstract: As the nearest protoplanetary disk to Earth ($d = 60.14$ pc), TW Hya is one of the most studied protoplanetary disks and a critical benchmark for testing planet formation theories. We present high-contrast coronagraphic imaging of the TW Hya disk from JWST/NIRCam across four filters (F187N, F200W, F356W, and F444W). We detect the disk's scattered-light emission in F200W, F356W, and F444W. An elliptical fit to the disk image yields an average inclination of $i = 8.74^{+1.03}_{-0.94}$ degrees and a position angle of $\mathrm{PA} = 75.62^{+7.86}_{-6.56}$ degrees. We find tentative evidence for radial variations in these parameters, a trend consistent with a disk warp. Our companion search yields no new detections, placing the lowest mass limits yet on companions that might be responsible for carving out the dust gap. Assuming no local extinction and a system age of 10 Myr, the F444W data are sensitive to masses down to $\sim 0.4\,M_{\rm Jup}$ at separations of $1$ arcsec ($\sim 60$ AU). Accounting for local disk extinction analogous to the AS 209 system, our limits reach sub-Jupiter masses beyond $2$ arcsec. Furthermore, our analysis provides a detailed view of a previously detected feature in the outer disk at $\sim 120$ AU, confirming its morphology as a distinct bifurcation structure. This feature may indicate the presence of complex substructures arising from dynamical planet-disk interactions. These results demonstrate JWST's ability to characterize the architecture of protoplanetary disks and constrain the properties of forming worlds.</summary>
+    <category term="astro-ph.EP"/>
+    <category term="astro-ph.IM"/>
+    <category term="astro-ph.SR"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>cross</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>Yu-Chia Lin (Department of Astronomy and Steward Observatory, University of Arizona, Tucson, USA, Department of Physics, University of Arizona, Tucson, USA), Jarron Leisenring (Department of Astronomy and Steward Observatory, University of Arizona, Tucson, USA), Schuyler G. Wolff (Department of Astronomy and Steward Observatory, University of Arizona, Tucson, USA), Justin Hom (Department of Astronomy and Steward Observatory, University of Arizona, Tucson, USA), Kellen Lawson (Center for Space Sciences and Technology, University of Maryland, Baltimore County, Baltimore, USA, Center for Research and Exploration in Space Science and Technology, NASA Goddard Space Flight Center, Greenbelt, USA), Ewan S. Douglas (Department of Astronomy and Steward Observatory, University of Arizona, Tucson, USA), George Rieke (Department of Astronomy and Steward Observatory, University of Arizona, Tucson, USA), Gabriele Cugno (Department of Astrophysics, University of Z\"urich, Z\"urich, Switzerland, Department of Astronomy, University of Michigan, Ann Arbor, USA), John Debes (Space Telescope Science Institute, Baltimore, USA), Ruobing Dong (Kavli Institute for Astronomy and Astrophysics, Peking University, Beijing, People's Republic of China, Department of Physics and Astronomy, University of Victoria, Victoria, Canada), Doug Johnstone (Department of Physics and Astronomy, University of Victoria, Victoria, Canada, NRC Herzberg Astronomy and Astrophysics, Victoria, Canada), Camryn Mullin (Department of Physics and Astronomy, University of Victoria, Victoria, Canada), Taylor L. Tobin (Department of Astronomy, University of Michigan, Ann Arbor, USA), Kevin R. Wagner (Department of Astronomy and Steward Observatory, University of Arizona, Tucson, USA), Thomas P. Greene (IPAC, California Institute of Technology, Pasadena, USA), Michael R. Meyer (Department of Astronomy, University of Michigan, Ann Arbor, USA), Marcia Rieke (Department of Astronomy and Steward Observatory, University of Arizona, Tucson, USA)</dc:creator>
+  </entry>
+<entry>
+    <id>oai:arXiv.org:1811.12309v3</id>
+    <title>Ball Lightning as a Hot, Highly Charged, Sphere of Air</title>
+    <updated>2026-12-02T13:11:22.324114+00:00</updated>
+    <link href="https://arxiv.org/abs/1811.12309"/>
+    <summary>arXiv:1811.12309v3 Announce Type: replace 
+Abstract: An exceptionally simple model of ball lightning is proposed that describes it as a highly charged sphere of hot air surrounded by colder air. This sphere possesses a net excess of positive charge. This charge will leave the ball and be propelled to infinity by the strong electric field outside it. The resultant Joule heating will warm the surrounding air thus maintaining the temperature of the ball itself. Numerical simulations are presented which give results that agree with what many witnesses have reported.</summary>
+    <category term="physics.plasm-ph"/>
+    <published>2026-12-02T00:00:00-05:00</published>
+    <arxiv:announce_type>replace</arxiv:announce_type>
+    <dc:rights>http://arxiv.org/licenses/nonexclusive-distrib/1.0/</dc:rights>
+    <dc:creator>Chris Allen Broka</dc:creator>
+  </entry>
+</feed>

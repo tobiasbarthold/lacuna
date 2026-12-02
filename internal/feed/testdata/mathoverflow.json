@@ -1,0 +1,296 @@
+{
+ "items": [
+  {
+   "tags": [
+    "reference-request",
+    "ct.category-theory",
+    "limits-and-colimits",
+    "definitions"
+   ],
+   "owner": {
+    "account_id": 510383,
+    "reputation": 68331,
+    "user_id": 2841,
+    "user_type": "registered",
+    "accept_rate": 65,
+    "profile_image": "https://i.sstatic.net/epbtJ.jpg?s=256",
+    "display_name": "Martin Brandenburg",
+    "link": "https://mathoverflow.net/users/2841/martin-brandenburg"
+   },
+   "is_answered": false,
+   "view_count": 147,
+   "answer_count": 0,
+   "score": 7,
+   "last_activity_date": 1796216267,
+   "creation_date": 1796152828,
+   "last_edit_date": 1796216267,
+   "question_id": 518359,
+   "content_license": "CC BY-SA 4.0",
+   "link": "https://mathoverflow.net/questions/518359/what-is-the-right-definition-of-exact-filtered-colimits",
+   "title": "What is the &quot;right&quot; definition of exact filtered colimits?",
+   "body": "<p>I am using the following definition of &quot;exact filtered colimits&quot;, aka &quot;filtered colimits commute with finite limits&quot; for a category:</p>\n<p>The category <span class=\"math-container\">$\\mathcal{C}$</span> has filtered colimits and finite limits, and for every diagram* <span class=\"math-container\">$X : \\mathcal{I} \\times \\mathcal{J} \\to \\mathcal{C}$</span> such that <span class=\"math-container\">$\\mathcal{I}$</span> is finite and <span class=\"math-container\">$\\mathcal{J}$</span> is filtered, the canonical morphism\n<span class=\"math-container\">$$\\textstyle\\mathrm{colim}_j \\lim_i X(i,j) \\to \\lim_i \\mathrm{colim}_j X(i,j) \\tag{1}$$</span>\nis an isomorphism.</p>\n<p>*Diagrams and their index categories are assumed to be small unless otherwise stated.</p>\n<p>Equivalently (given the existence of filtered colimits and finite limits), for every finite category <span class=\"math-container\">$\\mathcal{I}$</span>, the &quot;limit functor&quot;\n<span class=\"math-container\">$$\\lim : [\\mathcal{I},\\mathcal{C}] \\to \\mathcal{C} \\tag{2}$$</span>\npreserves filtered colimits; this is because the functor category <span class=\"math-container\">$[\\mathcal{I},\\mathcal{C}]$</span> has pointwise defined filtered colimits. Another equivalent condition (again, assuming that filtered colimits and finite limits exist) is that for every filtered category <span class=\"math-container\">$\\mathcal{J}$</span> the &quot;colimit functor&quot;\n<span class=\"math-container\">$$\\mathrm{colim} : [\\mathca"
+  },
+  {
+   "tags": [
+    "nt.number-theory",
+    "graph-theory",
+    "polynomials"
+   ],
+   "owner": {
+    "account_id": 2948331,
+    "reputation": 26191,
+    "user_id": 12481,
+    "user_type": "registered",
+    "accept_rate": 65,
+    "profile_image": "https://www.gravatar.com/avatar/9dfe027c62c9a19313e774379eb91ecb?s=256&d=identicon&r=PG",
+    "display_name": "joro",
+    "link": "https://mathoverflow.net/users/12481/joro"
+   },
+   "is_answered": false,
+   "view_count": 13,
+   "answer_count": 0,
+   "score": 0,
+   "last_activity_date": 1796213848,
+   "creation_date": 1796213848,
+   "question_id": 518368,
+   "content_license": "CC BY-SA 4.0",
+   "link": "https://mathoverflow.net/questions/518368/non-bipartite-graphs-from-binomial-polynomials-over-finite-rings",
+   "title": "Non-bipartite graphs from binomial polynomials over finite rings",
+   "body": "<p>Let <span class=\"math-container\">$N$</span> be positive integer with known factorization.\nLet <span class=\"math-container\">$K=\\mathbb{Z}/N\\mathbb{Z}$</span> and <span class=\"math-container\">$R=K[u,v,y_1,..,y_k]$</span>.</p>\n<p>Let <span class=\"math-container\">$f_1,f_2...f_m \\in R$</span> be <a href=\"https://en.wikipedia.org/wiki/Binomial_(polynomial)\" rel=\"nofollow noreferrer\">binomial polynomials</a> (polynomials\nwith at most two monomials).</p>\n<p>We are interested in the solutions <span class=\"math-container\">$(u,v)$</span> when all <span class=\"math-container\">$f_i$</span> vanish.</p>\n<p>Let <span class=\"math-container\">$V \\subseteq K^{k+2}$</span> be the solution set of <span class=\"math-container\">$f_1 = \\dots = f_m = 0$</span>.</p>\n<p>Let <span class=\"math-container\">$J= \\{(u,v) \\in K^2 : \\exists \\mathbf{y} \\in K^k,\\ (u,v, \\mathbf{y}) \\in V\\}$</span></p>\n<p>If we need <span class=\"math-container\">$x \\in K^\\times : (\\gcd(x,N)=1)$</span> we add variable <span class=\"math-container\">$y_x$</span> and\nadd the constraint <span class=\"math-container\">$x y_x=1$</span> (this avoids <span class=\"math-container\">$(0,0)$</span> loop).</p>\n<p>Assume <span class=\"math-container\">$J$</span> doesn't have loops:  <span class=\"math-container\">$(a,a) \\notin J$</span>\nand <span class=\"math-container\">$J$</span> is is symmetric <span class=\"math-container\">$(a,b) \\in J \\implies (b,a) \\in J$</span>.</p>\n<p>Let <span class=\"math-container\">$G_{N,f_i}$</span> be the simple loopless undirec"
+  },
+  {
+   "tags": [
+    "nt.number-theory",
+    "cv.complex-variables",
+    "special-functions",
+    "riemann-zeta-function"
+   ],
+   "owner": {
+    "account_id": 47135870,
+    "reputation": 239,
+    "user_id": 600188,
+    "user_type": "registered",
+    "profile_image": "https://i.sstatic.net/pzl49GVf.jpg?s=256",
+    "display_name": "tianyi_ye",
+    "link": "https://mathoverflow.net/users/600188/tianyi-ye"
+   },
+   "is_answered": false,
+   "view_count": 62,
+   "answer_count": 0,
+   "score": 0,
+   "last_activity_date": 1796209884,
+   "creation_date": 1796202062,
+   "last_edit_date": 1796209884,
+   "question_id": 518367,
+   "content_license": "CC BY-SA 4.0",
+   "link": "https://mathoverflow.net/questions/518367/are-all-complex-zeros-of-etas-pm-eta1-s-on-the-critical-line",
+   "title": "Are all complex zeros of $\\eta&#39;(s) \\pm \\eta&#39;(1-s)$ on the critical line?",
+   "body": "<p>Let <span class=\"math-container\">$\\zeta(s)$</span> denote the Riemann zeta function. Define\n<span class=\"math-container\">$$\n\\eta'(s)=(\\log 2)\\,2^{1-s}\\zeta(s)+(1-2^{1-s})\\zeta'(s)\n$$</span>\nas the derivative of the <a href=\"https://en.wikipedia.org/wiki/Dirichlet_eta_function\" rel=\"nofollow noreferrer\">Dirichlet <span class=\"math-container\">$\\eta$</span>-function</a> with respect to <span class=\"math-container\">$s$</span>, put <span class=\"math-container\">$\\eta'(s)\\pm\\eta'(1-s).$</span></p>\n<blockquote>\n<p>All complex zeros <span class=\"math-container\">$s$</span>, <span class=\"math-container\">$\\Im s\\neq0$</span>, of\n<span class=\"math-container\">$$\n\\eta'(s) \\pm \\eta'(1-s)\n$$</span>\non the critical line <span class=\"math-container\">$\\Re s=1/2$</span>?</p>\n</blockquote>\n<p>There is a simple reduction. Write\n<span class=\"math-container\">$$s=\\frac12+z, \\qquad q=-z^2.$$</span>\nNow\n<span class=\"math-container\">$$\n\\eta'(s) \\pm \\eta'(1-s)=F_\\pm(s)\n$$</span>\nAfter removing the forced factor <span class=\"math-container\">$z$</span> in antisymmetric case:\n<span class=\"math-container\">$$\nF_+\\left(\\frac12+z\\right)=E_+(-z^2),\n$$</span>\n<span class=\"math-container\">$$\nF_-\\left(\\frac12+z\\right)=zE_-(-z^2).\n$$</span></p>\n<p>That satisfy\n<span class=\"math-container\">$$\nE_{+}(q)=2\\sum_{n\\ge0}(-1)^n\\eta^{(2n+1)}(1/2)q^n/(2n)!\n$$</span>\n<span class=\"math-container\">$$\nE_{-}(q)=2\\sum_{n\\ge0}(-1)^n\\eta^{(2n+2)}(1/2)q^n/(2n+1)!\n$$</span></p>\n<p>On the critical line <span class=\"math-container\">$z=i"
+  },
+  {
+   "tags": [
+    "soft-question",
+    "big-list",
+    "open-problems",
+    "mathematics-education"
+   ],
+   "owner": {
+    "account_id": 3016274,
+    "reputation": 534,
+    "user_id": 36688,
+    "user_type": "registered",
+    "accept_rate": 80,
+    "profile_image": "https://i.sstatic.net/PorUK.jpg?s=256",
+    "display_name": "Ali Taghavi",
+    "link": "https://mathoverflow.net/users/36688/ali-taghavi"
+   },
+   "is_answered": true,
+   "view_count": 22810,
+   "bounty_amount": 200,
+   "bounty_closes_date": 1796810988,
+   "answer_count": 27,
+   "community_owned_date": 1524566009,
+   "score": 78,
+   "last_activity_date": 1796206188,
+   "creation_date": 1524554369,
+   "last_edit_date": 1670999104,
+   "question_id": 298600,
+   "content_license": "CC BY-SA 4.0",
+   "link": "https://mathoverflow.net/questions/298600/phd-dissertations-that-solve-an-established-open-problem",
+   "title": "PhD dissertations that solve an established open problem",
+   "body": "<p>I search for a big list of open problems which have been solved in a PhD thesis by the Author of the thesis (or with collaboration of  her/his supervisor).</p>\n\n<p>In my question I search for every possible open problem but I prefer (but not limited) to receive answers about those open problems which had been unsolved for at least (about) 25 years and before the appearance of the ultimate solution, there had been significant attentions and efforts for solving it. I mean that the problem was not a forgotten problem.</p>\n\n<p>If  the  Gauss  proof  of  the  fundamental theorem of  algebra did  not had  a \n gap,  then   his  proof could  be  an important example of  such  dissertations. </p>\n\n<p>I ask the moderators to consider this question as a wiki question.</p>\n"
+  },
+  {
+   "tags": [
+    "soft-question",
+    "sheaf-theory",
+    "sheaf-cohomology"
+   ],
+   "owner": {
+    "account_id": 3876266,
+    "reputation": 1343,
+    "user_id": 123448,
+    "user_type": "registered",
+    "profile_image": "https://www.gravatar.com/avatar/30829ab514d0c3f834218d2dc37491c3?s=256&d=identicon&r=PG&f=y&so-version=2",
+    "display_name": "Carlos Esparza",
+    "link": "https://mathoverflow.net/users/123448/carlos-esparza"
+   },
+   "is_answered": false,
+   "view_count": 933,
+   "answer_count": 1,
+   "score": 7,
+   "last_activity_date": 1796202450,
+   "creation_date": 1653664137,
+   "last_edit_date": 1653664495,
+   "question_id": 423444,
+   "content_license": "CC BY-SA 4.0",
+   "link": "https://mathoverflow.net/questions/423444/whats-the-point-of-fine-sheaves-as-opposed-to-soft-ones",
+   "title": "What&#39;s the point of fine sheaves? (As opposed to soft ones)",
+   "body": "<p>Why do people care to define fine sheaves? What useful property do they have for which softness is not sufficient?</p>\n<hr />\n<p><strong>some observations</strong> (because I feel guilty about a the one-line question):<br />\nThe point of fine sheaves is of course having partitions of unity. But soft sheaves already have something almost as good: If <span class=\"math-container\">$\\mathcal{F}$</span> on <span class=\"math-container\">$X$</span> is soft then for every <span class=\"math-container\">$s \\in \\mathcal{F}(X)$</span> and every cover <span class=\"math-container\">$(U_\u03b1)$</span> of <span class=\"math-container\">$X$</span> there exist <span class=\"math-container\">$s_\u03b1 \\in \\mathcal{F}(X)$</span> with <span class=\"math-container\">$\\operatorname{supp} s_\u03b1 \u2286 U_\u03b1$</span> such that <span class=\"math-container\">$\\sum_\u03b1 s_\u03b1 = \u03b1$</span> and the sum is locally finite.<br />\nSo the only advantage of fine sheaves is that we can decompose sections <span class=\"math-container\">$s \\in \\mathcal{F}(X)$</span> &quot;uniformly&quot; in <span class=\"math-container\">$s$</span>. But I don't know of any case where this is beneficial...</p>\n<p><strong>Incidentally:</strong> Does anyone know an example of a soft but not fine sheaf? (ideally on a paracompact space)</p>\n"
+  },
+  {
+   "tags": [
+    "co.combinatorics",
+    "additive-combinatorics",
+    "arithmetic-progression"
+   ],
+   "owner": {
+    "account_id": 35877997,
+    "reputation": 61,
+    "user_id": 604446,
+    "user_type": "registered",
+    "profile_image": "https://www.gravatar.com/avatar/6731f4a48f94a4cf0ae58b1ab7ce19bd?s=256&d=identicon&r=PG&f=y&so-version=2",
+    "display_name": "Adam Rubinson",
+    "link": "https://mathoverflow.net/users/604446/adam-rubinson"
+   },
+   "is_answered": false,
+   "view_count": 136,
+   "answer_count": 0,
+   "score": 6,
+   "last_activity_date": 1796201875,
+   "creation_date": 1796140578,
+   "last_edit_date": 1796201875,
+   "question_id": 518352,
+   "content_license": "CC BY-SA 4.0",
+   "link": "https://mathoverflow.net/questions/518352/does-every-infinite-3-ap-free-sequence-admit-an-eventually-term-wise-smaller-3-a",
+   "title": "Does every infinite 3-AP-free sequence admit an eventually term-wise smaller 3-AP-free sequence?",
+   "body": "<p>Let <span class=\"math-container\">$A={a_1&lt;a_2&lt;\\cdots}\\subseteq\\mathbb{N}$</span> be an infinite set containing no non-trivial three-term arithmetic progression.</p>\n<p>Does there always exist another such set <span class=\"math-container\">$B={b_1&lt;b_2&lt;\\cdots}$</span> satisfying</p>\n<p><span class=\"math-container\">$$b_n&lt;a_n$$</span></p>\n<p>for all sufficiently large <span class=\"math-container\">$n$</span>?</p>\n<p>Note that both <span class=\"math-container\">$A$</span> and <span class=\"math-container\">$B$</span> may, without loss of generality, be assumed to be maximal 3-AP-free sets. Here, maximal means that adding any positive integer not already in the set creates a 3-term AP.</p>\n<p>Some observations:</p>\n<p>If <span class=\"math-container\">$a_1&gt;1$</span>, the answer is affirmative, since we can translate <span class=\"math-container\">$A$</span> down by <span class=\"math-container\">$1$</span>.</p>\n<p>Extending a 3-AP-free set to a maximal one can only decrease its <span class=\"math-container\">$n$</span>-th term, which justifies the assumption of maximality above.</p>\n<p>A related question appears in Moy and Rolnick's paper Novel structures in Stanley sequences (Conjecture 7.1), where they ask whether there exists a modular Stanley sequence whose terms are eventually strictly smaller than the corresponding terms of the classical Stanley sequence <span class=\"math-container\">$S(0)$</span> (Szekeres's sequence, <a href=\"https://oeis.org/A003278\" rel=\"nofollow no"
+  },
+  {
+   "tags": [
+    "co.combinatorics",
+    "combinatorial-designs"
+   ],
+   "owner": {
+    "account_id": 2945640,
+    "reputation": 60143,
+    "user_id": 8628,
+    "user_type": "registered",
+    "accept_rate": 97,
+    "profile_image": "https://www.gravatar.com/avatar/a4c5d53aacd1bd9a232fa8f5e454992a?s=256&d=identicon&r=PG",
+    "display_name": "Dominic van der Zypen",
+    "link": "https://mathoverflow.net/users/8628/dominic-van-der-zypen"
+   },
+   "is_answered": false,
+   "view_count": 94,
+   "answer_count": 0,
+   "score": 1,
+   "last_activity_date": 1796196443,
+   "creation_date": 1796138311,
+   "last_edit_date": 1796196443,
+   "question_id": 518350,
+   "content_license": "CC BY-SA 4.0",
+   "link": "https://mathoverflow.net/questions/518350/is-this-slightly-stronger-version-of-steins-latin-squares-conjecture-false",
+   "title": "Is this slightly stronger version of Stein&#39;s Latin squares conjecture false?",
+   "body": "<p>Is there a counterexample to the following stronger version of the <a href=\"https://en.wikipedia.org/wiki/Latin_square#Transversals_and_rainbow_matchings\" rel=\"nofollow noreferrer\">Latin transversal conjecture</a>?</p>\n<blockquote>\n<p>Let <span class=\"math-container\">$M$</span> be an <span class=\"math-container\">$\\big(n \\times (n+1)\\big)$</span>-matrix,such that every row contains all the numbers <span class=\"math-container\">$1,...,n+1$</span> exactly once (no condition on the columns). Then there is an injective map <span class=\"math-container\">$j: \\{1,\\ldots,n\\} \\to \\{1,\\ldots,n+1\\}$</span> such that the map\n<span class=\"math-container\">$$k \\mapsto M(k, j(k)) \\text{ for }k\\in\\{1,\\ldots,n\\}$$</span>\nis injective.</p>\n</blockquote>\n"
+  },
+  {
+   "tags": [
+    "gr.group-theory",
+    "oa.operator-algebras",
+    "geometric-group-theory",
+    "hyperbolic-geometry",
+    "von-neumann-algebras"
+   ],
+   "owner": {
+    "account_id": 2964456,
+    "reputation": 28020,
+    "user_id": 34538,
+    "user_type": "registered",
+    "accept_rate": 82,
+    "profile_image": "https://www.gravatar.com/avatar/ec06cafb09f9b7f28ddcd4f673ccee82?s=256&d=identicon&r=PG",
+    "display_name": "Sebastien Palcoux",
+    "link": "https://mathoverflow.net/users/34538/sebastien-palcoux"
+   },
+   "is_answered": true,
+   "view_count": 732,
+   "accepted_answer_id": 518366,
+   "answer_count": 1,
+   "score": 14,
+   "last_activity_date": 1796190176,
+   "creation_date": 1737299977,
+   "last_edit_date": 1737605689,
+   "question_id": 486250,
+   "content_license": "CC BY-SA 4.0",
+   "link": "https://mathoverflow.net/questions/486250/is-there-a-pair-of-non-isomorphic-torsion-free-hyperbolic-groups-that-have-isomo",
+   "title": "Is there a pair of non-isomorphic torsion-free hyperbolic groups that have isomorphic von Neumann algebras?",
+   "body": "<p>By the uniqueness of the hyperfinite <span class=\"math-container\">${\\rm II}_1$</span> factor [Co76], the group von Neumann algebra <span class=\"math-container\">$ L(G) $</span> is isomorphic to <span class=\"math-container\">$ L(S_{\\infty}) $</span> for every ICC amenable group <span class=\"math-container\">$ G $</span>.</p>\n<p>In contrast, Popa's deformation/rigidity theory has identified a large class of group <span class=\"math-container\">${\\rm II}_1$</span> factors <span class=\"math-container\">$ L(G) $</span> that remember the group <span class=\"math-container\">$ G $</span> itself, as discussed in [IPV13]. Such a group is now referred to as <span class=\"math-container\">$ W^* $</span>-superrigid.</p>\n<p>Finding examples of non-isomorphic ICC groups with isomorphic von Neumann algebras\u2014without involving amenable groups\u2014proves to be challenging. Therefore, it is reasonable to consider a class of groups that is, in some sense, <em>perpendicular</em> to the class of amenable groups.</p>\n<p>An ICC (countable) group that is both amenable and has property (T) is trivial. However, it is conjectured in [Co82] that ICC groups with property (T) are <span class=\"math-container\">$ W^* $</span>-superrigid. Moreover, as noted in [IPV13], this remains an open question and is widely believed to be true. Consequently, this class seems too extreme. Uncountably many non-isomorphic <span class=\"math-container\">$ W^* $</span>-superrigid ICC groups with property (T) were recently identified in [CI"
+  },
+  {
+   "tags": [
+    "convex-geometry",
+    "convexity",
+    "morse-theory"
+   ],
+   "owner": {
+    "account_id": 392669,
+    "reputation": 48521,
+    "user_id": 1441,
+    "user_type": "registered",
+    "accept_rate": 59,
+    "profile_image": "https://i.sstatic.net/3yRfk.jpg?s=256",
+    "display_name": "Anton Petrunin",
+    "link": "https://mathoverflow.net/users/1441/anton-petrunin"
+   },
+   "is_answered": true,
+   "view_count": 1566,
+   "answer_count": 1,
+   "score": 37,
+   "last_activity_date": 1796184652,
+   "creation_date": 1297980727,
+   "last_edit_date": 1747217917,
+   "question_id": 55788,
+   "content_license": "CC BY-SA 4.0",
+   "link": "https://mathoverflow.net/questions/55788/two-convexity-%e2%87%92-lefschetz",
+   "title": "Two-convexity \u21d2 Lefschetz?",
+   "body": "<p>Assume that</p>\n<ul>\n<li><span class=\"math-container\">$\\Omega$</span> is an open simply connected set in <span class=\"math-container\">$\\mathbb R^n$</span></li>\n<li><em>(two-convexity)</em> if 3 faces of a 3-simplex belong to <span class=\"math-container\">$\\Omega$</span> then whole simplex in <span class=\"math-container\">$\\Omega$</span>.</li>\n</ul>\n<p>Is it true that any component of intersection of <span class=\"math-container\">$\\Omega$</span> with any 2-plane is simply connected?</p>\n<p><strong>Comments:</strong></p>\n<ul>\n<li><p>Note that an open connected set <span class=\"math-container\">$\\Omega\\subset\\mathbb R^n$</span> is convex (in the usual sense) if together with two sides of triangle <span class=\"math-container\">$\\Omega$</span> contains whole triangle.</p>\n</li>\n<li><p>If the boundary of <span class=\"math-container\">$\\Omega$</span> is a smooth hypersurface then the answer is YES.\n[The above property implies that at most one principle curvature of the boundary is negative.\nThen the statement follows easily from a Morse-type argument; see Gromov's &quot;Sign and geometric meaning of curvature&quot;, Lefschetz theorem in Section <span class=\"math-container\">$\\tfrac12$</span>. In fact this argument, shows that in this case any component of intersection of <span class=\"math-container\">$\\Omega$</span> with any affine subspace (not necessary 2-dimensional) is simply connected.]</p>\n</li>\n<li><p>The answer is YES if <span class=\"math-container\">$n=3$</span>. [In this case I "
+  },
+  {
+   "tags": [
+    "pr.probability",
+    "stochastic-processes",
+    "integration",
+    "stochastic-calculus"
+   ],
+   "owner": {
+    "user_type": "does_not_exist",
+    "display_name": "user85801"
+   },
+   "is_answered": false,
+   "view_count": 1068,
+   "answer_count": 1,
+   "score": 4,
+   "last_activity_date": 1796180732,
+   "creation_date": 1554894185,
+   "last_edit_date": 1554906413,
+   "question_id": 327662,
+   "content_license": "CC BY-SA 4.0",
+   "link": "https://mathoverflow.net/questions/327662/on-riemann-integration-of-stochastic-processes-of-order-p",
+   "title": "On Riemann integration of stochastic processes of order $p$",
+   "body": "<p>Let <span class=\"math-container\">$x:[a,b]\\times\\Omega\\rightarrow\\mathbb{R}$</span> be a stochastic process, where <span class=\"math-container\">$\\Omega$</span> is the sample space from an underlying probability space. Let <span class=\"math-container\">$L^p$</span> be the Lebesgue space of random variables on <span class=\"math-container\">$\\Omega$</span> with finite absolute moment of order <span class=\"math-container\">$p$</span>, with norm <span class=\"math-container\">$\\|\\cdot\\|_p$</span>. </p>\n\n<p>Consider the following definition of Riemann integrability in the sense of <span class=\"math-container\">$L^p$</span>: we say that <span class=\"math-container\">$x$</span> is <span class=\"math-container\">$L^p$</span>-Riemann integrable on <span class=\"math-container\">$[a,b]$</span> if there is a random variable <span class=\"math-container\">$I$</span> and a sequence of partitions <span class=\"math-container\">$\\{P_n\\}_{n=1}^\\infty$</span> with mesh tending to <span class=\"math-container\">$0$</span>, <span class=\"math-container\">$P_n=\\{a=t_0^n&lt;t_1^n&lt;\\ldots&lt;t_{r_n}^n=b\\}$</span>, such that, for any choice of interior points <span class=\"math-container\">$s_i^n\\in [t_{i-1}^n,t_i^n]$</span>, we have <span class=\"math-container\">$\\lim_{n\\rightarrow\\infty} \\sum_{i=1}^{r_n} x(s_i^n)(t_i^n-t_{i-1}^n)=I$</span> in <span class=\"math-container\">$L^p$</span>. In this case, <span class=\"math-container\">$I$</span> is denoted as <span class=\"math-container\">$\\int_a^b x(t)\\,dt$</span>. This ap"
+  }
+ ],
+ "has_more": true,
+ "quota_max": 300,
+ "quota_remaining": 298
+}
