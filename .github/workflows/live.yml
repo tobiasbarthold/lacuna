@@ -1,0 +1,32 @@
+name: live-smoke
+
+# Manual smoke test against the real feed endpoints plus one real crawl.
+# Each endpoint is hit at most a few times per run.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: live smoke tests (all sources)
+        run: go test -tags live -count=1 -v -run TestLive ./internal/feed/... 2>&1 | grep -E -- '--- (PASS|FAIL)|items \(|entries|^(ok|FAIL)|live_test' | cut -c1-220
+      - name: real crawl (shares the live test HTTP cache)
+        run: |
+          go build -o lacuna ./cmd/lacuna
+          mkdir -p work/crawl/cache
+          ln -s "$PWD/.cache/live-http" work/crawl/cache/http
+          ./lacuna crawl --data-dir work/crawl
+      - name: second crawl (incremental, cached)
+        run: ./lacuna crawl --data-dir work/crawl --sources arxiv,hf-papers,hn

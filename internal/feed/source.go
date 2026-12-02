@@ -84,5 +84,24 @@ func Select(all []Source, names string) ([]Source, error) {
 	return out, nil
 }
 
+// HostIntervals are the per-host request spacings used for real crawls
+// (arXiv asks for one request every 3 s; unauthenticated GitHub search allows 10/min).
+func HostIntervals(githubToken bool) map[string]time.Duration {
+	gh := 7 * time.Second
+	if githubToken {
+		gh = 2500 * time.Millisecond // 30/min authenticated search limit
+	}
+	return map[string]time.Duration{
+		"rss.arxiv.org":          3 * time.Second,
+		"api.github.com":         gh,
+		"github.com":             3 * time.Second,
+		"api.stackexchange.com":  2 * time.Second,
+		"hn.algolia.com":         time.Second,
+		"inspirehep.net":         time.Second,
+		"huggingface.co":         time.Second,
+		"www.quantamagazine.org": 2 * time.Second,
+	}
+}
+
 // fieldsOf converts field names to a normalized slice.
 func fieldsOf(fs ...model.Field) []model.Field { return model.NormalizeFields(fs) }

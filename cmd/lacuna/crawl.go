@@ -75,18 +75,9 @@ func runCrawl(ctx context.Context, args []string, stdout, stderr io.Writer) erro
 		logf = l.Printf
 	}
 	client := httpx.New(httpx.Options{
-		CacheDir: paths.HTTPCache(dir),
-		Logf:     logf,
-		HostIntervals: map[string]time.Duration{
-			"rss.arxiv.org":          3 * time.Second, // arXiv asks for one request every 3 s
-			"api.github.com":         githubInterval(),
-			"github.com":             3 * time.Second,
-			"api.stackexchange.com":  2 * time.Second,
-			"hn.algolia.com":         time.Second,
-			"inspirehep.net":         time.Second,
-			"huggingface.co":         time.Second,
-			"www.quantamagazine.org": 2 * time.Second,
-		},
+		CacheDir:      paths.HTTPCache(dir),
+		Logf:          logf,
+		HostIntervals: feed.HostIntervals(os.Getenv("GITHUB_TOKEN") != ""),
 	})
 	env := feed.Env{HTTP: client, GitHubToken: os.Getenv("GITHUB_TOKEN")}
 	srcs, err := feed.Select(feed.All(env), *sources)
@@ -121,14 +112,6 @@ func runCrawl(ctx context.Context, args []string, stdout, stderr io.Writer) erro
 		return fmt.Errorf("all %d sources failed", failed)
 	}
 	return nil
-}
-
-// githubInterval keeps unauthenticated search under 10 requests/minute.
-func githubInterval() time.Duration {
-	if os.Getenv("GITHUB_TOKEN") != "" {
-		return 2500 * time.Millisecond // 30/min authenticated search limit
-	}
-	return 7 * time.Second
 }
 
 func sourceNames() string {
