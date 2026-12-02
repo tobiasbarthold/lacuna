@@ -190,28 +190,61 @@ blend `z(base) + w · mean z(decision features)` with w on a grid; the better on
 top-10 of each test query in every 4th ISO week of 2024 (40 queries, 390 papers; reduced to bound local LLM time) are
 re-ranked by the stacker, everything else keeps the base order; NDCG@50 over the full query lists; paired bootstrap.
 
-Throughput (measured, Q4_K_M, llama.cpp, CPU only `-ngl 0 -t 4` on the M-series MacBook as a 4-CPU proxy, other
-jobs running): **OneJev1.6-4B 64 s/paper** (4 questions, ~1,640 prompt tokens incl. re-read question suffixes,
-26.9 prefill tokens/s; 10 papers), **Kev-4B 42.7 s/paper** (one `/v1/systemone` call; 5 papers). On Metal: ~3 s/paper.
-Daily volume ~3,000 items → 53 h (OneJev) / 36 h (Kev) of CPU per day on such a runner; GitHub's 4-vCPU runners are
-slower per core than Apple P-cores. The 2 h/day budget allows at most ~110 (OneJev) / ~170 (Kev) papers per day even
-in the best case, i.e. only a prefiltered top-N.
+Earlier local measurements (MacBook as a 4-CPU proxy with an older llama.cpp, build 12774; superseded by the
+Actions numbers below): OneJev 64 s/paper (10 papers), Kev 42.7 s/paper (5 papers); Metal ~3-5 s/paper. A first local
+stacking run had scored only validation candidates (600 papers), so it contained no test evidence.
 
-Quality (validation, partial, correlation with the relevance grade inside the base model's top-12 per query):
-OneJev (254 papers) significance 0.36, novelty 0.25, open problem 0.16, concrete −0.01 (base score 0.27);
-Kev (151 papers) significance 0.31, novelty 0.19, open problem 0.08, concrete −0.09 (base 0.23).
-So the significance/novelty answers carry signal beyond the base ranking among the top candidates.
+Evaluation on GitHub Actions (review I5, `.github/workflows/decision-eval.yml`, run
+[46966939942](https://github.com/tobiasbarthold/lacuna/actions/runs/46966939942)): the 1,038 benchmark papers (648
+validation + 390 test) were scored for both models on standard free `ubuntu-latest` runners (4 vCPU = AMD EPYC 9V45,
+2 cores x 2 threads, 16 GB, CPU only), llama.cpp b12927 prebuilt CPU binary (`llama-server -c 8192 -np 1 -t 4`),
+Q4_K_M GGUFs downloaded from Hugging Face in each job, 40 shards per model, 20 jobs in parallel (one paper at a
+time per job). Per-paper results: `pipeline/results/decision_{onejev4b,kev4b}.jsonl.gz`; stacking evaluation
+`pipeline/decision.py evaluate` (numbers: `pipeline/results/decision_*.json`).
 
-Partial stacking run (OneJev, `decision.py evaluate` on the 600 scored papers, `pipeline/results/decision_onejev4b_partial.json`):
-mean 4.94 s/paper on Metal; validation correlations significance 0.305, novelty 0.182, open problem 0.123,
-concrete −0.038; on validation the LightGBM stacker beats the base order (NDCG@50 0.937 vs 0.754, in-sample, chosen).
-The 600 papers cover only validation candidates, so no test paper was re-ranked: test NDCG@50 base 0.588
-[0.553, 0.627] = with decision features (diff 0.000, 39 queries). There is no held-out evidence of a gain yet.
+| Model (Q4_K_M, runner CPU) | s/paper mean / median / p90 | prompt tokens/paper | runner-hours for 1,038 papers |
+|---|---|---|---|
+| OneJev1.6-4B (4 questions, 4 calls) | **44.1** / 42.3 / 73.6 | 1,763 | 12.7 |
+| Kev-4B (one `/v1/systemone` call) | **57.0** / 56.1 / 88.2 | 1,381 | 16.4 |
 
-**Verdict: not adopted for the shipped daily ranking.** The CPU cost for the daily volume exceeds the 2 h/day budget
-by > 15×; only a top-~100/day re-rank would fit, and its held-out NDCG effect is unmeasured (the partial run scored no test papers). Decision features stay available as an optional local LLM feature (`internal/llm`, Ollama/llama.cpp
-backends) for users who re-rank their own top candidates; revisit when the pending test result shows a significant gain
-and a prefiltered top-N job is measured on a real Actions runner.
+(Smoke test of 3 papers on an idle runner: OneJev 25 s, Kev 78 s; the mean over 1,038 papers is the number to use. The
+MacBook proxy of the earlier text, 64 / 43 s, was in the same range.) Daily volume ~3,000 items: **OneJev 36.8 h/day,
+Kev 47.5 h/day** of one 4-vCPU runner, i.e. 18x / 24x the 2 h/day budget; within 2 h a single runner scores only
+~160 (OneJev) / ~126 (Kev) papers. Several parallel jobs would be possible on free Actions (20 concurrent), but that is
+~19 / 24 jobs of 2 h every day, far beyond "4 CPU, 16 GB, < 2 h/day".
+
+Held-out test result (stacker fit on validation, test = top-10 of every 4th ISO week of 2024, NDCG@50 over the full
+query lists, 39 queries, paired bootstrap over queries, 2,000 resamples):
+
+| Model | validation choice (NDCG@50 on the 648 val papers: base / LGB stacker / linear) | test base | test with decision features | difference [95 % CI] |
+|---|---|---|---|---|
+| OneJev1.6-4B | LGB stacker (0.756 / 0.925 / 0.774, in-sample) | 0.588 [0.553, 0.627] | 0.603 [0.568, 0.639] | +0.014 [-0.002, +0.030] |
+| Kev-4B | LGB stacker (0.756 / 0.919 / 0.767, in-sample) | 0.588 [0.553, 0.627] | 0.597 [0.564, 0.632] | +0.008 [-0.010, +0.028] |
+
+Validation correlation of the answers with the relevance grade (top-12 per query, 648 papers): OneJev significance 0.30,
+novelty 0.17, open problem 0.09, concrete -0.06; Kev significance 0.28, novelty 0.12, open problem 0.09, concrete -0.10.
+The two other validation numbers (stacker 0.92 vs base 0.76) are in-sample and only used to choose the stacker.
+Both models give a small positive point estimate on the held-out year, but both confidence intervals contain 0:
+no significant NDCG gain (the test set is bounded to 390 re-ranked papers in 39 queries; the interval is wide, so a gain
+of up to ~+0.03 cannot be excluded, and an effect of that size at 18-24x the time budget is not worth shipping).
+
+**Verdict: not adopted for the shipped daily ranking** (criterion 5: only what raises NDCG significantly *and* fits the
+Actions runner is adopted). Measured on the Actions runner, both models fail the time condition by 18-24x for the full
+daily volume, and neither passes the significance condition on the held-out year (OneJev +0.014 [-0.002, +0.030],
+Kev +0.008 [-0.010, +0.028]). A top-~150/day prefilter job would fit the 2 h, but would re-rank only the head of the
+list, which is exactly the setting measured here (top-10 of each query), with the non-significant gain above.
+Decision features stay available as an optional local LLM feature (`internal/llm`, Ollama/llama.cpp backends) for
+users who re-rank their own top candidates. Nimble 9B v3 (CC BY-NC, cannot be shipped) was run as a quality reference only:
+see below.
+
+Nimble 9B v3 (`ggml-org/Bespoke-Nimble-9B-v3-GGUF` Q4_K_M, same `/v1/systemone` path as Kev): run
+[46985427924](https://github.com/tobiasbarthold/lacuna/actions/runs/46985427924) on the same workflow; result: pending
+(see `docs/handoff/R4.md`).
+
+Reproduce: `gh workflow run decision-eval.yml -f models='["onejev4b","kev4b"]' -f shards=40`, then
+`gh run download <run> -n decision-<model> -D pipeline/data/decision_<model>` and
+`pipeline/.venv/bin/python pipeline/decision.py evaluate --out pipeline/data/decision_<model>/<model>.jsonl`
+(needs `pipeline/data/base_scores.json` from the local backtest).
 
 ## 8. Problem ranking
 

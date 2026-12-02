@@ -1,0 +1,43 @@
+{
+ "items": 1038,
+ "seconds_per_item_mean": 57.023,
+ "seconds_per_item_median": 56.117,
+ "seconds_per_item_p90": 88.194,
+ "tokens_per_item_mean": 1381.0,
+ "validation": {
+  "base": 0.7561,
+  "lgb_stacker": 0.9194,
+  "linear": 0.767,
+  "linear_w": 0.75,
+  "chosen": "lgb"
+ },
+ "test": {
+  "base": {
+   "ndcg50": 0.5884,
+   "ci95": [
+    0.5533,
+    0.6273
+   ],
+   "queries": 39
+  },
+  "with_decision": {
+   "ndcg50": 0.5969,
+   "ci95": [
+    0.5644,
+    0.6316
+   ],
+   "queries": 39
+  }
+ },
+ "test_diff_ci95": [
+  -0.0102,
+  0.0277
+ ],
+ "test_diff_mean": 0.0082,
+ "val_corr_with_grade": {
+  "novelty": 0.117,
+  "concrete": -0.103,
+  "open_problem": 0.087,
+  "significance": 0.279
+ }
+}
