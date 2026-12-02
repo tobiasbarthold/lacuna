@@ -1,0 +1,899 @@
+{
+ "sizes": {
+  "train": {
+   "rows": 5759,
+   "repos": 5649,
+   "queries": 27
+  },
+  "val": {
+   "rows": 2037,
+   "repos": 1984,
+   "queries": 9
+  },
+  "test": {
+   "rows": 8312,
+   "repos": 8148,
+   "queries": 27
+  }
+ },
+ "by_field": {
+  "ai": 14630,
+  "math": 800,
+  "physics": 678
+ },
+ "validation_candidates": [
+  {
+   "variant": "signals",
+   "groups": [
+    "signal"
+   ],
+   "pca_dims": 0,
+   "num_leaves": 7,
+   "min_data_in_leaf": 20,
+   "rounds": 50,
+   "val_ndcg50": 0.8457
+  },
+  {
+   "variant": "signals",
+   "groups": [
+    "signal"
+   ],
+   "pca_dims": 0,
+   "num_leaves": 7,
+   "min_data_in_leaf": 50,
+   "rounds": 119,
+   "val_ndcg50": 0.8455
+  },
+  {
+   "variant": "signals",
+   "groups": [
+    "signal"
+   ],
+   "pca_dims": 0,
+   "num_leaves": 15,
+   "min_data_in_leaf": 20,
+   "rounds": 86,
+   "val_ndcg50": 0.8371
+  },
+  {
+   "variant": "signals",
+   "groups": [
+    "signal"
+   ],
+   "pca_dims": 0,
+   "num_leaves": 15,
+   "min_data_in_leaf": 50,
+   "rounds": 20,
+   "val_ndcg50": 0.8386
+  },
+  {
+   "variant": "signals",
+   "groups": [
+    "signal"
+   ],
+   "pca_dims": 0,
+   "num_leaves": 31,
+   "min_data_in_leaf": 20,
+   "rounds": 20,
+   "val_ndcg50": 0.8181
+  },
+  {
+   "variant": "signals",
+   "groups": [
+    "signal"
+   ],
+   "pca_dims": 0,
+   "num_leaves": 31,
+   "min_data_in_leaf": 50,
+   "rounds": 20,
+   "val_ndcg50": 0.8335
+  },
+  {
+   "variant": "signals+tags",
+   "groups": [
+    "signal",
+    "tags"
+   ],
+   "pca_dims": 0,
+   "num_leaves": 7,
+   "min_data_in_leaf": 20,
+   "rounds": 263,
+   "val_ndcg50": 0.873
+  },
+  {
+   "variant": "signals+tags",
+   "groups": [
+    "signal",
+    "tags"
+   ],
+   "pca_dims": 0,
+   "num_leaves": 7,
+   "min_data_in_leaf": 50,
+   "rounds": 69,
+   "val_ndcg50": 0.8699
+  },
+  {
+   "variant": "signals+tags",
+   "groups": [
+    "signal",
+    "tags"
+   ],
+   "pca_dims": 0,
+   "num_leaves": 15,
+   "min_data_in_leaf": 20,
+   "rounds": 52,
+   "val_ndcg50": 0.8675
+  },
+  {
+   "variant": "signals+tags",
+   "groups": [
+    "signal",
+    "tags"
+   ],
+   "pca_dims": 0,
+   "num_leaves": 15,
+   "min_data_in_leaf": 50,
+   "rounds": 125,
+   "val_ndcg50": 0.8705
+  },
+  {
+   "variant": "signals+tags",
+   "groups": [
+    "signal",
+    "tags"
+   ],
+   "pca_dims": 0,
+   "num_leaves": 31,
+   "min_data_in_leaf": 20,
+   "rounds": 52,
+   "val_ndcg50": 0.8515
+  },
+  {
+   "variant": "signals+tags",
+   "groups": [
+    "signal",
+    "tags"
+   ],
+   "pca_dims": 0,
+   "num_leaves": 31,
+   "min_data_in_leaf": 50,
+   "rounds": 130,
+   "val_ndcg50": 0.8616
+  },
+  {
+   "variant": "signals+text",
+   "groups": [
+    "signal",
+    "text"
+   ],
+   "pca_dims": 0,
+   "num_leaves": 7,
+   "min_data_in_leaf": 20,
+   "rounds": 92,
+   "val_ndcg50": 0.8405
+  },
+  {
+   "variant": "signals+text",
+   "groups": [
+    "signal",
+    "text"
+   ],
+   "pca_dims": 0,
+   "num_leaves": 7,
+   "min_data_in_leaf": 50,
+   "rounds": 172,
+   "val_ndcg50": 0.8517
+  },
+  {
+   "variant": "signals+text",
+   "groups": [
+    "signal",
+    "text"
+   ],
+   "pca_dims": 0,
+   "num_leaves": 15,
+   "min_data_in_leaf": 20,
+   "rounds": 76,
+   "val_ndcg50": 0.8336
+  },
+  {
+   "variant": "signals+text",
+   "groups": [
+    "signal",
+    "text"
+   ],
+   "pca_dims": 0,
+   "num_leaves": 15,
+   "min_data_in_leaf": 50,
+   "rounds": 67,
+   "val_ndcg50": 0.8327
+  },
+  {
+   "variant": "signals+text",
+   "groups": [
+    "signal",
+    "text"
+   ],
+   "pca_dims": 0,
+   "num_leaves": 31,
+   "min_data_in_leaf": 20,
+   "rounds": 70,
+   "val_ndcg50": 0.8248
+  },
+  {
+   "variant": "signals+text",
+   "groups": [
+    "signal",
+    "text"
+   ],
+   "pca_dims": 0,
+   "num_leaves": 31,
+   "min_data_in_leaf": 50,
+   "rounds": 89,
+   "val_ndcg50": 0.8296
+  },
+  {
+   "variant": "signals+text+pca",
+   "groups": [
+    "signal",
+    "text"
+   ],
+   "pca_dims": 16,
+   "num_leaves": 7,
+   "min_data_in_leaf": 20,
+   "rounds": 106,
+   "val_ndcg50": 0.8522
+  },
+  {
+   "variant": "signals+text+pca",
+   "groups": [
+    "signal",
+    "text"
+   ],
+   "pca_dims": 16,
+   "num_leaves": 7,
+   "min_data_in_leaf": 50,
+   "rounds": 62,
+   "val_ndcg50": 0.8497
+  },
+  {
+   "variant": "signals+text+pca",
+   "groups": [
+    "signal",
+    "text"
+   ],
+   "pca_dims": 16,
+   "num_leaves": 15,
+   "min_data_in_leaf": 20,
+   "rounds": 203,
+   "val_ndcg50": 0.8537
+  },
+  {
+   "variant": "signals+text+pca",
+   "groups": [
+    "signal",
+    "text"
+   ],
+   "pca_dims": 16,
+   "num_leaves": 15,
+   "min_data_in_leaf": 50,
+   "rounds": 128,
+   "val_ndcg50": 0.8374
+  },
+  {
+   "variant": "signals+text+pca",
+   "groups": [
+    "signal",
+    "text"
+   ],
+   "pca_dims": 16,
+   "num_leaves": 31,
+   "min_data_in_leaf": 20,
+   "rounds": 177,
+   "val_ndcg50": 0.8347
+  },
+  {
+   "variant": "signals+text+pca",
+   "groups": [
+    "signal",
+    "text"
+   ],
+   "pca_dims": 16,
+   "num_leaves": 31,
+   "min_data_in_leaf": 50,
+   "rounds": 170,
+   "val_ndcg50": 0.8375
+  },
+  {
+   "variant": "signals+tags+text+pca",
+   "groups": [
+    "signal",
+    "tags",
+    "text"
+   ],
+   "pca_dims": 16,
+   "num_leaves": 7,
+   "min_data_in_leaf": 20,
+   "rounds": 294,
+   "val_ndcg50": 0.8585
+  },
+  {
+   "variant": "signals+tags+text+pca",
+   "groups": [
+    "signal",
+    "tags",
+    "text"
+   ],
+   "pca_dims": 16,
+   "num_leaves": 7,
+   "min_data_in_leaf": 50,
+   "rounds": 103,
+   "val_ndcg50": 0.8586
+  },
+  {
+   "variant": "signals+tags+text+pca",
+   "groups": [
+    "signal",
+    "tags",
+    "text"
+   ],
+   "pca_dims": 16,
+   "num_leaves": 15,
+   "min_data_in_leaf": 20,
+   "rounds": 167,
+   "val_ndcg50": 0.8491
+  },
+  {
+   "variant": "signals+tags+text+pca",
+   "groups": [
+    "signal",
+    "tags",
+    "text"
+   ],
+   "pca_dims": 16,
+   "num_leaves": 15,
+   "min_data_in_leaf": 50,
+   "rounds": 63,
+   "val_ndcg50": 0.8551
+  },
+  {
+   "variant": "signals+tags+text+pca",
+   "groups": [
+    "signal",
+    "tags",
+    "text"
+   ],
+   "pca_dims": 16,
+   "num_leaves": 31,
+   "min_data_in_leaf": 20,
+   "rounds": 130,
+   "val_ndcg50": 0.846
+  },
+  {
+   "variant": "signals+tags+text+pca",
+   "groups": [
+    "signal",
+    "tags",
+    "text"
+   ],
+   "pca_dims": 16,
+   "num_leaves": 31,
+   "min_data_in_leaf": 50,
+   "rounds": 116,
+   "val_ndcg50": 0.8479
+  }
+ ],
+ "selected": {
+  "variant": "signals+tags",
+  "groups": [
+   "signal",
+   "tags"
+  ],
+  "pca_dims": 0,
+  "num_leaves": 7,
+  "min_data_in_leaf": 20,
+  "rounds": 263,
+  "val_ndcg50": 0.873
+ },
+ "validation_baselines": {
+  "recency": 0.4069,
+  "signals": 0.8273,
+  "signals_stars": 0.8294,
+  "signals_gravity": 0.6235
+ },
+ "test": {
+  "overall": {
+   "recency": {
+    "ndcg50": 0.4112,
+    "ci95": [
+     0.3262,
+     0.4947
+    ],
+    "queries": 27
+   },
+   "signals": {
+    "ndcg50": 0.8547,
+    "ci95": [
+     0.8182,
+     0.8886
+    ],
+    "queries": 27
+   },
+   "signals_stars": {
+    "ndcg50": 0.8526,
+    "ci95": [
+     0.815,
+     0.8874
+    ],
+    "queries": 27
+   },
+   "signals_gravity": {
+    "ndcg50": 0.6588,
+    "ci95": [
+     0.616,
+     0.6974
+    ],
+    "queries": 27
+   },
+   "lightgbm": {
+    "ndcg50": 0.8518,
+    "ci95": [
+     0.8208,
+     0.8831
+    ],
+    "queries": 27
+   }
+  },
+  "ai": {
+   "recency": {
+    "ndcg50": 0.1141,
+    "ci95": [
+     0.0828,
+     0.1535
+    ],
+    "queries": 9
+   },
+   "signals": {
+    "ndcg50": 0.7708,
+    "ci95": [
+     0.7143,
+     0.8246
+    ],
+    "queries": 9
+   },
+   "signals_stars": {
+    "ndcg50": 0.7681,
+    "ci95": [
+     0.7089,
+     0.8266
+    ],
+    "queries": 9
+   },
+   "signals_gravity": {
+    "ndcg50": 0.5396,
+    "ci95": [
+     0.4824,
+     0.5977
+    ],
+    "queries": 9
+   },
+   "lightgbm": {
+    "ndcg50": 0.7853,
+    "ci95": [
+     0.7421,
+     0.8293
+    ],
+    "queries": 9
+   }
+  },
+  "math": {
+   "recency": {
+    "ndcg50": 0.5382,
+    "ci95": [
+     0.5143,
+     0.5606
+    ],
+    "queries": 9
+   },
+   "signals": {
+    "ndcg50": 0.9022,
+    "ci95": [
+     0.8784,
+     0.927
+    ],
+    "queries": 9
+   },
+   "signals_stars": {
+    "ndcg50": 0.8958,
+    "ci95": [
+     0.8742,
+     0.9196
+    ],
+    "queries": 9
+   },
+   "signals_gravity": {
+    "ndcg50": 0.7319,
+    "ci95": [
+     0.6983,
+     0.7673
+    ],
+    "queries": 9
+   },
+   "lightgbm": {
+    "ndcg50": 0.8872,
+    "ci95": [
+     0.8571,
+     0.9158
+    ],
+    "queries": 9
+   }
+  },
+  "physics": {
+   "recency": {
+    "ndcg50": 0.5811,
+    "ci95": [
+     0.5292,
+     0.6338
+    ],
+    "queries": 9
+   },
+   "signals": {
+    "ndcg50": 0.8911,
+    "ci95": [
+     0.8361,
+     0.9408
+    ],
+    "queries": 9
+   },
+   "signals_stars": {
+    "ndcg50": 0.8939,
+    "ci95": [
+     0.8352,
+     0.9448
+    ],
+    "queries": 9
+   },
+   "signals_gravity": {
+    "ndcg50": 0.705,
+    "ci95": [
+     0.6711,
+     0.7353
+    ],
+    "queries": 9
+   },
+   "lightgbm": {
+    "ndcg50": 0.8829,
+    "ci95": [
+     0.8272,
+     0.934
+    ],
+    "queries": 9
+   }
+  }
+ },
+ "test_paired_diff_vs_best_baseline_ci95": [
+  -0.0155,
+  0.0091
+ ],
+ "gate_passed": false,
+ "test_live_population": {
+  "overall": {
+   "recency": {
+    "ndcg50": 0.6962,
+    "ci95": [
+     0.6215,
+     0.7675
+    ],
+    "queries": 27
+   },
+   "signals": {
+    "ndcg50": 0.9382,
+    "ci95": [
+     0.9101,
+     0.9636
+    ],
+    "queries": 27
+   },
+   "signals_stars": {
+    "ndcg50": 0.9295,
+    "ci95": [
+     0.9004,
+     0.9561
+    ],
+    "queries": 27
+   },
+   "signals_gravity": {
+    "ndcg50": 0.8138,
+    "ci95": [
+     0.7701,
+     0.8563
+    ],
+    "queries": 27
+   },
+   "lightgbm": {
+    "ndcg50": 0.9329,
+    "ci95": [
+     0.9084,
+     0.9572
+    ],
+    "queries": 27
+   }
+  },
+  "ai": {
+   "recency": {
+    "ndcg50": 0.4845,
+    "ci95": [
+     0.4409,
+     0.5279
+    ],
+    "queries": 9
+   },
+   "signals": {
+    "ndcg50": 0.8537,
+    "ci95": [
+     0.821,
+     0.8875
+    ],
+    "queries": 9
+   },
+   "signals_stars": {
+    "ndcg50": 0.8497,
+    "ci95": [
+     0.8146,
+     0.8872
+    ],
+    "queries": 9
+   },
+   "signals_gravity": {
+    "ndcg50": 0.6999,
+    "ci95": [
+     0.6604,
+     0.735
+    ],
+    "queries": 9
+   },
+   "lightgbm": {
+    "ndcg50": 0.8661,
+    "ci95": [
+     0.842,
+     0.8949
+    ],
+    "queries": 9
+   }
+  },
+  "math": {
+   "recency": {
+    "ndcg50": 0.7822,
+    "ci95": [
+     0.7047,
+     0.8648
+    ],
+    "queries": 9
+   },
+   "signals": {
+    "ndcg50": 0.9697,
+    "ci95": [
+     0.945,
+     0.9883
+    ],
+    "queries": 9
+   },
+   "signals_stars": {
+    "ndcg50": 0.9588,
+    "ci95": [
+     0.9247,
+     0.9881
+    ],
+    "queries": 9
+   },
+   "signals_gravity": {
+    "ndcg50": 0.8596,
+    "ci95": [
+     0.8049,
+     0.9196
+    ],
+    "queries": 9
+   },
+   "lightgbm": {
+    "ndcg50": 0.9676,
+    "ci95": [
+     0.9417,
+     0.9865
+    ],
+    "queries": 9
+   }
+  },
+  "physics": {
+   "recency": {
+    "ndcg50": 0.822,
+    "ci95": [
+     0.7456,
+     0.9012
+    ],
+    "queries": 9
+   },
+   "signals": {
+    "ndcg50": 0.9913,
+    "ci95": [
+     0.9752,
+     1.0
+    ],
+    "queries": 9
+   },
+   "signals_stars": {
+    "ndcg50": 0.9801,
+    "ci95": [
+     0.9537,
+     1.0
+    ],
+    "queries": 9
+   },
+   "signals_gravity": {
+    "ndcg50": 0.8819,
+    "ci95": [
+     0.8305,
+     0.9405
+    ],
+    "queries": 9
+   },
+   "lightgbm": {
+    "ndcg50": 0.9651,
+    "ci95": [
+     0.9308,
+     0.9987
+    ],
+    "queries": 9
+   }
+  },
+  "rows": 1204
+ },
+ "feature_importance_gain": {
+  "stars_7d": 1687.0,
+  "forks_7d": 197.3,
+  "n_fields": 186.7,
+  "n_tags": 171.1,
+  "stars_3d": 146.9,
+  "field_id": 105.4,
+  "stars_1d": 46.6
+ },
+ "population": {
+  "candidates_2plus_stars_7d": 112938,
+  "live_population": 2526,
+  "deleted_or_private_now": 35699,
+  "bio": 1015,
+  "population": 15781
+ },
+ "dataset": {
+  "train": {
+   "repos": 5649,
+   "blocks": [
+    "2023a",
+    "2023c",
+    "2024a"
+   ],
+   "median_stars_7d": 3.0,
+   "median_stars_now": 13.0,
+   "share_desc_at_creation": 0.482,
+   "by_field": {
+    "ai": 5179,
+    "math": 312,
+    "physics": 268
+   }
+  },
+  "val": {
+   "repos": 1984,
+   "blocks": [
+    "2024c"
+   ],
+   "median_stars_7d": 3.0,
+   "median_stars_now": 10.0,
+   "share_desc_at_creation": 0.442,
+   "by_field": {
+    "ai": 1799,
+    "math": 132,
+    "physics": 106
+   }
+  },
+  "test": {
+   "repos": 8148,
+   "blocks": [
+    "2025a",
+    "2025b",
+    "2025c"
+   ],
+   "median_stars_7d": 3.0,
+   "median_stars_now": 9.0,
+   "share_desc_at_creation": 0.379,
+   "by_field": {
+    "ai": 7652,
+    "math": 356,
+    "physics": 304
+   }
+  },
+  "corr_log_stars7d_log_stars_now": 0.736
+ },
+ "gharchive_blocks": {
+  "2023a": {
+   "hours": 672,
+   "missing": [],
+   "lines": 25984121,
+   "events": 5805708,
+   "seconds": 794.8,
+   "repos_starred": 199708,
+   "repos_2plus_stars": 43852,
+   "run": "https://github.com/tobiasbarthold/lacuna/actions/runs/46932321210"
+  },
+  "2023c": {
+   "hours": 672,
+   "missing": [
+    "2023-10-14-6",
+    "2023-10-16-8",
+    "2023-10-17-9"
+   ],
+   "lines": 21198484,
+   "events": 4091891,
+   "seconds": 1893.2,
+   "repos_starred": 161386,
+   "repos_2plus_stars": 27563,
+   "run": "https://github.com/tobiasbarthold/lacuna/actions/runs/46932321210"
+  },
+  "2024a": {
+   "hours": 672,
+   "missing": [],
+   "lines": 24002045,
+   "events": 4615922,
+   "seconds": 1829.0,
+   "repos_starred": 179213,
+   "repos_2plus_stars": 30497,
+   "run": "https://github.com/tobiasbarthold/lacuna/actions/runs/46925161259"
+  },
+  "2024c": {
+   "hours": 672,
+   "missing": [],
+   "lines": 23672488,
+   "events": 4653181,
+   "seconds": 1620.8,
+   "repos_starred": 169375,
+   "repos_2plus_stars": 28534,
+   "run": "https://github.com/tobiasbarthold/lacuna/actions/runs/46935226744"
+  },
+  "2025a": {
+   "hours": 672,
+   "missing": [
+    "2025-01-18-18",
+    "2025-01-22-18",
+    "2025-01-29-2",
+    "2025-01-30-0"
+   ],
+   "lines": 23301566,
+   "events": 4604048,
+   "seconds": 2640.5,
+   "repos_starred": 178907,
+   "repos_2plus_stars": 30700,
+   "run": "https://github.com/tobiasbarthold/lacuna/actions/runs/46932321210"
+  },
+  "2025b": {
+   "hours": 672,
+   "missing": [
+    "2025-04-19-14",
+    "2025-04-20-11"
+   ],
+   "lines": 24396187,
+   "events": 5103208,
+   "seconds": 1726.2,
+   "repos_starred": 196039,
+   "repos_2plus_stars": 35902,
+   "run": "https://github.com/tobiasbarthold/lacuna/actions/runs/46932321210"
+  },
+  "2025c": {
+   "hours": 672,
+   "missing": [],
+   "lines": 17119657,
+   "events": 3354010,
+   "seconds": 1064.6,
+   "repos_starred": 146812,
+   "repos_2plus_stars": 22428,
+   "run": "https://github.com/tobiasbarthold/lacuna/actions/runs/46932321210"
+  }
+ }
+}

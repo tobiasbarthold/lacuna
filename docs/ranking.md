@@ -83,19 +83,78 @@ on a fixture corpus to 6.4e-7 and the leaves scores equal the Python LightGBM sc
 
 ## 5. Repositories
 
-Planned: GitHub repos created 2024-01..06 with the live source's topics (machine-learning, mathematics, lean4,
-physics, quantum-computing); features = stars within 1/7 days from stargazer timestamps, label = stars after
-182 days (`pipeline/fetch_github.py`, `pipeline/repos.py`, binary search over stargazer pages).
+Status: package D2b (2026-12-02). Numbers from `pipeline/results/backtest_repos.json` (`pipeline/repos.py`).
 
-Result: **technically impossible with public data as of 2026-12-02.** The repo search worked (3,339 candidates,
-2,400 sampled), but GitHub no longer lists the stargazers of other users' repositories: REST
-`GET /repos/{o}/{r}/stargazers` (also with `Accept: application/vnd.github.star+json`) returns 404 with an
-authenticated token and 401 anonymously, and GraphQL `stargazers { starredAt }` returns empty edges – checked on
-every sampled repo and on ggml-org/llama.cpp. Without star timestamps neither the 7-day features nor the 6-month
-label exist for past repos (GH Archive WatchEvents would work but means ~400 GB of hourly dumps, or paid BigQuery).
-Consequence: repos are ranked signals-only (gh_stars, gh_star_velocity, cross-source count, normalised per source
-and age), and the daily snapshot's `signals` time series (gh_stars with observed_at) becomes the training data:
-after ≥ 6 months of snapshots `repos.py` can train on them (`fetch_github.py` detects the missing access and skips).
+**Why GH Archive.** GitHub no longer lists the stargazers (with `starred_at`) of other users' repositories (REST
+404/401, GraphQL empty edges; checked 2026-12-02 on a 2,400-repo sample and ggml-org/llama.cpp), so star histories
+come from [GH Archive](https://www.gharchive.org) (one gzipped JSON file per hour, free, meant for bulk download).
+
+**Extraction** (`pipeline/gharchive.py`, `.github/workflows/gharchive.yml`, one Actions job per block). A block =
+3 consecutive creation weeks + 1 week tail (every repo gets its first 7 days) = 672 hourly files. Each file is
+streamed once (`curl | gzip -dc | grep`, nothing stored, sequential per job); kept are WatchEvent (= star),
+ForkEvent and repository CreateEvent of repos whose numeric id is in the id range of repos created in the block
+(ids grow with creation time). Output per block: repos with ≥ 2 stargazers (first star / fork per user, creation
+description), 2–5.5 MB. A broken transfer is retried from the start of the hour; 9 hours whose transfer had failed in
+the first run (2023-10 ×3, 2025-01 ×4, 2025-04 ×2) were re-streamed (`--repair`) and replace the partial data.
+
+| Block (creation weeks) | Split | Run | Job runtime |
+|---|---|---|---|
+| 2023a (2023-02-27..03-19), 2023c (2023-10-02..22) | train | [46932321210](https://github.com/tobiasbarthold/lacuna/actions/runs/46932321210) | 13.2 / 31.6 min |
+| 2024a (2024-02-05..25) | train | [46925161259](https://github.com/tobiasbarthold/lacuna/actions/runs/46925161259) | 30.5 min |
+| 2024c (2024-10-07..27) | validation | [46935226744](https://github.com/tobiasbarthold/lacuna/actions/runs/46935226744) | 27.0 min |
+| 2025a (2025-01-13..02-02), 2025b (2025-04-07..27), 2025c (2025-07-07..27) | test | [46932321210](https://github.com/tobiasbarthold/lacuna/actions/runs/46932321210) (+ repairs in 46935226744) | 44.0 / 28.8 / 17.7 min |
+
+Volume: 7 blocks × 672 = 4,704 hourly files (+ 14 for the id ranges, 9 repairs), 160 M event lines scanned,
+≈ 0.55 TB streamed (hour files are 97–156 MB, sampled), 3.2 runner-hours in total, ~30–45 min wall clock per run
+(blocks in parallel, free public-repo minutes). The plan was capped at 7 blocks (≈ 2/3 of a year of hours would have
+been 9 blocks) after the first block; all blocks end before 2025-09 because GH Archive payloads changed in late 2025
+(ForkEvent.repo = the fork, no repository CreateEvents). Today's metadata (label, topics, language) for the 179,549
+repos that could reach 2 stars in 7 days: GraphQL `nodes(ids:)`, 100 per request, 1,797 requests, 43 min
+(`pipeline/fetch_repo_meta.py`).
+
+**Population.** Non-fork repos created in the block, ≥ 2 stars at age 7 d, in a Lacuna field by the live source's
+rules (`internal/feed/github.go`): a live topic (machine-learning ≥ 3 stars, mathematics / lean4 / physics /
+quantum-computing ≥ 2) or a `feed.Classify` keyword in name + description + topics; biology excluded. The live
+search itself only returns keyword repos from 15 stars on; that stricter **live population** (2,526 repos) is
+evaluated separately. Of the 112,938 repos with ≥ 2 stars in 7 days, a further 35,699 created-public repos are deleted
+or private today and cannot be labelled (survivor bias: the label is defined on repos that still exist).
+
+**Label, queries, splits.** Label = stars today (2026-12, i.e. 1.4–3.8 years after creation) → mid-rank percentile
+within (field, ISO creation week) → grades as for papers. Queries = (field, creation week); a repo is listed in every
+field it belongs to. Train = 2023a, 2023c, 2024a (5,649 repos, 27 queries), validation = 2024c (1,984, 9),
+**test = 2025a–c (8,148 repos, 27 queries)**, evaluated once with the setting chosen on validation (model refit on
+train + validation). Median stars at 7 d: 3; median stars today: 9–13; corr(log stars_7d, log stars today) = 0.74.
+
+**Features** (age ≤ 7 d only, no owner data): stars at 1 / 3 / 7 d (NaN when the live search could not have returned
+the repo yet, i.e. below its query minimum), forks at 7 d, n_fields, field_id; optional groups chosen on validation:
+`n_tags` (topics + language; today's topics, possibly leaky) and text (description words, arXiv/paper mention,
+language, licence, potion-science-32M cluster rate, 16 embedding PCs). Validation NDCG@50 of the best setting per
+group: signals 0.846, +tags **0.873** (selected: 7 leaves, min_data 20, 263 rounds), +text 0.852, +text+PCA 0.854,
++tags+text+PCA 0.859; baselines on validation: live signals formula 0.827, stars only 0.829.
+
+**Baselines.** recency (newest first); signals = the live signals-only formula for repos
+(`internal/rank` `DefaultSignalsSpecs[repo]` at age 7 d: 2 · star velocity + stars + 0.5 · forks, each
+log1p / log1p(p99); trending and HN terms have no history); stars at 7 d only; stars with HN-style gravity.
+
+**Result (test 2025, NDCG@50, mean [95 % CI], paired bootstrap over queries, 2,000 resamples):**
+
+| Method | Overall | AI | Math | Physics | Live population |
+|---|---|---|---|---|---|
+| Recency only | 0.411 [0.326, 0.495] | 0.114 [0.083, 0.154] | 0.538 [0.514, 0.561] | 0.581 [0.529, 0.634] | 0.696 [0.622, 0.768] |
+| Signals only (live formula) | **0.855 [0.818, 0.889]** | 0.771 [0.714, 0.825] | **0.902 [0.878, 0.927]** | 0.891 [0.836, 0.941] | **0.938 [0.910, 0.964]** |
+| Stars at 7 d only | 0.853 [0.815, 0.887] | 0.768 [0.709, 0.827] | 0.896 [0.874, 0.920] | **0.894 [0.835, 0.945]** | 0.930 [0.900, 0.956] |
+| Stars with gravity | 0.659 [0.616, 0.697] | 0.540 [0.482, 0.598] | 0.732 [0.698, 0.767] | 0.705 [0.671, 0.735] | 0.814 [0.770, 0.856] |
+| LightGBM (signals + tags) | 0.852 [0.821, 0.883] | **0.785 [0.742, 0.829]** | 0.887 [0.857, 0.916] | 0.883 [0.827, 0.934] | 0.933 [0.908, 0.957] |
+
+Paired difference LightGBM − best baseline per resample: [−0.016, +0.009] (95 % CI). **Gate: not passed.** The
+learned model beats recency and gravity clearly but is statistically indistinguishable from the signals-only formula
+(and from plain stars at 7 d): early stars already explain the long-term rank (gain: stars_7d 1,687 vs. forks_7d 197,
+n_fields 187, n_tags 171, stars_3d 147), and neither star dynamics nor description text add measurable ranking
+power on held-out time. More blocks would narrow the CIs (~±0.035 now) but cannot create a gain that the point
+estimates do not show. Consequence: **no repo model is shipped**; repos stay on the signals-only formula, which this
+backtest validates as the best of the measured rankers (0.855 vs. 0.411 for recency). `repos.py` exports
+`internal/rank/model/kinds/repo/` automatically if a future rerun (e.g. with the daily snapshot's signal series)
+passes the gate.
 
 ## 6. Models (Hugging Face)
 
