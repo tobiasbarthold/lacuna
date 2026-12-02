@@ -1,0 +1,174 @@
+name: decision-eval
+
+# Decision-model ("Jev-like") features benchmark (docs/ranking.md §7, acceptance criterion 5): runs the
+# candidate models on standard free GitHub runners (4 vCPU, 16 GB, CPU only) so that throughput is
+# measured where the daily job would run. The 1,038 benchmark papers (top-12 of every validation query,
+# top-10 of every 4th test week; pipeline/decision/items.jsonl.gz) are sharded over a matrix
+# (model x shard). Each shard downloads the GGUF from Hugging Face, starts llama.cpp's llama-server and
+# scores its papers with pipeline/decision.py (seconds/paper is recorded per paper). The merge job
+# concatenates the shard files per model; the stacking evaluation (needs pipeline/data/base_scores.json from
+# the local backtest) runs locally:
+#   gh run download <id> -n decision-<model> -D pipeline/data/decision_<model>
+#   pipeline/.venv/bin/python pipeline/decision.py evaluate --out 'pipeline/data/decision_<model>/*.jsonl'
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: 'JSON list: onejev4b, kev4b, nimble9b (CC BY-NC weights, measurement only)'
+        default: '["onejev4b","kev4b"]'
+      shards:
+        description: "number of shards per model (1,038 papers / shards papers per job)"
+        default: "40"
+      shard_ids:
+        description: 'JSON list of shard ids to run, [] = all (debug: [0])'
+        default: "[]"
+      limit:
+        description: "debug: only the first N papers of each shard (0 = all)"
+        default: "0"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  LLAMA_TAG: b12927
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+      models: ${{ steps.m.outputs.models }}
+    steps:
+      - id: m
+        env:
+          MODELS: ${{ inputs.models }}
+          SHARDS: ${{ inputs.shards }}
+          SHARD_IDS: ${{ inputs.shard_ids }}
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, os
+          spec = {
+              "onejev4b": {"repo": "mradermacher/OneJev1.6-4B-GGUF", "file": "OneJev1.6-4B.Q4_K_M.gguf", "mode": "llama"},
+              "kev4b": {"repo": "ggml-org/Kev-4B-GGUF", "file": "Kev-4B-Q4_K_M.gguf", "mode": "systemone"},
+              "nimble9b": {"repo": "ggml-org/Bespoke-Nimble-9B-v3-GGUF", "file": "Bespoke-Nimble-9B-v3-Q4_K_M.gguf", "mode": "systemone"},
+          }
+          models = json.loads(os.environ["MODELS"])
+          n = int(os.environ["SHARDS"])
+          ids = json.loads(os.environ["SHARD_IDS"]) or list(range(n))
+          inc = [dict(spec[m], model=m, shard=i, shards=n) for m in models for i in ids]
+          print("matrix=" + json.dumps({"include": inc}))
+          print("models=" + json.dumps(models))
+          EOF
+
+  shard:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: ${{ matrix.model }} ${{ matrix.shard }}/${{ matrix.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: runner
+        run: |
+          nproc; free -g | head -2; df -h / | tail -1
+          grep -m1 'model name' /proc/cpuinfo; lscpu | grep -E 'Thread|Core|Socket|MHz|L3'
+          python3 --version
+          pip install --quiet numpy jinja2
+      - name: llama.cpp ${{ env.LLAMA_TAG }} (prebuilt CPU binary)
+        run: |
+          mkdir -p "$RUNNER_TEMP/llama"
+          curl -fsSL --retry 5 "https://github.com/ggml-org/llama.cpp/releases/download/${LLAMA_TAG}/llama-${LLAMA_TAG}-bin-ubuntu-x64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP/llama" --strip-components=1
+          ls "$RUNNER_TEMP/llama" | head -30
+          "$RUNNER_TEMP/llama/llama-server" --version 2>&1 | tail -3
+      - name: download ${{ matrix.repo }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/model"
+          curl -fL --retry 5 --retry-delay 5 -o "$RUNNER_TEMP/model/model.gguf" \
+            "https://huggingface.co/${{ matrix.repo }}/resolve/main/${{ matrix.file }}"
+          ls -l "$RUNNER_TEMP/model"
+      - name: start llama-server
+        run: |
+          nohup "$RUNNER_TEMP/llama/llama-server" -m "$RUNNER_TEMP/model/model.gguf" --port 8091 -c 8192 -np 1 \
+            -t "$(nproc)" -ngl 0 > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 120); do
+            if curl -fs http://127.0.0.1:8091/health > /dev/null; then echo "server up after ${i}x5s"; break; fi
+            sleep 5
+          done
+          curl -fs http://127.0.0.1:8091/health || { tail -50 "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: score papers (shard ${{ matrix.shard }} of ${{ matrix.shards }})
+        env:
+          LLAMA_SERVER: http://127.0.0.1:8091
+        run: |
+          mkdir -p out
+          tmpl=""
+          if [ "${{ matrix.mode }}" = "llama" ]; then tmpl="--template pipeline/decision/onejev_chat_template.jinja"; fi
+          python3 pipeline/decision.py run --model ${{ matrix.mode }} $tmpl --items pipeline/decision/items.jsonl.gz \
+            --shard "${{ matrix.shard }}/${{ matrix.shards }}" --limit "${{ inputs.limit }}" \
+            --out "out/${{ matrix.model }}_${{ matrix.shard }}.jsonl"
+          wc -l out/*.jsonl
+          python3 - <<'EOF'
+          import json, glob
+          s = [json.loads(l)["seconds"] for f in glob.glob("out/*.jsonl") for l in open(f) if l.strip()]
+          print("papers %d, mean %.1f s/paper, max %.1f" % (len(s), sum(s) / len(s), max(s)))
+          EOF
+      - name: server log tail
+        if: always()
+        run: tail -20 "$RUNNER_TEMP/server.log" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.model }}-${{ matrix.shard }}
+          path: out/
+          retention-days: 30
+
+  merge:
+    needs: [plan, shard]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        model: ${{ fromJSON(needs.plan.outputs.models) }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-${{ matrix.model }}-*
+          path: shards
+          merge-multiple: true
+      - name: merge and summarise ${{ matrix.model }}
+        run: |
+          mkdir -p merged
+          python3 - <<'EOF'
+          import glob, json, statistics
+          m = "${{ matrix.model }}"
+          rows = {}
+          for f in sorted(glob.glob("shards/%s_*.jsonl" % m)):
+              for l in open(f):
+                  if l.strip():
+                      r = json.loads(l)
+                      rows[r["arxiv_id"]] = r
+          with open("merged/%s.jsonl" % m, "w") as o:
+              for k in sorted(rows):
+                  o.write(json.dumps(rows[k]) + "\n")
+          s = [r["seconds"] for r in rows.values()]
+          msg = "%s: %d papers, mean %.1f s/paper, median %.1f, p90 %.1f, total %.1f runner-hours" % (
+              m, len(s), statistics.mean(s), statistics.median(s), sorted(s)[int(0.9 * (len(s) - 1))], sum(s) / 3600)
+          print(msg)
+          open("merged/summary.txt", "w").write(msg + "\n")
+          import os
+          open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(msg + "\n")
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: decision-${{ matrix.model }}
+          path: merged/
+          retention-days: 90

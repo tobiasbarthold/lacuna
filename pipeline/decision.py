@@ -21,6 +21,8 @@ re-ranked, NDCG@50 over the full query list, paired bootstrap vs. the base model
 from __future__ import annotations
 
 import argparse
+import glob
+import gzip
 import json
 import math
 import os
@@ -207,9 +209,11 @@ def evaluate(feat_path, n_boot=2000):
     from metrics import bootstrap, per_query_ndcg, strip_boot
     base = json.load(open(os.path.join(DATA, "base_scores.json")))
     dec = {}
-    for line in open(feat_path):
-        r = json.loads(line)
-        dec[r["arxiv_id"]] = r
+    for path in sorted(glob.glob(feat_path)):  # one file, or a glob over the per-shard files
+        for line in open(path):
+            if line.strip():
+                r = json.loads(line)
+                dec[r["arxiv_id"]] = r
     secs = [r["seconds"] for r in dec.values()]
     def rows(split):
         ids = [a for a, r in base.items() if r["split"] == split]
@@ -269,6 +273,8 @@ def evaluate(feat_path, n_boot=2000):
     res = bootstrap(per, n=n_boot)
     diff = res["with_decision"]["_boot"] - res["base"]["_boot"]
     out = {"items": len(dec), "seconds_per_item_mean": round(float(np.mean(secs)), 3),
+           "seconds_per_item_median": round(float(np.median(secs)), 3),
+           "seconds_per_item_p90": round(float(np.percentile(secs, 90)), 3),
            "tokens_per_item_mean": round(float(np.mean([r["tokens"] for r in dec.values()])), 1),
            "validation": {"base": round(base_val, 4), "lgb_stacker": round(stack_val, 4),
                           "linear": round(best_v, 4), "linear_w": best_w, "chosen": "linear" if use_linear else "lgb"},
@@ -290,6 +296,7 @@ def main():
     ap.add_argument("--out", default="")
     ap.add_argument("--cpu", action="store_true", help="num_gpu 0, num_thread 4 (Actions-runner proxy)")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--shard", default="", help="i/n: process only items i, i+n, i+2n, ... (Actions matrix)")
     a = ap.parse_args()
     if a.cmd == "prepare":
         return prepare(a.items)
@@ -298,7 +305,12 @@ def main():
         print(json.dumps(res, indent=1))
         return
     template = open(a.template).read() if a.template else ""
-    items = [json.loads(line) for line in open(a.items) if line.strip()]
+    opener = gzip.open if a.items.endswith(".gz") else open
+    with opener(a.items, "rt") as f:
+        items = [json.loads(line) for line in f if line.strip()]
+    if a.shard:  # "i/n": every n-th item starting at i (balances validation and test items per shard)
+        i, n = (int(x) for x in a.shard.split("/"))
+        items = items[i::n]
     if a.limit:
         items = items[: a.limit]
     opts = {"num_gpu": 0, "num_thread": 4} if a.cpu else {}
