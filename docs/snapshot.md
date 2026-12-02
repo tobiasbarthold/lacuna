@@ -95,23 +95,39 @@ up-to-date): all steps pass, delta 3.9 MB / 464,755 upserts applied in 5.5 s, th
 
 Issue forms (`.github/ISSUE_TEMPLATE/`): **New open problem**, **Paper ↔ problem link**, **Correction**, and
 **Vote issue** (opened by the app). The bot (`.github/workflows/contrib-bot.yml`, on issues opened / edited /
-reopened / closed) runs `lacuna contrib check` against the latest snapshot and `contrib/`:
+reopened / closed, and when the `approved` label is added or removed) runs `lacuna contrib check --issue N`, which
+reads the issue, its labels and its review state from the API in **one GraphQL query at check time** (never from the
+event payload, so a delayed run cannot approve newer text), then checks it against the latest snapshot and `contrib/`:
 
 - parses the form (labels, a hidden `<!-- lacuna:form=… -->` marker for API-created issues, or the title prefix),
 - validates required fields, dropdown values, URLs, the CC BY 4.0 license box, evidence for status changes,
 - dedupes: new problems against catalog titles (`catalog.SameTitle` + equal significant words via FTS candidates)
   and source URLs, and against earlier contributions; links against existing contributed links; corrections
   against the current value and earlier corrections; vote issues against the existing vote issue of the target,
-- writes accepted contributions to `contrib/<problems|links|corrections|votes>/<issue>.json` and commits them
-  (GITHUB_TOKEN, `contents: write`), labels the issue (`accepted` / `needs-fix` / `duplicate`) and comments,
+- **review gate (review I1):** a valid contribution is labelled `pending` and *not* written anywhere. It is accepted
+  only when the issue carries the label `approved`, the user who applied it last has write access
+  (`GET /repos/…/collaborators/<login>/permission` → admin/write/maintain; GitHub lets only triage+ users label other
+  people's issues, the bot checks write on top), and neither body (`lastEditedAt`) nor title (`RenamedTitleEvent`)
+  changed after that label. Then it is written to `contrib/<problems|links|corrections>/<issue>.json` with
+  `"approval": {"by", "at"}` and committed (GITHUB_TOKEN, `contents: write`). An edit after approval withdraws the
+  file, removes the `approved` label and asks for a new review. Vote issues carry no catalog text and need no
+  approval. Pending issues cause no commit, so a spam wave produces no commits on `main`,
+- **rate limit (M11):** an author with more than 10 issues in the 24 hours up to the issue (search API) is skipped
+  (`rate-limited`), unless the author is the owner, an org member or a collaborator (`authorAssociation`),
+- labels the issue (`pending` / `accepted` / `needs-fix` / `duplicate` / `rate-limited`) and comments once per state,
 - withdraws a contribution when an edit breaks it or the issue is closed as *not planned*.
 
-Issue text is only read from the event file by the Go binary; nothing from the issue is interpolated into shell.
-`gh workflow run contrib-bot.yml -f issue=<n>` re-checks an existing issue (same steps; the event is rebuilt from the
-REST API). On 2026-12-02 GitHub delivered no `issues` events to Actions for hours (pushes were also missing
-for a while, see handoff H), so the four test issues were checked this way. Runs use one concurrency group per
-issue: GitHub keeps only one pending run per group and would otherwise drop events when several issues arrive.
-Issues labelled `test` are validated and stored with `"test": true` but never imported.
+`lacuna contrib import` imports only files with an approval (and votes); anything else is counted as
+`unapproved_skipped`. Issue text is only read by the Go binary; nothing from the issue is interpolated into shell.
+All actions in the workflows except snapshot.yml are pinned by commit SHA. `gh workflow run contrib-bot.yml -f
+issue=<n>` re-checks an existing issue (same steps). On 2026-12-02 GitHub delivered no `issues` events to Actions for
+hours (pushes were also missing for a while, see handoff H), so the four test issues were checked this way. Runs use
+one concurrency group per issue: GitHub keeps only one pending run per group and would otherwise drop events when
+several issues arrive. Issues labelled `test` are validated and stored with `"test": true` but never imported.
+
+Agents see community text marked: MCP rows of contributed or corrected problems carry `community` and `trust:
+"untrusted community text …"`, community paper links carry a `trust` note, and the UI shows a dashed *community*
+badge.
 
 Import (daily, idempotent): new problems become `problem_records` of source `community` (id `community:<issue>`,
 license CC BY 4.0, attribution `@user via GitHub issue #n`) and are merged into the catalog like any source; links
@@ -124,11 +140,25 @@ API request) and writes scores `votes` (up − down), `votes_up`, `votes_down` f
 issues and contributed problems) or `contribution` / `issue:<n>` (links, corrections). The global ranking does not
 use votes (criterion: ranking without upvotes); the UI shows them next to the ranking.
 
-### In the app (`internal/contrib`)
+### In the app (`internal/server/github.go`, `web/js/contrib.js`)
 
-- `lacuna login`: GitHub OAuth device flow with the public client id `Ov23liMWD6DgDZr6lV8d` (scope `public_repo`),
-  token in `<data-dir>/github-token.json` (mode 0600); `lacuna logout` deletes it.
-- Go API for the UI: `DeviceFlow.Start/Poll`, `SaveToken/LoadToken/DeleteToken`, `GitHub.CreateIssue(Draft)` (body
-  rendered exactly like the web form, so the bot treats both the same), `GitHub.React/Unreact`,
-  `GitHub.Vote(target, label, up)` (finds or opens the target's vote issue and reacts), and `NewIssueURL` (prefilled
-  web form, no login needed).
+- *Settings → Log in with GitHub*: `POST /api/github/login` starts the OAuth device flow (public client id
+  `Ov23liMWD6DgDZr6lV8d`, scope `public_repo`), the page shows the user code and opens github.com/login/device, the
+  server polls GitHub in the background and stores the token in `<data-dir>/github-token.json` (mode 0600);
+  `GET /api/github` reports the state, `POST /api/github/logout` deletes the token. `lacuna login|logout` do the same
+  in a terminal.
+- `POST /api/contribute {kind, values, consent}` (new problem, paper link, correction): logged in, the issue is
+  created under the user's account (`GitHub.CreateIssue`, body rendered exactly like the web form so the bot treats
+  both the same; the CC BY 4.0 box is ticked only after the user agreed in the dialog); logged out, the response is
+  GitHub's prefilled form URL (`NewIssueURL`), which the UI opens in the browser.
+- `POST /api/vote {kind, id, vote: up|down|""}`: finds or opens the target's vote issue and adds 👍/👎
+  (`GitHub.CastVote`); a changed or withdrawn vote first removes the earlier reaction (its id is kept locally in
+  the user DB prefs). Logged out: the prefilled vote-issue form. `my_vote` comes with the problem/item detail.
+- Snapshot vote scores (`votes_up`, `votes_down`) appear as ▲/▼ next to problems and papers (lists and detail pages).
+- POSTs to GitHub are not retried automatically (a lost response could duplicate an issue or reaction, review M9).
+- Scope, honestly: OAuth apps have no narrower scope than `public_repo` that can open issues and reactions, and it
+  permits writing to all of the user's public repositories. Lacuna only calls the issues/reactions API of
+  `tobiasbarthold/lacuna` and `GET /user`. A GitHub App with `issues:write`, installed only on this repo, would be
+  narrower (its device-flow user tokens only reach repos where it is installed) – a possible later switch that needs a
+  new app registration; the existing OAuth app is kept for now. Logged-out contributions through the prefilled forms
+  need no token at all.

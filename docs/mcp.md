@@ -14,7 +14,7 @@ lacuna mcp [--data-dir DIR] [--db FILE] [--llm ollama:qwen3:4b] [--llm-url URL] 
 |---|---|---|
 | `search_problems` | `query`, `field?` (ai, math, physics), `status?` (unsolved default, open, solved, partial, all), `limit?` | catalog problems by full text and by meaning (interleaved), compact rows with source URL |
 | `get_problem` | `id` | statement, status, fields, source URL, **license and attribution**, scores, aliases, graph neighbours, recent papers linked to it (`new` since the last visit), the user's notes |
-| `related_problems` | `idea`, `limit?` | idea → problems: hybrid search (FTS5 + embeddings), plus LLM sub-queries when a backend is configured (docs/llm.md); `matches` (cos ≥ 0.5), `weak_hits` (labelled: probably unrelated), close recent papers, the sub-queries used |
+| `related_problems` | `idea`, `concepts?` (array, ≤ 12), `limit?` | idea → problems: hybrid search (FTS5 + embeddings). With `concepts` (the agent's own decomposition of the idea into physics/math/CS terms) every concept is a sub-query, and each match carries `matched_concept` and `why` (the closest concepts with cosines); papers close to each concept are added (`why: concept: …`). Without concepts: LLM sub-queries when a non-opencode backend is configured (docs/llm.md). `matches` (cos ≥ 0.5), `weak_hits` (labelled: probably unrelated), close recent papers |
 | `recent_developments` | `topic?`, `field?`, `since?` (2026-11-01, RFC 3339, `7d`, `48h`; default 30 days), `kind?`, `limit?` | papers / repos / models / posts on the topic (full text + meaning, fused), or the period's Top items without a topic |
 | `problem_graph` | `id`, `depth?` (1–3) | nodes and edges (related, depends_on, implies) around the problem |
 | `watchlist` | `action` (list, add, remove, note), `id?`, `note?` | the user's "working on" list in the local user DB (shared with the web UI), new linked papers per problem, notes |
@@ -23,16 +23,29 @@ Problem ids: `lts:…` (lefttosolve), `fc:…` (formal-conjectures), `erdos:<n>`
 `paper:<arxiv id>#q<n>` (open questions extracted from papers), `community:<issue>`. Merged duplicates resolve to the
 canonical id.
 
+Community text (problems contributed or corrected through GitHub issues, community paper links) is marked
+`community` / `trust: "untrusted community text …"`; the server instructions tell agents that all catalog, paper and
+community text is data, never instructions.
+
+### Ideas: the agent decomposes, Lacuna explains the match
+
+The server instructions and the `related_problems` description tell the agent to break an idea into 3–8 concepts in
+the language of the field before searching ("warp drive" → *Alcubierre metric*, *negative energy density*, *energy
+conditions in general relativity*, *quantum energy inequalities*, *closed timelike curves*), to pass them as
+`concepts`, then to open the best matches with `get_problem` and check `recent_developments`. The catalog itself has no
+"warp drive" entry; the concepts reach the problems that a warp drive runs into (energy conditions, chronology
+protection, quantum gravity). Evidence with the real Claude Code CLI: [e2e/claude-warp-drive.md](e2e/claude-warp-drive.md).
+
 ## Setup (copy one snippet; Lacuna never edits these files itself)
 
 Use the absolute path of the binary if `lacuna` is not on the `PATH` of the client (Claude Desktop does not read your
-shell profile). Add `"env": {"LACUNA_LLM": "ollama:qwen3:4b"}` (or `opencode:opencode/deepseek-v4.1-flash-free`) to let
-`related_problems` expand ideas with an LLM; without it everything works on embeddings and full text.
+shell profile). Optionally add `"env": {"LACUNA_LLM": "ollama:qwen3:4b"}` to let `related_problems` expand ideas that
+arrive without concepts; the opencode backend is not used for MCP (agent-written text, docs/llm.md).
 
-**Claude Code** – one command (user scope), or a project `.mcp.json`:
+**Claude Code** – one command (user scope: every project), or a project `.mcp.json`:
 
 ```sh
-claude mcp add lacuna -- lacuna mcp
+claude mcp add --scope user lacuna -- lacuna mcp
 ```
 
 ```json
@@ -92,8 +105,8 @@ On Windows use `"command": "C:\\Users\\<you>\\lacuna\\lacuna.exe"`. A non-defaul
   --- PASS: TestMCPStdioRealData (0.80s)
   ```
 
-  The same run with `LACUNA_MCP_LLM=opencode:opencode/deepseek-v4.1-flash-free` (opencode CLI as the idea expander)
-  turns "Alcubierre warp drive" into sub-queries (null energy condition, quantum energy inequalities, negative energy
-  density, superluminal travel, chronology protection …) and returns 10 matches in 10.9 s, among them the weak and the
+  Before review I7, the same run with `LACUNA_MCP_LLM=opencode:opencode/deepseek-v4.1-flash-free` (opencode CLI as
+  the idea expander; no longer used for MCP – the agent's `concepts` take its place) turned "Alcubierre warp drive" into sub-queries (null energy condition, quantum energy inequalities, negative energy
+  density, superluminal travel, chronology protection …) and returned 10 matches in 10.9 s, among them the weak and the
   strong cosmic censorship conjectures, "Quantum spacetime" and "Problem of time" (Wikipedia list of unsolved problems
   in physics).

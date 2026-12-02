@@ -82,7 +82,8 @@ Command-line tool: unzip `lacuna_windows_amd64.zip`, put `lacuna.exe` into a fol
 ```sh
 curl -fsSLO https://github.com/tobiasbarthold/lacuna/releases/latest/download/lacuna_linux_amd64.tar.gz  # arm64: _arm64
 tar -xzf lacuna_linux_amd64.tar.gz
-install -m 0755 lacuna_linux_amd64/lacuna ~/.local/bin/lacuna
+mkdir -p ~/.local/bin
+install -m 0755 lacuna_linux_amd64/lacuna ~/.local/bin/lacuna   # ~/.local/bin must be on your PATH
 ```
 
 Desktop app: it needs WebKitGTK 4.1 (`sudo apt install libwebkit2gtk-4.1-0` on Debian/Ubuntu 22.04+,
@@ -130,9 +131,13 @@ cache) – the latter never leaves your machine. The desktop app started from Fi
 does not see variables from your shell profile; if you moved the data directory, start it with
 `--data-dir /path` (macOS: `open -a Lacuna --args --data-dir /path`).
 
-Other commands: `lacuna mcp` (below), `lacuna llm …` (optional LLM backend), `lacuna login` (GitHub, for
-contributing from the app), `lacuna crawl && lacuna link && lacuna rank` (build the data yourself instead of
-downloading it – slow, uses the network politely), `lacuna help`.
+Other commands: `lacuna mcp` (below), `lacuna llm …` (optional LLM backend; also under *Settings* in the app),
+`lacuna login` (GitHub login from the terminal; the app has the same under *Settings*), `lacuna crawl && lacuna link
+&& lacuna rank` (build the data yourself instead of downloading it – slow, uses the network politely), `lacuna help`.
+
+On Windows, `lacuna update` cannot replace the data while `lacuna serve`, `lacuna mcp` (started by an AI client) or
+the desktop app has it open; it says so before downloading – stop them (quit the AI client), update, restart. The
+desktop app's own *Update data* closes its handle itself.
 
 ## Use it from AI agents (MCP)
 
@@ -143,10 +148,10 @@ downloading it – slow, uses the network politely), `lacuna help`.
 Use the absolute path of `lacuna` if it is not on the client's `PATH` (Claude Desktop does not read your shell
 profile). Lacuna never edits these files itself.
 
-**Claude Code** (user scope):
+**Claude Code** (user scope, available in every project):
 
 ```sh
-claude mcp add lacuna -- lacuna mcp
+claude mcp add --scope user lacuna -- lacuna mcp
 ```
 
 or a project `.mcp.json`:
@@ -182,8 +187,15 @@ or a project `.mcp.json`:
 ```
 
 On Windows: `"command": "C:\\Users\\<you>\\bin\\lacuna.exe"`. A different data directory goes into `args`:
-`["mcp", "--data-dir", "/path/to/data"]`. To let `related_problems` expand ideas with an LLM add
-`"env": {"LACUNA_LLM": "ollama:qwen3:4b"}`.
+`["mcp", "--data-dir", "/path/to/data"]`.
+
+Then just talk to your agent: *"I have an idea: an Alcubierre warp drive. Which open problems are relevant?"* The tool
+descriptions tell the agent to break the idea into concepts in physics/math language ("negative energy density",
+"energy conditions in general relativity", "closed timelike curves" …) and pass them to `related_problems`, which
+searches each concept and reports per match which concept matched and how strongly. A real run with Claude Code:
+[docs/e2e/claude-warp-drive.md](docs/e2e/claude-warp-drive.md). An LLM backend for the MCP server is optional
+(`"env": {"LACUNA_LLM": "ollama:qwen3:4b"}`) – the calling agent already does the decomposition; the opencode backend
+is never used for MCP requests (agent-written text, see docs/llm.md).
 
 ## Optional LLM backends
 
@@ -196,6 +208,10 @@ lacuna llm set ollama:qwen3:4b     # or openai:<model> --llm-url http://127.0.0.
 lacuna llm status
 lacuna llm expand "Alcubierre warp drive"
 ```
+
+Or pick the backend in the app under *Settings* – it applies immediately, no restart (from the UI only local
+endpoints; remote ones and API keys via `$LACUNA_LLM_URL` / `$LACUNA_LLM_API_KEY`). The opencode backend runs an
+agent CLI, so it only ever receives ideas you type yourself – never paper text or MCP requests.
 
 The daily pipeline also uses a small CPU model on the GitHub runner to extract open questions from new AI and physics
 papers ("limitations / future work"), so everyone gets them in the snapshot. Details: [docs/llm.md](docs/llm.md).
@@ -223,14 +239,27 @@ All numbers, the protocol, rejected ideas (e.g. open "decision" LLMs as features
 
 ## Contributing
 
-- **Data:** use the issue forms – [new open problem](https://github.com/tobiasbarthold/lacuna/issues/new?template=new-problem.yml),
+- **From the app:** *Propose a problem* (Open problems), *Suggest a correction* and *Link a paper* (problem page),
+  *Link this paper to a problem* (paper page), and ▲ / ▼ votes next to problems and papers. Logged in to GitHub
+  (*Settings → Log in with GitHub*, device flow: you type a short code on github.com), these become issues and
+  reactions under your account; logged out, the same buttons open GitHub's prefilled issue form in your browser.
+- **On github.com:** the issue forms – [new open problem](https://github.com/tobiasbarthold/lacuna/issues/new?template=new-problem.yml),
   [paper ↔ problem link](https://github.com/tobiasbarthold/lacuna/issues/new?template=paper-link.yml),
-  [correction](https://github.com/tobiasbarthold/lacuna/issues/new?template=correction.yml). A bot checks the format
-  and duplicates, labels the issue and commits accepted contributions to `contrib/`; they are in the next daily
-  snapshot. Contributions are CC BY 4.0.
-- **Votes** are 👍 / 👎 reactions on those issues (and on *vote* issues for existing problems). They are shipped in
-  the snapshot and shown next to entries, but never change the global ranking. `lacuna login` connects Lacuna to your
-  GitHub account (device flow, scope `public_repo`) to contribute and vote from the app.
+  [correction](https://github.com/tobiasbarthold/lacuna/issues/new?template=correction.yml).
+- **Review:** a bot checks the format and duplicates and labels the issue `pending`; a maintainer reviews it and
+  applies `approved` (the bot verifies via the API that the label came from someone with write access). Only then is
+  the contribution committed to `contrib/` and part of the next daily snapshot. Editing an approved issue withdraws it
+  until it is approved again; more than 10 issues per author and day are skipped. Community text is marked
+  *community* in the app and as untrusted in MCP results. Contributions are CC BY 4.0.
+- **Votes** are 👍 / 👎 reactions on vote issues (one per problem or paper, opened on the first vote) and on
+  contributed problems. The daily snapshot collects them; the app shows ▲ up / ▼ down next to entries. They never
+  change the global ranking.
+- **Why `public_repo`?** Lacuna is a GitHub OAuth app (client id `Ov23liMWD6DgDZr6lV8d`). OAuth apps have no scope
+  narrower than `public_repo` that can open issues and add reactions, and that scope technically allows writing to
+  *all* your public repositories. Lacuna only calls the issues/reactions API of `tobiasbarthold/lacuna` and reads your
+  user name; the token is stored in `<data dir>/github-token.json` (mode 0600) and never leaves your machine except
+  towards api.github.com. *Log out* deletes it; revoke the app at https://github.com/settings/applications. If that
+  is too much, don't log in: the prefilled forms need no token at all.
 - **Code:** issues and pull requests welcome. `bash scripts/ci.sh` runs gofmt, vet, tests, race tests, the cross
   builds, the desktop tests (where a webview toolchain exists) and the Python pipeline tests.
 

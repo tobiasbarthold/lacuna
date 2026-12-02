@@ -14,12 +14,16 @@ Lacuna works completely without an LLM. A backend only adds two things:
 |---|---|---|
 | `ollama[:model]` | Ollama native API `POST /api/chat` (default `http://127.0.0.1:11434`) | `think: false`, `format: "json"` or a JSON schema (structured outputs); empty model = first installed model |
 | `openai[:model]` | any OpenAI-compatible `/v1/chat/completions` (llama-server default `http://127.0.0.1:8080/v1`, Ollama `/v1`, LM Studio, vLLM) | `response_format: json_object` (retried without it if the server rejects it); optional bearer key from `$LACUNA_LLM_API_KEY`; empty model = first of `GET /models` |
-| `opencode[:model]` | the opencode CLI as a child process: `opencode run --archived --format json --agent plan -m <model> <prompt>` (default model `opencode/deepseek-v4.1-flash-free`) | runs in a fresh empty temp dir; the JSON event stream is parsed and **the process is killed on the first tool event** (`ErrToolUse`), because prompts carry untrusted paper text |
+| `opencode[:model]` | the opencode CLI as a child process: `opencode run --archived --format json --agent plan -m <model> <prompt>` (default model `opencode/deepseek-v4.1-flash-free`) | runs in a fresh empty temp dir; the JSON event stream is parsed and **the process is killed on the first tool event** (`ErrToolUse`); it only ever receives ideas the user typed (see below) |
 
 Configuration, lowest to highest precedence: saved choice in the user DB (`lacuna llm set ollama:qwen3:4b [--llm-url …]`,
 prefs keys `llm`, `llm_url`) → environment (`LACUNA_LLM`, `LACUNA_LLM_URL`, `LACUNA_LLM_API_KEY`, `LACUNA_LLM_TIMEOUT`,
 `LACUNA_OPENCODE_BIN`) → flags (`--llm`, `--llm-url`, `--llm-timeout` on `crawl`, `mcp`, `llm`). The opencode binary and
-API keys are never read from prefs (the web UI can write prefs). `lacuna llm status` shows the choice and the installed
+API keys are never read from prefs. The app's *Settings* page changes the saved choice through `GET/POST /api/llm`
+and the running server rebuilds its idea expander at once (no restart; `lacuna serve` and the desktop app use
+`server.Options.LLM`); the page shows which environment variables override the choice. A URL set from the UI must be
+a loopback address (or equal `$LACUNA_LLM_URL`), so a key from `$LACUNA_LLM_API_KEY` is never sent to an endpoint
+picked in a browser; `/api/prefs` only accepts UI keys (`theme`). `lacuna llm status` shows the choice and the installed
 models; `lacuna llm test "prompt"` and `lacuna llm expand "idea"` try it. Answers are cached in the user DB table
 `llm_cache` (key = sha256 of backend, model, prompts and options; failures are not cached; local only, never in the
 snapshot). Timeouts: 2 min per request by default, every call takes a context.
@@ -34,6 +38,23 @@ opencode's free tier only answers requests made with opencode's stock agents. An
 models work in OpenCode"), while the same call with the stock config succeeds. Lacuna therefore uses the read-only stock
 `plan` agent and enforces "no tools" itself by killing the process on a tool event. Measured 2026-12-02: a typical answer
 takes 2–9 s; the agent's system prompt costs ~8k input tokens per call (cost reported by opencode: 0).
+
+### opencode and untrusted text
+
+The stock `plan` agent still has read-only tools (file reading, web fetch). Lacuna kills the process on the first
+tool event in the JSON stream, but whether opencode emits that event before or after the tool runs is not something
+Lacuna controls, so a prompt injection could make one tool call happen. Therefore the opencode backend **never receives
+untrusted text**:
+
+- paper open questions (`crawl --extractor llm`, `internal/paperq`) refuse it with `ErrOpenCodeUntrusted`
+  (`llm.UntrustedInputOK`); the daily pipeline uses Ollama on the runner,
+- `lacuna mcp` does not use it for `related_problems` (ideas there are written by an agent that may have read web
+  pages); the calling agent passes its own `concepts` instead (docs/mcp.md),
+- it only expands ideas typed into the app's *Idea → problems* box (and `lacuna llm expand`).
+
+Residual risk: an idea the user pastes from an untrusted source still reaches opencode; the worst case is one
+read-only tool call (a file read in the empty temp working directory, or a web fetch) before the kill. Ollama and
+OpenAI-compatible backends only return text and have no tools.
 
 ## Live tests with free local models (2026-12-02, MacBook M-series)
 
