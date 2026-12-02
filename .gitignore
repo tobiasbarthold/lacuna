@@ -15,3 +15,6 @@ desktop/build/bin/
 .env
 *.local
 desktop/wailsjs/
+/lacuna
+/lacuna.exe
+/desktop/desktop
