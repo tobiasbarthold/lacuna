@@ -162,13 +162,14 @@ func TestRunEndToEnd(t *testing.T) {
 		origin   model.EdgeOrigin
 		want     bool
 	}{
-		{"arxiv:2611.00001", "wiki:warp", model.EdgeAddresses, model.OriginEmbed, true},           // cos 1 >= 0.9
-		{"arxiv:2611.00001", "wiki:warp", model.EdgeMentions, model.OriginCitation, true},         // problem cites the paper
-		{"arxiv:2611.00002", "fc:Twin.twin", model.EdgeAddresses, model.OriginEmbed, true},        // prime gap
-		{"arxiv:2611.00002", "fc:Twin.twin.parts.i", model.EdgeMentions, model.OriginEmbed, true}, // cos 0.71: mention only
-		{"arxiv:2611.00003", "erdos:7", model.EdgeAddresses, model.OriginCitation, true},          // names Erdős Problem #7
-		{"arxiv:2611.00004", "wiki:warp", model.EdgeMentions, model.OriginEmbed, false},           // no similarity
-		{"mo:999", "lts:spin", model.EdgeMentions, model.OriginCitation, true},                    // upstream MathOverflow
+		{"arxiv:2611.00001", "wiki:warp", model.EdgeAddresses, model.OriginEmbed, true},               // cos 1 >= 0.9
+		{"arxiv:2611.00001", "wiki:warp", model.EdgeMentions, model.OriginCitation, true},             // problem cites the paper
+		{"arxiv:2611.00002", "fc:Twin.twin.variants.k", model.EdgeAddresses, model.OriginEmbed, true}, // best hit, cos 1
+		{"arxiv:2611.00002", "fc:Twin.twin", model.EdgeMentions, model.OriginEmbed, true},             // cos 0.98 but 2nd: mention
+		{"arxiv:2611.00002", "fc:Twin.twin.parts.i", model.EdgeMentions, model.OriginEmbed, true},     // cos 0.71: mention only
+		{"arxiv:2611.00003", "erdos:7", model.EdgeAddresses, model.OriginCitation, true},              // names Erdős Problem #7
+		{"arxiv:2611.00004", "wiki:warp", model.EdgeMentions, model.OriginEmbed, false},               // no similarity
+		{"mo:999", "lts:spin", model.EdgeMentions, model.OriginCitation, true},                        // upstream MathOverflow
 		{"fc:Twin.twin", "fc:Twin.twin.variants.k", model.EdgeRelated, model.OriginSource, true},
 		{"fc:Twin.twin", "fc:Twin.twin.parts.i", model.EdgeDependsOn, model.OriginSource, true},
 		{"wiki:warp", "wiki:warp~2", model.EdgeRelated, model.OriginSource, true},

@@ -1,0 +1,84 @@
+name: link
+
+# End-to-end evidence for package C: crawl (or reuse the last crawl artifact), then
+# `lacuna link` (downloads the model from the "models" release, embeds everything in Go,
+# builds edges, PageRank, momentum) and print counts + timings; a second incremental run
+# and an idea query show the steady-state cost.
+on:
+  workflow_dispatch:
+    inputs:
+      reuse:
+        description: "reuse the latest successful run's crawl-db artifact instead of crawling"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: build
+        run: go build -o lacuna ./cmd/lacuna && nproc && free -g | head -2
+      - name: reuse previous crawl
+        id: reuse
+        if: ${{ inputs.reuse }}
+        run: |
+          mkdir -p work/data
+          id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow link.yml --status success -L 1 --json databaseId -q '.[0].databaseId' || true)"
+          if [ -n "$id" ] && gh run download "$id" --repo "$GITHUB_REPOSITORY" -n crawl-db -D work/data; then
+            echo "reused crawl-db from run $id"; echo "ok=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "no previous crawl artifact"
+          fi
+      - name: crawl feed + catalog
+        if: ${{ steps.reuse.outputs.ok != '1' }}
+        run: |
+          ./lacuna crawl --data-dir work 2>&1 | tail -25
+          ./lacuna crawl --catalog --data-dir work --sources lefttosolve,formal-conjectures,erdosproblems,wikipedia,paper-questions 2>&1 | tail -15
+      - name: reset link state of a reused DB (so the first run below is a cold run)
+        if: ${{ steps.reuse.outputs.ok == '1' }}
+        run: sqlite3 work/data/lacuna.db "DELETE FROM vectors; DELETE FROM edges WHERE origin IN ('embed','citation','source'); DELETE FROM scores WHERE scorer IN ('pagerank','momentum_7d','momentum_30d'); DELETE FROM meta WHERE key LIKE 'link.%';"
+      - name: lacuna link (cold run)
+        run: |
+          set -o pipefail
+          sqlite3 work/data/lacuna.db "SELECT 'items', COUNT(*) FROM items; SELECT 'problems', COUNT(*) FROM problems;" || true
+          /usr/bin/time -v ./lacuna link --data-dir work -v 2>&1 | grep -E 'link:|^(embedded|linked|edges|pagerank|timings|total)|Maximum resident|Elapsed'
+      - name: lacuna link (incremental, nothing new)
+        run: ./lacuna link --data-dir work
+      - name: lacuna link --full (all embedding edges recomputed, vectors reused)
+        run: ./lacuna link --data-dir work --full
+      - name: idea -> problems queries
+        run: |
+          for q in "Alcubierre warp drive" "twin prime conjecture bounded gaps" "spectral gap of random regular graphs" "scaling laws for language models"; do
+            ./lacuna link --data-dir work --query "$q"
+          done
+      - name: sample edges
+        run: |
+          sqlite3 work/data/lacuna.db "SELECT 'vectors', owner_kind, COUNT(*), SUM(LENGTH(blob)) FROM vectors GROUP BY owner_kind;" || true
+          sqlite3 -separator ' | ' work/data/lacuna.db "SELECT ROUND(e.weight,3), e.type, e.origin, substr(i.title,1,70), substr(p.title,1,60) FROM edges e JOIN items i ON i.id=e.src JOIN problems p ON p.id=e.dst WHERE e.type='addresses' ORDER BY random() LIMIT 15;" || true
+          sqlite3 -separator ' | ' work/data/lacuna.db "SELECT ROUND(e.weight,3), substr(a.title,1,60), substr(b.title,1,60) FROM edges e JOIN problems a ON a.id=e.src JOIN problems b ON b.id=e.dst WHERE e.type='related' AND e.origin='embed' ORDER BY random() LIMIT 10;" || true
+          sqlite3 -separator ' | ' work/data/lacuna.db "SELECT ROUND(s.value,2), p.id, substr(p.title,1,70) FROM scores s JOIN problems p ON p.id=s.owner_id WHERE s.scorer='pagerank' ORDER BY s.value DESC LIMIT 10;" || true
+          sqlite3 -separator ' | ' work/data/lacuna.db "SELECT s.scorer, COUNT(*), MAX(s.value) FROM scores s GROUP BY s.scorer;" || true
+      - name: upload crawl-db
+        if: ${{ steps.reuse.outputs.ok != '1' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: crawl-db
+          path: work/data/lacuna.db
+          retention-days: 14

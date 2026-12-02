@@ -32,7 +32,7 @@ type Options struct {
 	Dim         int     // vector dimension (default 256)
 	TopKItem    int     // max problems linked per item (default 5)
 	MinMention  float32 // cosine for an item->problem "mentions" edge (default DefaultMinMention)
-	MinAddress  float32 // cosine for "addresses" (default DefaultMinAddress)
+	MinAddress  float32 // cosine for "addresses": the item's best problem only (default DefaultMinAddress)
 	TopKRelated int     // max related problems per problem (default 5)
 	MinRelated  float32 // cosine for problem<->problem "related" (default DefaultMinRelated)
 	Full        bool    // recompute all embedding edges even if nothing changed
@@ -40,9 +40,12 @@ type Options struct {
 	Logf        func(format string, args ...any)
 }
 
-// Thresholds chosen on the eval set (docs/embeddings.md §4).
+// Thresholds chosen on the eval set (docs/embeddings.md §4): top-5 hits below 0.65 are
+// mostly noise (they keep only 11 % of the true paper->problem hits), the best hit at
+// >= 0.75 is a citing problem 3-5x more often than lower bands, and 0.70 is the median
+// cosine of citing paper pairs (problem<->problem "related").
 const (
-	DefaultMinMention float32 = 0.60
+	DefaultMinMention float32 = 0.65
 	DefaultMinAddress float32 = 0.75
 	DefaultMinRelated float32 = 0.70
 )
@@ -250,9 +253,9 @@ func linkItems(ctx context.Context, st *store.Store, opt Options, itemIx, probIx
 					return err
 				}
 			}
-			for _, h := range hs {
+			for j, h := range hs {
 				t := model.EdgeMentions
-				if h.Score >= opt.MinAddress {
+				if j == 0 && h.Score >= opt.MinAddress {
 					t = model.EdgeAddresses
 				}
 				if err := store.SaveEdge(ctx, tx, model.Edge{Src: src, Dst: h.ID, Type: t, Weight: round4(h.Score), Origin: model.OriginEmbed}, opt.Now); err != nil {
@@ -565,6 +568,9 @@ func NewSearch(ctx context.Context, st *store.Store, enc Encoder, vecModel strin
 	}
 	return &Search{enc: enc, ix: ix}, nil
 }
+
+// Len is the number of indexed problems.
+func (s *Search) Len() int { return s.ix.Len() }
 
 // Problems returns the k problems closest to text.
 func (s *Search) Problems(text string, k int) []embed.Hit {

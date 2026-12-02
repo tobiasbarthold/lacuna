@@ -29,6 +29,7 @@ func runLink(ctx context.Context, args []string, stdout, stderr io.Writer) error
 	full := fs.Bool("full", false, "recompute all embedding edges even if nothing changed")
 	jsonOut := fs.Bool("json", false, "print the summary as JSON")
 	verbose := fs.Bool("v", false, "log progress to stderr")
+	query := fs.String("query", "", "instead of linking: print the problems closest to this text (idea -> problems, embeddings only)")
 	if err := parseFlags(fs, args); err != nil {
 		return err
 	}
@@ -60,6 +61,9 @@ func runLink(ctx context.Context, args []string, stdout, stderr io.Writer) error
 		return err
 	}
 	defer st.Close()
+	if *query != "" {
+		return linkQuery(ctx, st, m, *query, stdout)
+	}
 	stats, err := link.Run(ctx, st, m, link.Options{Model: m.Name, Dim: m.Dim, Full: *full, Logf: logf})
 	if err != nil {
 		return err
@@ -90,5 +94,30 @@ func runLink(ctx context.Context, args []string, stdout, stderr io.Writer) error
 		fmt.Fprintf(stdout, " %s=%v", k, stats.Timings[k])
 	}
 	fmt.Fprintf(stdout, "\ntotal: %v (%s)\n", time.Since(start).Round(time.Millisecond), *dbPath)
+	return nil
+}
+
+func linkQuery(ctx context.Context, st *store.Store, m *embed.Model, q string, stdout io.Writer) error {
+	t := time.Now()
+	s, err := link.NewSearch(ctx, st, m, m.Name, m.Dim)
+	if err != nil {
+		return err
+	}
+	loadT := time.Since(t)
+	t = time.Now()
+	hits := s.Problems(q, 10)
+	searchT := time.Since(t)
+	fmt.Fprintf(stdout, "query %q: %d problems indexed (load %v), search %v\n", q, s.Len(), loadT.Round(time.Millisecond), searchT.Round(time.Microsecond))
+	for _, h := range hits {
+		p, ok, err := st.GetProblem(ctx, h.ID)
+		if err != nil {
+			return err
+		}
+		title := h.ID
+		if ok {
+			title = p.Title
+		}
+		fmt.Fprintf(stdout, "  %.3f  %-40s %s\n", h.Score, h.ID, truncate(title, 90))
+	}
 	return nil
 }
