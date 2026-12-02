@@ -126,7 +126,9 @@ train *For you*; watch (**w**) a problem to be told about new papers on it and t
 Data directory (shared by the CLI and the desktop app): `--data-dir`, else `$LACUNA_DATA_DIR`, else
 `$XDG_DATA_HOME/lacuna`, else `%APPDATA%\lacuna` (Windows), else `~/.lacuna`. It holds the snapshot
 (`data/lacuna.db`), the embedding model (`models/`) and your local data (`user.db`: watchlist, notes, stars, LLM
-cache) – the latter never leaves your machine.
+cache) – the latter never leaves your machine. The desktop app started from Finder, the Start menu or a launcher
+does not see variables from your shell profile; if you moved the data directory, start it with
+`--data-dir /path` (macOS: `open -a Lacuna --args --data-dir /path`).
 
 Other commands: `lacuna mcp` (below), `lacuna llm …` (optional LLM backend), `lacuna login` (GitHub, for
 contributing from the app), `lacuna crawl && lacuna link && lacuna rank` (build the data yourself instead of
