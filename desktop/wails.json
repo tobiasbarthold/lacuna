@@ -1,0 +1,20 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "Lacuna",
+  "outputfilename": "Lacuna",
+  "frontend:install": "",
+  "frontend:build": "",
+  "frontend:dir": ".",
+  "wailsjsdir": "",
+  "author": {
+    "name": "Tobias Barthold",
+    "email": ""
+  },
+  "info": {
+    "companyName": "Lacuna",
+    "productName": "Lacuna",
+    "productVersion": "0.1.0",
+    "copyright": "Apache-2.0, https://github.com/tobiasbarthold/lacuna",
+    "comments": "Open problems and new developments in AI, mathematics and physics"
+  }
+}

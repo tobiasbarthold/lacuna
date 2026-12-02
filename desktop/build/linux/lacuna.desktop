@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Lacuna
+GenericName=Open problems and research feed
+Comment=Open problems and new developments in AI, mathematics and physics
+Exec=lacuna-desktop
+Icon=lacuna
+Terminal=false
+Categories=Education;Science;Math;Physics;
+StartupWMClass=lacuna

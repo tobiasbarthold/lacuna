@@ -1,0 +1,237 @@
+name: release
+
+# Builds the CGO-free `lacuna` CLI for darwin/linux (amd64, arm64) and windows/amd64, the Wails desktop app for
+# macOS (universal .app), Windows (.exe + NSIS installer) and Linux (amd64, arm64; webkit2gtk-4.1) on the free
+# standard runners, writes SHA256SUMS and publishes a GitHub release. Nothing is code-signed (README: install).
+#   tag push v*            → release for that tag
+#   workflow_dispatch      → pre-release for the given tag (created at this commit), e.g. v0.1.0-rc.1
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "release tag to create, e.g. v0.1.0-rc.1"
+        required: true
+        type: string
+      prerelease:
+        description: "mark as pre-release"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+  WAILS_VERSION: v2.17.1
+  LDPKG: github.com/tobiasbarthold/lacuna/internal/version
+
+jobs:
+  cli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: test
+        run: go test -count=1 ./... 2>&1 | tail -40
+      - name: build + archive (CGO_ENABLED=0)
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          ld="-s -w -X $LDPKG.Version=$TAG -X $LDPKG.Commit=${GITHUB_SHA::12}"
+          for t in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64; do
+            os=${t%/*}; arch=${t#*/}; ext=""; [ "$os" = windows ] && ext=".exe"
+            name="lacuna_${os}_${arch}"
+            mkdir -p "stage/$name"
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags "$ld" -o "stage/$name/lacuna$ext" ./cmd/lacuna
+            cp LICENSE README.md DATA_SOURCES.md "stage/$name/"
+            if [ "$os" = windows ]; then
+              (cd stage && zip -qr "../out/$name.zip" "$name")
+            else
+              tar -C stage -czf "out/$name.tar.gz" "$name"
+            fi
+          done
+          ls -la out
+          ./stage/lacuna_linux_amd64/lacuna version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli
+          path: out/*
+          if-no-files-found: error
+
+  desktop-macos:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+      - name: wails CLI
+        run: |
+          go install github.com/wailsapp/wails/v2/cmd/wails@$WAILS_VERSION
+          go -C desktop mod tidy # the root module may have gained dependencies since the last desktop tidy
+      - name: test
+        run: go -C desktop test -count=1 ./...
+      - name: build (universal .app)
+        run: |
+          set -euo pipefail
+          v=${TAG#v}; jq --arg v "${v%%-*}" '.info.productVersion = $v' desktop/wails.json > wails.tmp && mv wails.tmp desktop/wails.json
+          LACUNA_VERSION=$TAG bash desktop/build.sh -platform darwin/universal
+          app=desktop/build/bin/Lacuna.app
+          lipo -archs "$app/Contents/MacOS/Lacuna"
+          mkdir -p out
+          ditto -c -k --sequesterRsrc --keepParent "$app" "out/lacuna-desktop_macos_universal.zip"
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-macos
+          path: out/*
+          if-no-files-found: error
+
+  desktop-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+      - name: wails CLI + NSIS
+        run: |
+          go install github.com/wailsapp/wails/v2/cmd/wails@$WAILS_VERSION
+          go -C desktop mod tidy # the root module may have gained dependencies since the last desktop tidy
+          if ! command -v makensis > /dev/null; then
+            if [ -x "/c/Program Files (x86)/NSIS/makensis.exe" ]; then
+              echo "C:\\Program Files (x86)\\NSIS" >> "$GITHUB_PATH"
+            else
+              choco install nsis -y --no-progress
+              echo "C:\\Program Files (x86)\\NSIS" >> "$GITHUB_PATH"
+            fi
+          fi
+      - name: test
+        run: go -C desktop test -count=1 ./...
+      - name: build (.exe + NSIS installer)
+        run: |
+          set -euo pipefail
+          v=${TAG#v}; jq --arg v "${v%%-*}" '.info.productVersion = $v' desktop/wails.json > wails.tmp && mv wails.tmp desktop/wails.json
+          LACUNA_VERSION=$TAG bash desktop/build.sh -platform windows/amd64 -nsis -webview2 embed
+          ls -la desktop/build/bin
+          mkdir -p out
+          cp desktop/build/bin/Lacuna.exe "out/lacuna-desktop_windows_amd64.exe"
+          cp desktop/build/bin/Lacuna-amd64-installer.exe "out/lacuna-desktop_windows_amd64_setup.exe"
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-windows
+          path: out/*
+          if-no-files-found: error
+
+  desktop-linux:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+      - name: system packages (GTK 3, WebKitGTK 4.1)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
+      - name: wails CLI
+        run: |
+          go install github.com/wailsapp/wails/v2/cmd/wails@$WAILS_VERSION
+          go -C desktop mod tidy # the root module may have gained dependencies since the last desktop tidy
+      - name: test
+        run: go -C desktop test -tags webkit2_41 -count=1 ./...
+      - name: build + archive
+        run: |
+          set -euo pipefail
+          LACUNA_VERSION=$TAG bash desktop/build.sh -platform linux/${{ matrix.arch }} -tags webkit2_41
+          name="lacuna-desktop_linux_${{ matrix.arch }}"
+          mkdir -p "stage/$name" out
+          cp desktop/build/bin/Lacuna "stage/$name/lacuna-desktop"
+          cp desktop/build/appicon.png "stage/$name/lacuna.png"
+          cp desktop/build/linux/lacuna.desktop desktop/build/linux/install.sh desktop/build/linux/README.txt LICENSE "stage/$name/"
+          chmod +x "stage/$name/lacuna-desktop" "stage/$name/install.sh"
+          ldd "stage/$name/lacuna-desktop" | grep -E "webkit|gtk-3" || true
+          tar -C stage -czf "out/$name.tar.gz" "$name"
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-linux-${{ matrix.arch }}
+          path: out/*
+          if-no-files-found: error
+
+  publish:
+    needs: [cli, desktop-macos, desktop-windows, desktop-linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: checksums
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+      - name: release
+        run: |
+          set -euo pipefail
+          cat > notes.md <<EOF
+          Lacuna $TAG – a local-first feed of new developments and a catalog of open problems in AI, mathematics and physics.
+
+          **Downloads.** \`lacuna_*\` = command-line tool (\`lacuna serve\`, \`lacuna mcp\`, \`lacuna update\` …);
+          \`lacuna-desktop_*\` = desktop app (same UI in a native window). The data is downloaded separately and updated daily
+          (\`lacuna update\`, or *Update data* in the desktop app).
+
+          **Not code-signed.** macOS: right-click → Open, or \`xattr -d com.apple.quarantine Lacuna.app\`;
+          Windows SmartScreen: *More info* → *Run anyway*. Details, checksums and MCP setup:
+          [README](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/README.md#install). Verify with \`sha256sum -c SHA256SUMS\`.
+
+          Built from ${GITHUB_SHA} by [this run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}).
+          EOF
+          flags=(--title "Lacuna $TAG" --notes-file notes.md)
+          if [ "${{ github.event_name }}" = workflow_dispatch ]; then
+            flags+=(--target "$GITHUB_SHA")
+            if [ "${{ github.event.inputs.prerelease }}" = true ]; then flags+=(--prerelease --latest=false); fi
+          else
+            flags+=(--latest)
+          fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" "${flags[@]}" dist/*
+          fi
+          gh release view "$TAG" --json url,assets -q '.url, (.assets[] | "\(.name) \(.size)")'

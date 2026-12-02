@@ -5,13 +5,13 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST="$ROOT/dist"
-VERSION="${LACUNA_VERSION:-$(git -C "$ROOT" describe --tags --always --dirty 2>/dev/null || echo dev)}"
+VERSION="${LACUNA_VERSION:-$(git -C "$ROOT" describe --tags --match "v*" --always --dirty 2>/dev/null || echo dev)}"
 LDFLAGS="-s -w -X github.com/tobiasbarthold/lacuna/internal/version.Version=$VERSION"
 
 step() { printf '\n==> %s\n' "$*"; }
 
 step "gofmt"
-unformatted="$(gofmt -l "$ROOT/cmd" "$ROOT/internal")"
+unformatted="$(gofmt -l "$ROOT/cmd" "$ROOT/internal" "$ROOT/desktop")"
 if [ -n "$unformatted" ]; then
   echo "gofmt needed:"
   echo "$unformatted"
@@ -40,6 +40,15 @@ build darwin amd64 ""
 build linux amd64 ""
 build linux arm64 ""
 build windows amd64 ".exe"
+
+# desktop/ is its own module (Wails, CGO). Tested where the webview toolchain exists: macOS always,
+# Linux with WebKitGTK 4.1 headers; the release workflow builds and tests it on all three OSes.
+if [ "$(uname)" = "Darwin" ] || pkg-config --exists webkit2gtk-4.1 2>/dev/null; then
+  step "desktop (Wails): vet + test"
+  tags=""; [ "$(uname)" = "Darwin" ] || tags="-tags=webkit2_41"
+  go -C "$ROOT/desktop" vet $tags ./...
+  go -C "$ROOT/desktop" test -count=1 $tags ./... 2>&1 | grep -v "ld: warning"
+fi
 
 step "pipeline tests (python: features, backtest, export on a fixture)"
 VENV="$ROOT/pipeline/.venv"
