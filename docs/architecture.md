@@ -11,8 +11,8 @@ UI and docs are in English (global audience). Code license Apache-2.0; data keep
 ```
 GitHub Actions (daily, public repo = free)
   lacuna crawl      → feed items + problems into SQLite (incremental, starts from previous snapshot)
-  pipeline/embed.py → embeddings for new rows (doc encoder, CPU)
-  lacuna link       → paper↔problem, problem↔problem edges, PageRank
+  lacuna link       → Go embeddings for new rows (potion-science-32M, int8), paper↔problem and
+                      problem↔problem edges, PageRank, momentum (docs/embeddings.md)
   lacuna rank       → feature extraction + LightGBM inference (Go) + problem ranking
   lacuna snapshot build → lacuna.db.zst + manifest.json (+ daily delta) → release "data-latest"
 
@@ -34,7 +34,7 @@ internal/httpx/      shared HTTP client: User-Agent "lacuna/<version> (+https://
                      per-host rate limit, retries with backoff, robots.txt respect, on-disk response cache
 internal/feed/       feed Source interface + one file per source + dedupe/merge
 internal/catalog/    open-problem sources + dedupe/merge
-internal/embed/      pure-Go query encoder (static/model2vec-style, same vector space as pipeline doc vectors),
+internal/embed/      pure-Go encoder for docs and queries (static/model2vec-style, one vector space; docs/embeddings.md),
                      vector storage (float16/int8 blobs), brute-force cosine top-k
 internal/link/       linking + graph + PageRank + "movement" (new papers per problem)
 internal/rank/       features, baselines, LightGBM inference (github.com/dmitryikh/leaves), problem ranking
@@ -61,7 +61,7 @@ scripts/ci.sh        local CI: go vet, go test, go test -race, cross builds, pip
 - `problems` – id (`lts:<id>`, `fc:<lean name>`, `erdos:<n>`, `wiki:<page>#<anchor>`, `paper:<arxiv>#q<n>`), title, statement,
   field(s), status (open|solved|partial|unknown), source, source_url, license, attribution, prize, difficulty, lean_name, meta JSON.
 - `problem_aliases` – merged duplicates → canonical id.
-- `edges` – (src, dst, type: related|depends_on|implies|mentions|addresses, weight, origin: embed|llm|citation|community).
+- `edges` – (src, dst, type: related|depends_on|implies|mentions|addresses, weight, origin: embed|llm|citation|community|source).
 - `vectors` – (owner_kind, owner_id, model, dim, blob).
 - `scores` – (owner_kind, owner_id, scorer, value, computed_at) – global ranking outputs shipped in the snapshot.
 - local-only tables (never in snapshot): `watchlist`, `notes`, `prefs`, `feedback` (star/hide), `llm_cache`.

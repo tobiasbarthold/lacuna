@@ -77,7 +77,7 @@ def specter2_static(pca):
 def specter2_full():
     import torch
     tok, model = specter_model()
-    dev = "mps" if torch.backends.mps.is_available() else "cpu"
+    dev = os.environ.get("LACUNA_TORCH_DEVICE", "cpu")  # MPS ran out of memory next to other jobs
     model.to(dev)
 
     def enc(texts):
@@ -126,7 +126,7 @@ def embed_cached(enc_name, set_name, part, texts, get_enc):
     if os.path.exists(path):
         return np.load(path).astype(np.float32)
     v = get_enc()(texts)
-    np.save(path, v.astype(np.float16))
+    np.save(path, v.astype(np.float32))  # float16 breaks near-degenerate spaces (static-768: cos 0.9965 +- 0.0015)
     return v
 
 

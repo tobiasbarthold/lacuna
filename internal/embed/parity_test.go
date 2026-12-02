@@ -124,3 +124,20 @@ func cosine(a, b []float32) float64 {
 	}
 	return d / (na * nb)
 }
+
+// BenchmarkEncode embeds a typical abstract-length text (needs the local model file).
+func BenchmarkEncode(b *testing.B) {
+	p := filepath.Join("..", "..", "pipeline", "embed", "models", "model-"+DefaultModel)
+	m, err := Load(p)
+	if err != nil {
+		b.Skip("model file not built locally")
+	}
+	text := "Positive-energy warp drive spacetimes. We construct Alcubierre-type warp drive metrics satisfying the weak energy condition. " +
+		"Using a new family of shift vectors we show that the required negative energy density can be avoided for subluminal bubbles, " +
+		"and we estimate the total energy budget in terms of the bubble radius and wall thickness. Implications for horizon formation, " +
+		"quantum inequalities and the stability of the solutions are discussed, together with numerical evolutions in 3+1 dimensions."
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		m.Encode(text)
+	}
+}
