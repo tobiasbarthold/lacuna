@@ -148,6 +148,11 @@ type movementJSON struct {
 	Suggested bool        `json:"suggested,omitempty"` // embedding neighbour without a stored edge
 }
 
+// strongLink reports whether an item->problem edge counts for "new" badges and momentum.
+func strongLink(typ, origin string) bool {
+	return typ == string(model.EdgeAddresses) || origin != string(model.OriginEmbed)
+}
+
 // movement lists the items linked to problem id (one row per item, its best edge), newest
 // first; items first seen after newSince are flagged new.
 func (sn *snapshot) movement(ctx context.Context, id string, newSince int64, limit int) ([]movementJSON, error) {
@@ -180,7 +185,10 @@ func (sn *snapshot) movement(ctx context.Context, id string, newSince int64, lim
 			d, m.Field = sn.items[i].date, sn.items[i].field
 		}
 		m.Date = unixTime(d)
-		m.New = newSince > 0 && max(first, pub) > newSince
+		// Only strong links count as new (watchlist badges, "n new since your last visit"):
+		// "addresses" or an exact/community/LLM edge – plain embedding "mentions" are listed but
+		// never flagged, the same rule as momentum (internal/link).
+		m.New = newSince > 0 && max(first, pub) > newSince && strongLink(m.Type, m.Origin)
 		all = append(all, row{m, d})
 	}
 	if err := rows.Err(); err != nil {

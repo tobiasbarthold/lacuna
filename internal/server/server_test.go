@@ -126,6 +126,7 @@ func fixture(t *testing.T) string {
 		{Src: "arxiv:2", Dst: "fc:twin", Type: model.EdgeAddresses, Weight: 0.8, Origin: model.OriginEmbed},
 		{Src: "arxiv:2", Dst: "erdos:1", Type: model.EdgeMentions, Weight: 1, Origin: model.OriginCitation},
 		{Src: "arxiv:3", Dst: "wiki:qg", Type: model.EdgeMentions, Weight: 0.7, Origin: model.OriginEmbed},
+		{Src: "gh:o/r", Dst: "fc:twin", Type: model.EdgeMentions, Weight: 0.71, Origin: model.OriginEmbed}, // weak: never "new"
 		{Src: "fc:twin", Dst: "erdos:1", Type: model.EdgeRelated, Weight: 0.75, Origin: model.OriginEmbed},
 	}
 	for _, e := range edges {
@@ -369,6 +370,10 @@ func TestProblemPageWatchNotesExport(t *testing.T) {
 	if !p.Movement[0].New {
 		t.Fatalf("expected new paper: %+v", p.Movement)
 	}
+	// A plain embedding mention is listed but not flagged new (review I4).
+	if len(p.Movement) < 2 || p.Movement[1].ID != "gh:o/r" || p.Movement[1].Type != "mentions" || p.Movement[1].New {
+		t.Fatalf("weak mention flagged new or missing: %+v", p.Movement)
+	}
 	var wl struct {
 		Watchlist []watchJSON `json:"watchlist"`
 	}
@@ -407,7 +412,7 @@ func TestProblemPageWatchNotesExport(t *testing.T) {
 	}
 	var pack ContextPack
 	ts.get("/api/export?format=json&id=fc:twin", &pack)
-	if len(pack.Problems) != 1 || len(pack.Problems[0].Neighbours) != 1 || len(pack.Problems[0].RecentPapers) != 1 || len(pack.Problems[0].Notes) != 1 {
+	if len(pack.Problems) != 1 || len(pack.Problems[0].Neighbours) != 1 || len(pack.Problems[0].RecentPapers) != 2 || len(pack.Problems[0].Notes) != 1 {
 		t.Fatalf("json pack: %+v", pack)
 	}
 	ts.post("/api/notes/delete", map[string]any{"id": p.Notes[0].ID})

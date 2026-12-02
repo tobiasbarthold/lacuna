@@ -1,0 +1,97 @@
+name: specter2
+
+# SPECTER2 vector cache (docs/embeddings.md §4, review B2/I4). The daily snapshot workflow embeds only new or
+# changed rows within a time budget; this one-off / maintenance job embeds everything the published snapshot
+# holds (all problems + the item window) without a budget, saves the Actions cache the daily run restores,
+# measures runner throughput, and reports the SPECTER2 graph against the published (potion) one: edge counts,
+# hubness, the "Quantum gravity" movement list and random edge samples. Nothing is published.
+on:
+  workflow_dispatch:
+    inputs:
+      budget:
+        description: "embedding minutes (0 = no limit)"
+        type: number
+        default: 0
+
+permissions:
+  contents: read
+
+concurrency:
+  group: specter2
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: build + published snapshot
+        run: |
+          go build -trimpath -o lacuna ./cmd/lacuna
+          nproc; free -g | head -2; lscpu | grep -E 'Model name|Flags' | cut -c1-160
+          ./lacuna update --data-dir work -v 2>&1 | tail -3
+          ./lacuna link --data-dir work --embed-only -v 2>&1 | grep -E 'link:' | tail -3
+          cp work/data/lacuna.db before.db
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/embed/requirements-specter.txt
+      - name: restore SPECTER2 vector cache
+        uses: actions/cache/restore@v4
+        with:
+          path: specter-cache
+          key: specter2-v1-${{ github.run_id }}
+          restore-keys: specter2-v1-
+      - name: restore SPECTER2 model
+        id: hf
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-specter2-v1
+      - name: SPECTER2 embed + kNN
+        run: |
+          t0=$(date +%s)
+          python -m pip install -q --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
+          python -m pip install -q --disable-pip-version-check -r pipeline/embed/requirements-specter.txt
+          echo "install: $(( $(date +%s) - t0 )) s"
+          /usr/bin/time -v python pipeline/embed/specter_link.py --db work/data/lacuna.db --cache specter-cache --out knn.tsv.gz \
+            --budget-min "${{ inputs.budget }}" --stats specter-stats.json 2> >(grep -vE 'adapters|warn' >&2)
+          ls -l knn.tsv.gz; du -sh specter-cache ~/.cache/huggingface
+      - name: save SPECTER2 vector cache
+        if: ${{ always() && hashFiles('specter-cache/index.tsv') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: specter-cache
+          key: specter2-v1-${{ github.run_id }}
+      - name: save SPECTER2 model
+        if: ${{ always() && steps.hf.outputs.cache-hit != 'true' && hashFiles('specter-cache/index.tsv') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-specter2-v1
+      - name: link with the kNN file (copy of the snapshot, not published)
+        run: |
+          /usr/bin/time -v ./lacuna link --data-dir work --knn knn.tsv.gz -v 2>&1 | grep -E 'link:|^(embedded|linked|edges|pagerank|timings|total)|Maximum resident|Elapsed' | tail -25
+      - name: report (potion = published snapshot, specter2 = this run)
+        run: bash scripts/specter2-report.sh before.db work/data/lacuna.db | tee report.md
+      - name: job summary
+        if: always()
+        run: |
+          {
+            echo "## SPECTER2 cache"
+            if [ -f specter-stats.json ]; then echo '```'; cat specter-stats.json; echo '```'; fi
+            if [ -f report.md ]; then head -c 60000 report.md; fi
+          } >> "$GITHUB_STEP_SUMMARY"

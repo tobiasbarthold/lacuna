@@ -37,16 +37,19 @@ type Options struct {
 	MinRelated   float32 // cosine for problem<->problem "related", mutual top-k (default DefaultMinRelated)
 	MinDuplicate float32 // cosine above which a one-sided top-k neighbour is kept too (default DefaultMinDuplicate)
 	Full         bool    // recompute all embedding edges even if nothing changed
+	KNN          *KNN    // precomputed neighbours of another vector space (SPECTER2): edges come from here
+	EmbedOnly    bool    // only store missing/changed vectors (for pipeline/embed/specter_link.py), no edges
 	Now          time.Time
 	Logf         func(format string, args ...any)
 }
 
-// Thresholds chosen on the eval set (docs/embeddings.md §4): top-5 hits below 0.65 are
-// mostly noise (they keep only 11 % of the true paper->problem hits), the best hit at
-// >= 0.75 is a citing problem 3-5x more often than lower bands, and 0.70 is the median
+// potion-science-32M thresholds, chosen on the eval set (docs/embeddings.md §4): the published
+// snapshot links with SPECTER2 (Specter2Thresholds, KNN); these apply to local runs without a
+// kNN file. Mentions below 0.70 are mostly noise (random pairs pass 0.65 at 1.3 %), the best
+// hit at >= 0.75 is a citing problem 3-5x more often than lower bands, and 0.70 is the median
 // cosine of citing paper pairs (problem<->problem "related").
 const (
-	DefaultMinMention   float32 = 0.65
+	DefaultMinMention   float32 = 0.70
 	DefaultMinAddress   float32 = 0.75
 	DefaultMinRelated   float32 = 0.70
 	DefaultMinDuplicate float32 = 0.90
@@ -69,6 +72,7 @@ type Stats struct {
 	PageRankNodes    int                      `json:"pagerank_nodes"`
 	Momentum7        int                      `json:"problems_with_momentum_7d"`
 	Momentum30       int                      `json:"problems_with_momentum_30d"`
+	EdgeModel        string                   `json:"edge_model"` // vector space of the embedding edges
 	Timings          map[string]time.Duration `json:"timings"`
 }
 
@@ -105,7 +109,11 @@ func (o *Options) defaults() {
 	}
 }
 
-const metaLastRun = "link.last_run."
+const (
+	metaLastRun = "link.last_run."
+	// MetaEdgeModel records the vector space of the stored embedding edges (snapshot meta).
+	MetaEdgeModel = "link.edge_model"
+)
 
 // Run embeds what is missing or changed, refreshes edges, PageRank and momentum.
 func Run(ctx context.Context, st *store.Store, enc Encoder, opt Options) (Stats, error) {
@@ -141,6 +149,28 @@ func Run(ctx context.Context, st *store.Store, enc Encoder, opt Options) (Stats,
 	stats.EmbeddedItems, stats.EmbeddedProblems = len(changedItems), len(changedProblems)
 	problemsChanged := len(changedProblems) > 0 || orphans > 0 || opt.Full || lastRun == 0
 	lap("embed")
+	if opt.EmbedOnly { // the last-run mark stays: the following full run still sees these rows as changed
+		return stats, nil
+	}
+
+	edgeModel, err := st.GetMeta(ctx, MetaEdgeModel)
+	if err != nil {
+		return stats, err
+	}
+	if opt.KNN != nil {
+		if err := knnEdges(ctx, st, opt, &stats, edgeModel != opt.KNN.Model, lap); err != nil {
+			return stats, err
+		}
+		return finish(ctx, st, opt, &stats, runStart, opt.KNN.Model, lap)
+	}
+	if edgeModel != "" && edgeModel != opt.Model && !opt.Full {
+		// The stored edges come from another space (the snapshot's SPECTER2 kNN): keep them and
+		// link only new or changed items with this model; --full switches the graph back.
+		opt.Logf("link: embedding edges are %s; linking only new items with %s (use --full to relink all)", edgeModel, opt.Model)
+		problemsChanged = false
+	} else {
+		edgeModel = opt.Model
+	}
 
 	// 2. vector indexes
 	probIx := embed.NewIndex(opt.Dim)
@@ -177,32 +207,65 @@ func Run(ctx context.Context, st *store.Store, enc Encoder, opt Options) (Stats,
 		stats.RelatedProblems = probIx.Len()
 	}
 	lap("problem_problem")
+	return finish(ctx, st, opt, &stats, runStart, edgeModel, lap)
+}
 
+// knnEdges builds the embedding edges from a kNN file with its space's thresholds.
+func knnEdges(ctx context.Context, st *store.Store, opt Options, stats *Stats, switched bool, lap func(string)) error {
+	k := opt.KNN
+	th := ThresholdsFor(k.Model)
+	if k.Floor > th.Mention || k.RelatedFloor > th.Related {
+		return fmt.Errorf("kNN floors %.3f / %.3f are above the %s thresholds", k.Floor, k.RelatedFloor, k.Model)
+	}
+	if switched {
+		opt.Logf("link: switching embedding edges to %s (all items and problems relinked)", k.Model)
+	}
+	n, err := knnItemEdges(ctx, st, opt, th, k, switched)
+	if err != nil {
+		return err
+	}
+	stats.LinkedItems = n
+	lap("item_problem")
+	if err := knnRelated(ctx, st, opt, th, k, switched); err != nil {
+		return err
+	}
+	stats.RelatedProblems = k.Problems
+	lap("problem_problem")
+	return nil
+}
+
+// finish adds exact/source edges, PageRank and momentum and records the run.
+func finish(ctx context.Context, st *store.Store, opt Options, stats *Stats, runStart time.Time, edgeModel string, lap func(string)) (Stats, error) {
+	var err error
 	// 5. exact references + source structure (cheap; always recomputed)
 	if err := exactEdges(ctx, st, opt); err != nil {
-		return stats, err
+		return *stats, err
 	}
 	if _, err := st.DeleteDanglingEdges(ctx); err != nil {
-		return stats, err
+		return *stats, err
 	}
 	lap("exact")
 
 	// 6. PageRank + momentum
 	if stats.PageRankNodes, err = pageRank(ctx, st, opt); err != nil {
-		return stats, err
+		return *stats, err
 	}
 	if stats.Momentum7, stats.Momentum30, err = momentum(ctx, st, opt); err != nil {
-		return stats, err
+		return *stats, err
 	}
 	lap("scores")
 
 	if stats.Edges, err = st.CountEdges(ctx); err != nil {
-		return stats, err
+		return *stats, err
+	}
+	stats.EdgeModel = edgeModel
+	if err := st.SetMeta(ctx, MetaEdgeModel, edgeModel); err != nil {
+		return *stats, err
 	}
 	if err := st.SetMeta(ctx, metaLastRun+opt.Model, strconv.FormatInt(runStart.Unix(), 10)); err != nil {
-		return stats, err
+		return *stats, err
 	}
-	return stats, nil
+	return *stats, nil
 }
 
 // embedKind embeds rows without a vector (or updated since lastRun) and returns their ids.

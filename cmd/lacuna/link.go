@@ -27,6 +27,8 @@ func runLink(ctx context.Context, args []string, stdout, stderr io.Writer) error
 	modelName := fs.String("model", embed.DefaultModel, "embedding model")
 	modelFile := fs.String("model-file", "", "use this local model file instead of downloading <data-dir>/models/model-<model>")
 	full := fs.Bool("full", false, "recompute all embedding edges even if nothing changed")
+	embedOnly := fs.Bool("embed-only", false, "only store missing or changed vectors (no edges, scores or run mark)")
+	knnFile := fs.String("knn", "", "take item->problem and problem<->problem edges from this kNN file (SPECTER2, pipeline/embed/specter_link.py) instead of the query model")
 	jsonOut := fs.Bool("json", false, "print the summary as JSON")
 	verbose := fs.Bool("v", false, "log progress to stderr")
 	query := fs.String("query", "", "instead of linking: print the problems closest to this text (idea -> problems, embeddings only)")
@@ -64,7 +66,16 @@ func runLink(ctx context.Context, args []string, stdout, stderr io.Writer) error
 	if *query != "" {
 		return linkQuery(ctx, st, m, *query, stdout)
 	}
-	stats, err := link.Run(ctx, st, m, link.Options{Model: m.Name, Dim: m.Dim, Full: *full, Logf: logf})
+	opt := link.Options{Model: m.Name, Dim: m.Dim, Full: *full, EmbedOnly: *embedOnly, Logf: logf}
+	if *knnFile != "" {
+		t := time.Now()
+		if opt.KNN, err = link.LoadKNN(*knnFile); err != nil {
+			return err
+		}
+		logf("link: kNN %s (%s, %d items, %d problems, %d without vector) read in %v", *knnFile, opt.KNN.Model,
+			len(opt.KNN.Items), opt.KNN.Problems, len(opt.KNN.MissingProblems), time.Since(t).Round(time.Millisecond))
+	}
+	stats, err := link.Run(ctx, st, m, opt)
 	if err != nil {
 		return err
 	}
@@ -74,7 +85,7 @@ func runLink(ctx context.Context, args []string, stdout, stderr io.Writer) error
 		return enc.Encode(stats)
 	}
 	fmt.Fprintf(stdout, "embedded: %d items, %d problems (model %s)\n", stats.EmbeddedItems, stats.EmbeddedProblems, m.Name)
-	fmt.Fprintf(stdout, "linked: %d items -> problems; related recomputed for %d problems\n", stats.LinkedItems, stats.RelatedProblems)
+	fmt.Fprintf(stdout, "linked: %d items -> problems; related recomputed for %d problems (edges: %s)\n", stats.LinkedItems, stats.RelatedProblems, stats.EdgeModel)
 	var keys []string
 	for k := range stats.Edges {
 		keys = append(keys, k)

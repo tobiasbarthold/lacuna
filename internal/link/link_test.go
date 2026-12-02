@@ -97,15 +97,15 @@ func (k kwEncoder) Encode(text string) []float32 {
 	return v
 }
 
-var kw = kwEncoder{"warp", "drive", "prime", "gap", "graph", "color", "spin", "glass"}
-
-func TestRunEndToEnd(t *testing.T) {
+// seedGraph stores the problems and items shared by the link tests.
+func seedGraph(t *testing.T) (*store.Store, time.Time, []model.Item, []model.Problem) {
+	t.Helper()
 	ctx := context.Background()
 	st, err := store.Open(ctx, ":memory:")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer st.Close()
+	t.Cleanup(func() { st.Close() })
 	now := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
 	probs := []model.Problem{
 		{ID: "wiki:warp", Title: "Warp drive", Statement: "Is a warp drive physically possible?", Source: "wikipedia",
@@ -136,6 +136,15 @@ func TestRunEndToEnd(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	return st, now, items, probs
+}
+
+var kw = kwEncoder{"warp", "drive", "prime", "gap", "graph", "color", "spin", "glass"}
+
+func TestRunEndToEnd(t *testing.T) {
+	ctx := context.Background()
+	st, now, items, probs := seedGraph(t)
+	day := 24 * time.Hour
 	opt := Options{Model: "kw", Dim: len(kw), Now: now, MinMention: 0.5, MinAddress: 0.9, MinRelated: 0.6, TopKItem: 3, TopKRelated: 2}
 	stats, err := Run(ctx, st, kw, opt)
 	if err != nil {
@@ -221,5 +230,184 @@ func TestRunEndToEnd(t *testing.T) {
 	}
 	if h := s.Problems("Alcubierre warp drive", 1); len(h) != 1 || !strings.HasPrefix(h[0].ID, "wiki:warp") {
 		t.Fatalf("idea search: %+v", h)
+	}
+}
+
+func TestReadKNN(t *testing.T) {
+	in := "#lacuna-knn\tv1\tmodel=specter2\tdim=768\titems=2\tproblems=3\tfloor=0.9000\trelated=ensemble\trelated_floor=5.0000\n" +
+		"X\ta\nI\ta\tp1\t0.9100\nI\ta\tp2\t0.9500\nX\tb\n" +
+		"P\tp1\tp2\t7.5\t0.96\nP\tp2\tp1\t7.5\t0.96\nP\tp1\tp3\t6.1\nN\tp4\n"
+	k, err := ReadKNN(strings.NewReader(in))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if k.Model != "specter2" || k.Floor != 0.9 || k.RelatedFloor != 5 || k.Problems != 3 || !reflect.DeepEqual(k.Items, []string{"a", "b"}) || !k.MissingProblems["p4"] {
+		t.Fatalf("header/items: %+v", k)
+	}
+	if h := k.ItemHits["a"]; len(h) != 2 || h[0].ID != "p2" || h[0].Weight != h[0].Score {
+		t.Fatalf("item hits not sorted: %+v", h)
+	}
+	if h := k.ProblemHits["p1"]; len(h) != 2 || h[0].ID != "p2" || h[0].Score != 7.5 || h[0].Weight != 0.96 || h[1].Weight != 6.1 {
+		t.Fatalf("problem hits: %+v", h)
+	}
+	for _, bad := range []string{"", "X\ta\n", "#lacuna-knn\tv2\tmodel=x\n", "#lacuna-knn\tv1\n", "#lacuna-knn\tv1\tmodel=x\nI\ta\tb\n",
+		"#lacuna-knn\tv1\tmodel=x\nI\ta\tb\t0.9\t0.9\n", "#lacuna-knn\tv1\tmodel=x\nQ\ta\n", "#lacuna-knn\tv1\tmodel=x\tfloor=abc\n"} {
+		if _, err := ReadKNN(strings.NewReader(bad)); err == nil {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+}
+
+func TestRunKNN(t *testing.T) {
+	ctx := context.Background()
+	st, now, _, _ := seedGraph(t)
+	base := Options{Model: "kw", Dim: len(kw), Now: now, MinMention: 0.5, MinAddress: 0.9, MinRelated: 0.6, TopKItem: 3, TopKRelated: 2}
+	if _, err := Run(ctx, st, kw, base); err != nil { // potion-style graph first, as in an old snapshot
+		t.Fatal(err)
+	}
+	edges := func() map[string]float64 {
+		rows, err := st.DB.Query(`SELECT src || '>' || dst || ':' || type, weight FROM edges WHERE origin = 'embed'`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		out := map[string]float64{}
+		for rows.Next() {
+			var k string
+			var w float64
+			if err := rows.Scan(&k, &w); err != nil {
+				t.Fatal(err)
+			}
+			out[k] = w
+		}
+		return out
+	}
+	if e := edges(); e["arxiv:2611.00002>fc:Twin.twin:mentions"] == 0 {
+		t.Fatalf("setup: kw graph lacks a mention: %v", e)
+	}
+	knn := "#lacuna-knn\tv1\tmodel=specter2\tdim=768\titems=3\tproblems=6\tfloor=0.9000\trelated=ensemble\trelated_floor=5.0000\n" +
+		// best hit >= 0.94 -> addresses; 2nd >= 0.93 -> mentions; < 0.93 dropped
+		"X\tarxiv:2611.00001\nI\tarxiv:2611.00001\twiki:warp\t0.9500\nI\tarxiv:2611.00001\twiki:warp~2\t0.9310\nI\tarxiv:2611.00001\tlts:spin\t0.9200\n" +
+		// best hit below Address -> only a mention
+		"X\tarxiv:2611.00002\nI\tarxiv:2611.00002\tfc:Twin.twin.variants.k\t0.9350\n" +
+		"X\tarxiv:2611.00004\n" + // covered, nothing close: its old edges go
+		// mutual pair (related), one-sided below Duplicate (dropped), one-sided >= Duplicate (kept)
+		"P\tfc:Twin.twin\tfc:Twin.twin.variants.k\t7.0\t0.9600\nP\tfc:Twin.twin.variants.k\tfc:Twin.twin\t7.0\t0.9600\n" +
+		"P\terdos:7\tlts:spin\t6.5\t0.9400\n" +
+		"P\twiki:warp\twiki:warp~2\t9.0\t0.9900\n" +
+		"N\tfc:Twin.twin.parts.i\n"
+	k, err := ReadKNN(strings.NewReader(knn))
+	if err != nil {
+		t.Fatal(err)
+	}
+	opt := base
+	opt.Now = now.Add(time.Hour)
+	opt.KNN = k
+	stats, err := Run(ctx, st, kw, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stats.EdgeModel != ModelSpecter2 || stats.LinkedItems != 3 {
+		t.Fatalf("stats: %+v", stats)
+	}
+	if m, _ := st.GetMeta(ctx, MetaEdgeModel); m != ModelSpecter2 {
+		t.Fatalf("meta edge model %q", m)
+	}
+	want := map[string]float64{
+		"arxiv:2611.00001>wiki:warp:addresses":              0.95,
+		"arxiv:2611.00001>wiki:warp~2:mentions":             0.931,
+		"arxiv:2611.00002>fc:Twin.twin.variants.k:mentions": 0.935,
+		"fc:Twin.twin>fc:Twin.twin.variants.k:related":      0.96,
+		"wiki:warp>wiki:warp~2:related":                     0.99,
+	}
+	if got := edges(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("switch to specter2 must replace every embedding edge:\n got %v\nwant %v", got, want)
+	}
+	var created int64
+	if err := st.DB.QueryRow(`SELECT created_at FROM edges WHERE src = 'arxiv:2611.00001' AND dst = 'wiki:warp' AND origin = 'embed'`).Scan(&created); err != nil {
+		t.Fatal(err)
+	}
+	// Exact edges and scores still come from Go.
+	if v, _, _ := st.Score(ctx, model.OwnerProblem, "wiki:warp", ScorerMomentum7); v != 1 {
+		t.Errorf("momentum_7d(wiki:warp) = %v", v)
+	}
+	if _, ok, _ := st.Score(ctx, model.OwnerProblem, "fc:Twin.twin.variants.k", ScorerMomentum30); ok {
+		t.Error("a SPECTER2 mention must not count as momentum")
+	}
+
+	// Next day: an uncovered item keeps its edges, unchanged edges keep created_at, a pair with
+	// a problem that has no vector yet keeps its related edge.
+	if err := store.SaveEdge(ctx, st.DB, model.Edge{Src: "arxiv:2501.00009", Dst: "wiki:warp", Type: model.EdgeMentions, Weight: 0.94, Origin: model.OriginEmbed}, now); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SaveEdge(ctx, st.DB, model.Edge{Src: "fc:Twin.twin", Dst: "fc:Twin.twin.parts.i", Type: model.EdgeRelated, Weight: 0.95, Origin: model.OriginEmbed}, now); err != nil {
+		t.Fatal(err)
+	}
+	k2, err := ReadKNN(strings.NewReader(strings.Replace(knn, "I\tarxiv:2611.00002\tfc:Twin.twin.variants.k\t0.9350\n", "", 1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	opt.Now, opt.KNN = now.Add(25*time.Hour), k2
+	if _, err := Run(ctx, st, kw, opt); err != nil {
+		t.Fatal(err)
+	}
+	got := edges()
+	if _, ok := got["arxiv:2611.00002>fc:Twin.twin.variants.k:mentions"]; ok {
+		t.Error("covered item kept a dropped neighbour")
+	}
+	if got["arxiv:2501.00009>wiki:warp:mentions"] != 0.94 || got["fc:Twin.twin>fc:Twin.twin.parts.i:related"] != 0.95 {
+		t.Errorf("edges outside the kNN coverage were removed: %v", got)
+	}
+	var created2 int64
+	if err := st.DB.QueryRow(`SELECT created_at FROM edges WHERE src = 'arxiv:2611.00001' AND dst = 'wiki:warp' AND origin = 'embed'`).Scan(&created2); err != nil || created2 != created {
+		t.Errorf("unchanged edge rewritten: created_at %d -> %d (%v)", created, created2, err)
+	}
+
+	// Without a kNN file the SPECTER2 edges stay; only new items are linked with the query model.
+	if err := store.SaveItem(ctx, st.DB, model.Item{ID: "arxiv:2611.00009", Kind: model.KindPaper, Title: "Prime gap news", Summary: "prime gap",
+		PublishedAt: now, Fields: []model.Field{model.FieldMath}}, "", nil, now.Add(26*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	opt.Now, opt.KNN = now.Add(26*time.Hour), nil
+	stats, err = Run(ctx, st, kw, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got2 := edges()
+	if stats.EdgeModel != ModelSpecter2 || got2["arxiv:2611.00001>wiki:warp:addresses"] != 0.95 || got2["fc:Twin.twin>fc:Twin.twin.variants.k:related"] != 0.96 {
+		t.Fatalf("fallback run replaced SPECTER2 edges: %v (%s)", got2, stats.EdgeModel)
+	}
+	if got2["arxiv:2611.00009>fc:Twin.twin.variants.k:addresses"] == 0 {
+		t.Fatalf("fallback run did not link the new item: %v", got2)
+	}
+	// --full switches back to the query model.
+	opt.Full = true
+	if stats, err = Run(ctx, st, kw, opt); err != nil || stats.EdgeModel != "kw" {
+		t.Fatalf("full run: %v %+v", err, stats)
+	}
+	if got3 := edges(); got3["arxiv:2611.00001>wiki:warp:addresses"] != 1 {
+		t.Fatalf("full run kept SPECTER2 weights: %v", got3)
+	}
+
+	// Floors above the thresholds are refused.
+	bad, _ := ReadKNN(strings.NewReader("#lacuna-knn\tv1\tmodel=specter2\tfloor=0.95\trelated_floor=5\n"))
+	opt.KNN, opt.Full = bad, false
+	if _, err := Run(ctx, st, kw, opt); err == nil {
+		t.Fatal("floor above the mention threshold accepted")
+	}
+}
+
+func TestEmbedOnly(t *testing.T) {
+	ctx := context.Background()
+	st, now, items, probs := seedGraph(t)
+	stats, err := Run(ctx, st, kw, Options{Model: "kw", Dim: len(kw), Now: now, EmbedOnly: true})
+	if err != nil || stats.EmbeddedItems != len(items) || stats.EmbeddedProblems != len(probs) {
+		t.Fatalf("embed-only: %v %+v", err, stats)
+	}
+	if n, _ := st.CountEdges(ctx); len(n) != 0 {
+		t.Fatalf("embed-only wrote edges: %v", n)
+	}
+	if v, _ := st.GetMeta(ctx, metaLastRun+"kw"); v != "" {
+		t.Fatalf("embed-only set the run mark %q", v)
 	}
 }
