@@ -310,7 +310,7 @@ func (m *PaperModel) Features(p *PaperDoc) []float64 {
 	}
 	var pcs []float64
 	back := max(c.NoveltyWindowDays, c.GrowthBaseDays)
-	if len(p.Vec) > 0 && m.Cover != nil && !m.Cover.Covers(p.Day-back, p.Day) {
+	if len(p.Vec) > 0 && m.Cover != nil && !m.Cover.CoversMostly(p.Day-back, p.Day) {
 		fb := m.fallback[pf]
 		vals["cluster_rate"] = c.ClusterRate[m.cluster(p.Vec, p.Scale)]
 		for _, n := range []string{"novelty", "topic_growth", "topic_share"} {

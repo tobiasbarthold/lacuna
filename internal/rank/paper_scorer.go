@@ -199,7 +199,7 @@ func (p *paperScorer) Score(ctx context.Context, env *Env, items []*itemRow) (ma
 const AnnounceSlackDays = 5
 
 // featureStats summarises the corpus-dependent features of the scored papers whose window
-// was covered: per primary field n and the 5/25/50/75/95 % quantiles (JSON; "" if none).
+// was (mostly) covered: per primary field n and the 5/25/50/75/95 % quantiles (JSON; "" if none).
 func featureStats(m *PaperModel, docs []*PaperDoc, xs [][]float64, cov corpus.Coverage) string {
 	c := m.Spec.Constants
 	back := max(c.NoveltyWindowDays, c.GrowthBaseDays)
@@ -211,7 +211,7 @@ func featureStats(m *PaperModel, docs []*PaperDoc, xs [][]float64, cov corpus.Co
 	vals := map[model.Field]map[string][]float64{}
 	n := map[model.Field]int{}
 	for i, d := range docs {
-		if len(d.Vec) == 0 || !cov.Covers(d.Day-back, d.Day) {
+		if len(d.Vec) == 0 || !cov.CoversMostly(d.Day-back, d.Day) {
 			continue
 		}
 		f := d.PrimaryField()

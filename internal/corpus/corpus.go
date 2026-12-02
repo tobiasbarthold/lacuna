@@ -102,6 +102,13 @@ type Coverage struct {
 // Covers reports whether every day of [a, b) is covered.
 func (c Coverage) Covers(a, b int64) bool { return c.From <= a && b-1 <= c.Through }
 
+// CoversMostly is Covers except for the last AnnounceLagDays days of the window, which may
+// still miss papers that are not yet announced (a few % of a 90-day window: the ranker uses
+// such windows and rescores the paper once they are complete).
+func (c Coverage) CoversMostly(a, b int64) bool {
+	return c.From <= a && b-1-AnnounceLagDays <= c.Through
+}
+
 // Coverage reads the covered range.
 func (c *DB) Coverage(ctx context.Context) (Coverage, error) {
 	from, err := c.Meta(ctx, MetaCoveredFrom)
