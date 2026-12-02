@@ -140,8 +140,8 @@ OneJev (254 papers) significance 0.36, novelty 0.25, open problem 0.16, concrete
 Kev (151 papers) significance 0.31, novelty 0.19, open problem 0.08, concrete −0.09 (base 0.23).
 So the significance/novelty answers carry signal beyond the base ranking among the top candidates. The full
 test-set stacking result for OneJev (paired bootstrap, 40 test queries) is written by
-`decision.py evaluate` to `pipeline/results/decision_onejev4b.json`; that run was still in progress at the end of D1
-(see docs/handoff/D1.md).
+`decision.py evaluate` to `pipeline/results/decision_onejev4b.json`; that run stopped at 600 of 1,038 papers at the
+end of D1 and is not evaluated yet (resume steps in docs/handoff/D1.md).
 
 **Verdict: not adopted for the shipped daily ranking.** The CPU cost for the daily volume exceeds the 2 h/day budget
 by > 15×; only a top-~100/day re-rank would fit, and its NDCG effect is unproven at the time of writing (test result
