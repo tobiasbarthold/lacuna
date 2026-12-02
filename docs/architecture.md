@@ -12,6 +12,8 @@ UI and docs are in English (global audience). Code license Apache-2.0; data keep
 GitHub Actions (daily, public repo = free)
   lacuna update     → previous release snapshot (the pipeline is incremental from it)
   lacuna crawl      → feed items + problems into SQLite (incremental)
+  lacuna crawl --catalog --sources paper-questions --extractor llm
+                    → open questions from ≤ 40 new AI/physics papers (Ollama + qwen3:1.7b on the runner, docs/llm.md)
   lacuna contrib import → accepted community contributions (contrib/) into the catalog/graph
   lacuna link       → Go embeddings for new rows (potion-science-32M, int8), paper↔problem and
                       problem↔problem edges, PageRank, momentum (docs/embeddings.md)
@@ -22,6 +24,7 @@ GitHub Actions (daily, public repo = free)
 User machine
   lacuna update     → download manifest, fetch full snapshot or deltas, verify sha256
   lacuna serve      → web UI on http://127.0.0.1:<port>, opens browser
+  lacuna llm set …  → optional LLM backend (Ollama, OpenAI-compatible, opencode CLI) for idea expansion
   lacuna mcp        → stdio MCP server for agents (Claude Code, opencode, Claude Desktop …)
   lacuna crawl      → optional: build data locally without the release
   Lacuna.app (Wails) → same UI in a native window (separate module, CGO on macOS only)
@@ -41,11 +44,12 @@ internal/embed/      pure-Go encoder for docs and queries (static/model2vec-styl
                      vector storage (float16/int8 blobs), brute-force cosine top-k
 internal/link/       linking + graph + PageRank + "movement" (new papers per problem)
 internal/rank/       features, baselines, LightGBM inference (github.com/dmitryikh/leaves), problem ranking
-internal/llm/        Backend interface: ollama, openai-compatible, opencode CLI; prompts; optional decision features
+internal/llm/        Backend interface: ollama, openai-compatible, opencode CLI; llm_cache, prefs/env config; idea expander (docs/llm.md)
+internal/paperq/     open questions from new AI/physics papers: arXiv HTML sections + LLM → paper:<arxiv>#q<n> (daily on Actions)
 internal/snapshot/   build/verify/download, full + delta, zstd (klauspost/compress)
 internal/server/     JSON API + embedded static UI (web/)
-internal/idea/       idea → problems: optional Expander (LLM sub-queries) + embedding search, weak hits (cos < 0.5) labelled
-internal/mcpserver/  MCP tools via github.com/modelcontextprotocol/go-sdk
+internal/idea/       idea → problems: hybrid FTS5 + embedding search (RRF), optional Expander (LLM sub-queries), weak hits (cos < 0.5) labelled
+internal/mcpserver/  MCP tools via github.com/modelcontextprotocol/go-sdk over the server's JSON API, in-process (docs/mcp.md)
 internal/contrib/    issue-form parsing, validation, dedupe, reactions→votes, GitHub device flow
 web/                 UI: no build step (vanilla ES modules + CSS), embedded with go:embed
 desktop/             Wails v2 app wrapping the same server/UI (own go.mod; CGO allowed here only)

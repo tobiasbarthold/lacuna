@@ -180,3 +180,9 @@ func TestFetch(t *testing.T) {
 		t.Fatal("source identity")
 	}
 }
+
+func TestFixTeX(t *testing.T) {
+	if got := fixTeX("role of the $\bar{\nu}_{e}$ abundance\nin mergers"); got != `role of the $\bar{\nu}_{e}$ abundance`+"\nin mergers" {
+		t.Fatalf("fixTeX = %q", got)
+	}
+}

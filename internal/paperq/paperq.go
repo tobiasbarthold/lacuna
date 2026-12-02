@@ -17,6 +17,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
@@ -261,7 +262,7 @@ func (s *Source) extractLLM(ctx context.Context, it model.Item, ft FullText) ([]
 	var qs []llmQuestion
 	ungrounded := 0
 	for _, q := range resp.Questions {
-		q.Question = strings.Join(strings.Fields(q.Question), " ")
+		q.Question = strings.Join(strings.Fields(fixTeX(q.Question)), " ")
 		q.Evidence = strings.Trim(strings.Join(strings.Fields(q.Evidence), " "), `"“”'`)
 		n := len([]rune(q.Question))
 		if n < 25 || n > 400 || !strings.Contains(q.Question, "?") {
@@ -281,6 +282,18 @@ func (s *Source) extractLLM(ctx context.Context, it model.Item, ft FullText) ([]
 	}
 	return Records(it, qs, ft, s.Opt.LLM.Name()), ungrounded, nil
 }
+
+// fixTeX undoes JSON escapes that small models produce from TeX written with single
+// backslashes ("$\\bar{\\nu}$" decodes to a backspace and a newline).
+// Tab, CR and LF only count when a common TeX command follows (\nu, \tau, \rho, …).
+func fixTeX(s string) string {
+	s = strings.NewReplacer("\b", `\b`, "\f", `\f`).Replace(s)
+	return reCtlTeX.ReplaceAllStringFunc(s, func(m string) string {
+		return map[byte]string{'\t': `\t`, '\r': `\r`, '\n': `\n`}[m[0]] + m[1:]
+	})
+}
+
+var reCtlTeX = regexp.MustCompile("(\n(?:u|abla|eq|ot|i|ewline)|\t(?:au|heta|imes|o|ilde|ext|extbf|frac)|\r(?:ho|ight|angle|m))([^a-zA-Z]|$)")
 
 // Grounded reports whether at least 70 % of the evidence quote's words (≥ 4 words) occur in
 // the source text: a cheap guard against invented questions.
