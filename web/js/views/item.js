@@ -2,6 +2,7 @@ import { tex } from '../tex.js';
 import { api } from '../api.js';
 import { h, clear, enc, skeleton, errorState, fieldLabel, fmtDate, impactLabel, sourceName, KIND_NAMES, statusBadge, toast } from '../ui.js';
 import { watchButton } from '../components.js';
+import { voteWidget, contributeRow } from '../contrib.js';
 
 const SIGNAL_NAMES = {
   hn_points: 'HN points', hn_comments: 'HN comments', gh_stars: 'GitHub stars', gh_forks: 'forks', gh_star_velocity: 'stars / day',
@@ -53,7 +54,7 @@ export async function render(root, route, ctx) {
         impactLabel(it.impact) && h('span', { class: ['impact', it.impact >= 0.9 && 'hot'] }, impactLabel(it.impact) + ' impact')),
       h('div', { class: 'row' },
         it.url && h('a', { class: 'btn', href: it.url, target: '_blank', rel: 'noopener noreferrer' }, 'Open source ↗'),
-        star, hide)),
+        star, hide, h('span', { class: 'spacer' }), voteWidget('item', it.id, it.votes, d.my_vote))),
     h('div', { class: 'stack' },
       authors.length > 0 && h('p', { class: 'hint' }, authors.slice(0, 20).join(', ') + (authors.length > 20 ? ` and ${authors.length - 20} more` : '')),
       it.summary && h('div', { class: 'panel' }, h('h3', null, 'Summary'), h('p', { class: 'statement' }, tex(it.summary))),
@@ -61,7 +62,9 @@ export async function render(root, route, ctx) {
         h('div', { class: 'section-title' }, h('h3', null, 'Linked open problems'), h('span', { class: 'hint' }, `${d.problems.length}`)),
         d.problems.length
           ? h('div', { class: 'mini-list' }, d.problems.map((l) => problemRow(l)))
-          : h('p', { class: 'hint' }, 'No open problem in the catalog is close to this entry (cosine ≥ 0.65) or cites it.')),
+          : h('p', { class: 'hint' }, 'No open problem in the catalog is close to this entry (cosine ≥ 0.65) or cites it.'),
+        it.kind === 'paper' && contributeRow([['Link this paper to a problem', 'paper-link',
+          { paper: it.url || it.id, paper_title: it.title, relation: 'addresses' }, 'Tell Lacuna which open problem this paper works on (GitHub issue, reviewed)']])),
       h('div', { class: 'panel' },
         h('h3', null, 'Details'),
         h('dl', { class: 'kv' },

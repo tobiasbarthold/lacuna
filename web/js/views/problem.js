@@ -3,6 +3,7 @@ import { api, exportURL } from '../api.js';
 import { h, clear, enc, skeleton, errorState, fieldLabel, fmtDate, relTime, sourceName, statusBadge, bar, toast, KIND_NAMES } from '../ui.js';
 import { watchButton } from '../components.js';
 import { graphView, graphLegend, problemHref } from '../graph.js';
+import { voteWidget, communityBadge, contributeRow, contributeDialog } from '../contrib.js';
 
 const SCORE_ROWS = [
   ['problem_score', 'Overall', 0.6],
@@ -53,9 +54,10 @@ export async function render(root, route, ctx) {
         (p.fields || []).map((f) => fieldLabel(f)),
         p.prize && h('span', { class: ['badge', 'prize'] }, 'Prize ' + p.prize),
         p.lean_name && h('span', { class: ['badge', 'lean'] }, 'Lean'),
+        communityBadge(d.community),
         d.rank > 0 && h('span', null, `#${d.rank.toLocaleString('en-US')} by score`),
         h('code', null, p.id)),
-      h('div', { class: 'row' }, wb, exportBtns)),
+      h('div', { class: 'row' }, wb, exportBtns, h('span', { class: 'spacer' }), voteWidget('problem', p.id, d.votes, d.my_vote))),
     h('div', { class: 'detail-grid' },
       h('div', { class: 'stack' },
         h('div', { class: 'panel' }, h('h3', null, 'Statement'), statement),
@@ -71,7 +73,13 @@ export async function render(root, route, ctx) {
             `Momentum: ${Math.round(sc.momentum_90d || 0)} paper${Math.round(sc.momentum_90d || 0) === 1 ? '' : 's'} addressing it in 90 days · PageRank ${(sc.pagerank || 0).toFixed(2)}` +
             (sc.pageviews_30d ? ` · ${Math.round(sc.pageviews_30d).toLocaleString('en-US')} Wikipedia views / 30 d` : ''))),
         notesPanel(p.id, d.notes),
-        sourcePanel(p, meta),
+        sourcePanel(p, meta, d.community),
+        h('div', { class: 'panel' },
+          h('div', { class: 'section-title' }, h('h3', null, 'Contribute'), h('span', { class: 'hint' }, 'GitHub issue · reviewed')),
+          contributeRow([
+            ['Suggest a correction', 'correction', { problem: p.id }, 'Status, title, statement, prize, source, fields or tags is wrong'],
+            ['Link a paper', 'paper-link', { problem: p.id }, 'A paper that works on or mentions this problem'],
+          ])),
         neighboursPanel(d.neighbours))));
 
   if (p.statement && p.statement.length > 1400) {
@@ -89,6 +97,8 @@ export async function render(root, route, ctx) {
   }).catch((e) => { clear(graphBox).append(h('p', { class: 'hint' }, 'Graph unavailable: ' + e.message)); });
 
   if (d.watched && newCount > 0) api.post('watchlist/seen', { id: p.id }).catch(() => {});
+  // deep link: #/problem/<id>?contribute=correction|paper-link opens the proposal form
+  if (route.params.contribute === 'correction' || route.params.contribute === 'paper-link') contributeDialog(route.params.contribute, { problem: p.id });
 }
 
 function movementPanel(d, newCount) {
@@ -119,7 +129,7 @@ function collapsible(rows, n) {
 function mvRow(m) {
   const how = m.suggested ? `similar · cos ${m.weight.toFixed(2)}`
     : m.origin === 'embed' ? `${m.type === 'addresses' ? 'likely addresses' : 'mentions'} · cos ${m.weight.toFixed(2)}`
-      : `${m.type} · ${m.origin}`;
+      : m.origin === 'community' ? `${m.type} · community link` : `${m.type} · ${m.origin}`;
   const row = h('div', { class: ['mini-row', 'selectable', m.new && 'is-new'] },
     h('div', { class: 't' }, h('a', { href: '#/item/' + enc(m.id) }, tex(m.title))),
     h('div', { class: 'm' }, m.new && h('span', { class: ['badge', 'new'] }, 'new'), m.date && relTime(m.date)),
@@ -130,7 +140,7 @@ function mvRow(m) {
   return row;
 }
 
-function sourcePanel(p, meta) {
+function sourcePanel(p, meta, community) {
   const refs = p.refs && p.refs.length ? p.refs : [{ id: p.id, source: p.source, url: p.source_url, license: p.license, attribution: p.attribution }];
   return h('div', { class: 'panel' },
     h('h3', null, 'Source & license'),
@@ -142,7 +152,10 @@ function sourcePanel(p, meta) {
     meta.article_url && h('p', { class: 'hint' }, 'Wikipedia: ', h('a', { href: meta.article_url, target: '_blank', rel: 'noopener noreferrer' }, decodeURIComponent(meta.article_url.split('/').pop()).replace(/_/g, ' '))),
     p.lean_name && h('p', { class: 'hint' }, 'Lean: ', h('code', null, p.lean_name)),
     p.difficulty && h('p', { class: 'hint' }, 'Stated difficulty: ' + p.difficulty),
-    (p.aliases || []).length > 0 && h('p', { class: 'hint' }, `Merged from ${p.aliases.length} duplicate record${p.aliases.length > 1 ? 's' : ''}.`));
+    (p.aliases || []).length > 0 && h('p', { class: 'hint' }, `Merged from ${p.aliases.length} duplicate record${p.aliases.length > 1 ? 's' : ''}.`),
+    community && h('p', { class: 'hint' }, communityBadge(community), ' ',
+      community === 'contributed' ? 'Proposed in a GitHub issue and approved by a maintainer; the text is the contributor’s.'
+        : 'Changed by a community correction (GitHub issue #' + ((meta.corrected_by || []).join(', #')) + ', approved by a maintainer).'));
 }
 
 function neighboursPanel(nb) {

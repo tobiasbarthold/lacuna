@@ -8,6 +8,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/tobiasbarthold/lacuna/internal/llm"
 	"github.com/tobiasbarthold/lacuna/internal/mcpserver"
 	"github.com/tobiasbarthold/lacuna/internal/paths"
 	"github.com/tobiasbarthold/lacuna/internal/server"
@@ -41,8 +42,13 @@ func runMCP(ctx context.Context, args []string, stdout, stderr io.Writer) error 
 	opt := server.Options{DataDir: dir, SnapshotPath: *dbPath, Logf: logf}
 	if b, err := openLLM(ctx, dir, *lf); err != nil {
 		fmt.Fprintf(stderr, "lacuna mcp: idea expansion disabled: %v\n", err)
+	} else if b != nil && llm.UntrustedInputOK(b) != nil {
+		// Ideas reach the MCP server from an agent, which may have read untrusted text; the
+		// opencode agent CLI only gets ideas typed into the UI (docs/llm.md). The calling agent
+		// decomposes ideas itself (related_problems concepts).
+		fmt.Fprintf(stderr, "lacuna mcp: %s is not used for MCP idea expansion (agent-written text); embeddings + full text only\n", b.Name())
 	} else if b != nil {
-		opt.Expander = &llmExpander{b}
+		opt.Expander = &llm.Expander{B: b}
 	}
 	api, err := server.New(ctx, opt)
 	if err != nil {

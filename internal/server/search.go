@@ -130,10 +130,20 @@ func (s *Server) handleIdea(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	k := intParam(r, "k", 20, 1, 50)
+	concepts := conceptParams(r.URL.Query()["concept"])
 	xctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
-	// hybrid: embeddings + FTS5 (BM25) fused, optional LLM sub-queries (package F, docs/llm.md)
-	srch := idea.Searcher{Problems: idea.NewIndex(enc, sn.probIx), Lexical: idea.FTS{DB: sn.st.DB}, Expander: s.opt.Expander, Indexed: sn.probIx.Len()}
+	// hybrid: embeddings + FTS5 (BM25) fused, optional LLM sub-queries (package F, docs/llm.md).
+	// Concepts from the caller (an agent that decomposed the idea, MCP related_problems) replace
+	// the LLM expansion: each concept is a sub-query.
+	var exp idea.Expander = s.ideaExpander()
+	if len(concepts) > 0 {
+		exp = conceptExpander(concepts)
+	}
+	srch := idea.Searcher{Problems: idea.NewIndex(enc, sn.probIx), Lexical: idea.FTS{DB: sn.st.DB}, Expander: exp, Indexed: sn.probIx.Len()}
+	if len(concepts) > 0 {
+		srch.MaxSubQueries = maxConcepts
+	}
 	res := srch.Search(xctx, q, k)
 	rowsFor := func(hits []idea.Hit) ([]problemJSON, error) {
 		var ids []string
@@ -163,7 +173,7 @@ func (s *Server) handleIdea(w http.ResponseWriter, r *http.Request) {
 	for i := range matches {
 		_, matches[i].Watched = wl[matches[i].ID]
 	}
-	// Recent papers close to the idea (same encoder, items).
+	// Recent papers close to the idea (same encoder, items), and close to each concept.
 	var papers []itemJSON
 	if q != "" {
 		papers = s.semanticSearch(ctx, sn, q, 0, 6).Items
@@ -171,10 +181,99 @@ func (s *Server) handleIdea(w http.ResponseWriter, r *http.Request) {
 	if papers == nil {
 		papers = []itemJSON{}
 	}
-	writeJSON(w, map[string]any{
+	out := map[string]any{
 		"q": q, "result": res, "matches": matches, "weak": weak, "papers": papers,
 		"threshold": idea.MatchThreshold, "strong_threshold": idea.StrongThreshold,
-	})
+	}
+	if len(concepts) > 0 {
+		cvs := make([][]float32, len(concepts))
+		for i, c := range concepts {
+			cvs[i] = enc.Encode(c)
+		}
+		for _, rows := range [][]problemJSON{matches, weak} {
+			for i := range rows {
+				rows[i].Why = sn.conceptScores(rows[i].ID, concepts, cvs)
+			}
+		}
+		seen := map[string]bool{}
+		for _, p := range papers {
+			seen[p.ID] = true
+		}
+		for _, c := range concepts {
+			for _, it := range s.semanticSearch(ctx, sn, c, 0, 3).Items {
+				if !seen[it.ID] && it.Similarity >= 0.4 {
+					seen[it.ID] = true
+					it.Why = "concept: " + c
+					papers = append(papers, it)
+				}
+			}
+		}
+		out["papers"] = papers
+		out["concepts"] = concepts
+	}
+	writeJSON(w, out)
+}
+
+// maxConcepts bounds the caller's concepts per idea search.
+const maxConcepts = 12
+
+// conceptParams cleans the concept query parameters (trimmed, de-duplicated, ≤ 200 chars).
+func conceptParams(vals []string) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, v := range vals {
+		v = strings.TrimSpace(v)
+		if len(v) > 200 {
+			v = v[:200]
+		}
+		if v == "" || seen[strings.ToLower(v)] {
+			continue
+		}
+		seen[strings.ToLower(v)] = true
+		out = append(out, v)
+		if len(out) == maxConcepts {
+			break
+		}
+	}
+	return out
+}
+
+// conceptExpander returns the caller's concepts as the idea's sub-queries.
+type conceptExpander []string
+
+func (c conceptExpander) Name() string { return "concepts" }
+func (c conceptExpander) Expand(context.Context, string) ([]string, error) {
+	return c, nil
+}
+
+// conceptMatch is the cosine between one concept and a problem statement.
+type conceptMatch struct {
+	Concept string  `json:"concept"`
+	Score   float32 `json:"score"`
+}
+
+// conceptScores explains a hit: the concepts closest to the problem (cosine ≥ 0.35, at most 3,
+// best first; at least the best one).
+func (sn *snapshot) conceptScores(id string, concepts []string, cvs [][]float32) []conceptMatch {
+	pos, ok := sn.probPos[id]
+	if !ok {
+		return nil
+	}
+	pv := sn.probIx.Vector(pos)
+	var out []conceptMatch
+	for i, cv := range cvs {
+		var d float32
+		for j := range pv {
+			d += pv[j] * cv[j]
+		}
+		out = append(out, conceptMatch{concepts[i], d})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Score > out[j].Score })
+	n := 0
+	for n < len(out) && n < 3 && (n == 0 || out[n].Score >= 0.35) {
+		n++
+	}
+	return out[:n]
 }
 
 func (s *Server) handleForYou(w http.ResponseWriter, r *http.Request) {

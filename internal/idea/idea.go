@@ -91,6 +91,8 @@ type Searcher struct {
 	Expander Expander
 	Lexical  Lexical
 	Indexed  int
+	// MaxSubQueries caps the sub-queries (default MaxQueries; caller-given concepts may use more).
+	MaxSubQueries int
 }
 
 // MaxQueries caps the expander's sub-queries.
@@ -117,6 +119,10 @@ func (s *Searcher) queries(ctx context.Context, text string, res *Result) []stri
 		return queries
 	}
 	res.Expander = s.Expander.Name()
+	limit := MaxQueries
+	if s.MaxSubQueries > 0 {
+		limit = s.MaxSubQueries
+	}
 	seen := map[string]bool{strings.ToLower(text): true}
 	for _, q := range subs {
 		q = strings.TrimSpace(q)
@@ -125,7 +131,7 @@ func (s *Searcher) queries(ctx context.Context, text string, res *Result) []stri
 		}
 		seen[strings.ToLower(q)] = true
 		queries = append(queries, q)
-		if len(queries) > MaxQueries {
+		if len(queries) > limit {
 			break
 		}
 	}

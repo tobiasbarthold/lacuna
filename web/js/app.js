@@ -9,8 +9,9 @@ import * as search from './views/search.js';
 import * as idea from './views/idea.js';
 import * as watchlist from './views/watchlist.js';
 import * as foryou from './views/foryou.js';
+import * as settings from './views/settings.js';
 
-const views = { feed, item, problems, problem, search, idea, watchlist, foryou };
+const views = { feed, item, problems, problem, search, idea, watchlist, foryou, settings };
 const viewEl = document.getElementById('view');
 let status = null;
 let renderSeq = 0;
@@ -66,6 +67,7 @@ async function loadStatus() {
         h('br'), 'Data from ', h('span', { title: status.ref_time }, relTime(status.ref_time)));
     }
     paintBadge(status.watch_new);
+    document.getElementById('gh-user').textContent = status.github ? '@' + status.github : '';
   } catch (e) {
     clear(el).append(h('b', null, 'Server offline'), h('br'), 'Start ', h('code', null, 'lacuna serve'));
   }
@@ -76,6 +78,8 @@ function paintBadge(n) {
   b.hidden = !n;
   b.textContent = n || '';
 }
+
+document.addEventListener('lacuna:status', () => { loadStatus(); });
 
 document.addEventListener('lacuna:watchlist', async () => {
   try { const s = await api.get('status'); paintBadge(s.watch_new); } catch { /* ignore */ }

@@ -341,9 +341,22 @@ func (s *Server) handleProblem(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	community := ""
+	if cb, ok := p.Meta["corrected_by"]; ok && cb != nil {
+		community = "corrected"
+	}
+	for _, r := range p.Refs {
+		if r.Source == "community" {
+			community = "contributed"
+		}
+	}
+	if p.Source == "community" {
+		community = "contributed"
+	}
 	writeJSON(w, map[string]any{
 		"problem": p, "scores": sn.problemScores(p.ID), "watched": watched, "last_seen": unixTime(newSince),
 		"movement": mv, "neighbours": nb, "notes": notes, "rank": sn.problemRank(p.ID),
+		"community": community, "votes": sn.votesOf(model.OwnerProblem, p.ID), "my_vote": s.myVoteDir(ctx, model.OwnerProblem, p.ID),
 	})
 }
 

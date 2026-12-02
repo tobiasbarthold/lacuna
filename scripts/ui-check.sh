@@ -53,7 +53,7 @@ import json, urllib.request
 B = "http://127.0.0.1:7979"
 def call(method, path, body=None):
     req = urllib.request.Request(B + path, method=method, data=json.dumps(body).encode() if body is not None else None,
-                                 headers={"Content-Type": "application/json"})
+                                 headers={"Content-Type": "application/json", "X-Lacuna": "1"})
     with urllib.request.urlopen(req) as r:
         return json.load(r)
 feed = call("GET", "/api/feed?field=ai&kind=paper&limit=60")["items"]
@@ -71,6 +71,10 @@ for w in watch:
 call("POST", "/api/notes", {"problem": watch[0], "body": "Idea: compare the asymptotic-safety papers linked here with the swampland conjectures.\nCheck whether any of the new lattice results give a testable prediction."})
 call("POST", "/api/notes", {"problem": watch[2], "body": "Try the explicit Ramsey construction via Paley graphs first; the li/cohen variants look most tractable."})
 PY
+
+# Logged-in look (a placeholder token, never sent anywhere: screenshots make no GitHub calls) and an own vote.
+printf '{"access_token":"placeholder","token_type":"bearer","scope":"public_repo","login":"your-github-name"}' >"$RUN/user/github-token.json"
+sqlite3 "$RUN/user/user.db" "INSERT OR REPLACE INTO prefs(key, value) VALUES('vote:problem:erdos:78', 'up:0:0');"
 
 # Visits before the crawl, so the linked papers count as new (a problem page visit marks them seen).
 reset_seen() { sqlite3 "$RUN/user/user.db" "UPDATE watchlist SET added_at = 1764000000, last_seen_at = 1764000000 WHERE owner_id LIKE 'wiki:%' OR owner_id = 'erdos:78';"; }
@@ -99,6 +103,10 @@ for size in "1440 1000" "1920 1080"; do
   shot problem-full-page "$A/#/problem/wiki%3AList_of_unsolved_problems_in_physics%23Quantum_gravity" "$W" 2600
   shot problem-erdos78 "$A/#/problem/erdos%3A78" "$W" "$H"
   shot problem-riemann-light "$A/?theme=light#/problem/fc%3AERH.extended_riemann_hypothesis" "$W" "$H"
+  shot contribute-correction-logged-out "http://127.0.0.1:7980/#/problem/erdos%3A78?contribute=correction" "$W" "$H"
+  shot contribute-new-problem "$A/#/problems?contribute=new-problem" "$W" "$H"
+  shot settings "$A/#/settings" "$W" "$H"
+  shot settings-logged-out-light "http://127.0.0.1:7980/?theme=light#/settings" "$W" "$H"
   shot search "$A/#/search?q=twin%20prime" "$W" "$H"
   shot search-start "$A/#/search" "$W" "$H"
   shot search-no-results "$A/#/search?q=zzqxv%20blorft" "$W" "$H"

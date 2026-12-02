@@ -15,8 +15,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/tobiasbarthold/lacuna/internal/contrib"
 	"github.com/tobiasbarthold/lacuna/internal/embed"
 	"github.com/tobiasbarthold/lacuna/internal/idea"
+	"github.com/tobiasbarthold/lacuna/internal/inuse"
+	"github.com/tobiasbarthold/lacuna/internal/llm"
 	"github.com/tobiasbarthold/lacuna/internal/model"
 	"github.com/tobiasbarthold/lacuna/internal/paths"
 	"github.com/tobiasbarthold/lacuna/internal/store"
@@ -37,8 +40,18 @@ type Options struct {
 	// LoadEncoder returns the query encoder for semantic search, idea search and "For you"
 	// (default: embed.LoadDefault, which downloads the model once if it is missing).
 	LoadEncoder func(ctx context.Context) (Encoder, error)
-	// Expander optionally expands ideas into sub-queries (LLM backends, package F).
+	// Expander optionally expands ideas into sub-queries (LLM backends, package F). A fixed
+	// expander cannot be changed from the UI.
 	Expander idea.Expander
+	// LLM builds the idea expander from the saved choice (user DB prefs) and the environment, like
+	// `lacuna llm`, and lets the UI change it at runtime (GET/POST /api/llm; ignored with Expander).
+	LLM bool
+	// NewLLMBackend builds a backend (tests; default llm.New). Getenv reads the environment
+	// (tests; default os.Getenv).
+	NewLLMBackend func(llm.Config) (llm.Backend, error)
+	Getenv        func(string) string
+	// GitHub configures logins and contributions from the UI (default github.com).
+	GitHub GitHubOptions
 	// Static overrides the embedded UI files (tests).
 	Static fs.FS
 	Now    func() time.Time
@@ -66,6 +79,16 @@ type Server struct {
 	enc    Encoder
 	encErr error
 	encAt  time.Time
+
+	expMu  sync.RWMutex
+	exp    idea.Expander
+	expCfg llm.Config
+	expErr string
+
+	ghMu  sync.Mutex
+	login *loginState
+
+	release func() // drops the in-use marker of the snapshot (Windows, internal/inuse)
 }
 
 // New opens the user DB and the snapshot (if present) and returns the server.
@@ -99,6 +122,15 @@ func New(ctx context.Context, opt Options) (*Server, error) {
 		return nil, fmt.Errorf("user db: %w", err)
 	}
 	s := &Server{opt: opt, user: user, clock: time.Now}
+	// Windows: tell `lacuna update` that this process has the snapshot open.
+	if s.release, err = inuse.Hold(opt.SnapshotPath); err != nil {
+		opt.Logf("serve: in-use marker: %v", err)
+	}
+	if opt.Expander != nil {
+		s.exp = opt.Expander
+	} else if opt.LLM {
+		s.applyLLM(ctx)
+	}
 	s.reload(ctx, true)
 	s.routes()
 	return s, nil
@@ -109,6 +141,15 @@ func (s *Server) Close() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.closed = true
+	if s.release != nil {
+		s.release()
+		s.release = nil
+	}
+	s.ghMu.Lock()
+	if s.login != nil && s.login.cancel != nil {
+		s.login.cancel()
+	}
+	s.ghMu.Unlock()
 	if s.snap != nil {
 		s.snap.close()
 		s.snap = nil
@@ -332,6 +373,14 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/export", s.handleExport)
 	m.HandleFunc("GET /api/prefs", s.handlePrefsGet)
 	m.HandleFunc("POST /api/prefs", s.handlePrefsSet)
+	m.HandleFunc("GET /api/llm", s.handleLLMGet)
+	m.HandleFunc("POST /api/llm", s.handleLLMSet)
+	m.HandleFunc("POST /api/llm/test", s.handleLLMTest)
+	m.HandleFunc("GET /api/github", s.handleGitHubGet)
+	m.HandleFunc("POST /api/github/login", s.handleGitHubLogin)
+	m.HandleFunc("POST /api/github/logout", s.handleGitHubLogout)
+	m.HandleFunc("POST /api/contribute", s.handleContribute)
+	m.HandleFunc("POST /api/vote", s.handleVote)
 	m.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "unknown API endpoint")
 	})
@@ -403,7 +452,8 @@ type itemJSON struct {
 	Top         float32            `json:"top"`
 	Impact      float32            `json:"impact"`
 	Feedback    string             `json:"feedback,omitempty"` // star | hide
-	Why         string             `json:"why,omitempty"`      // For you: nearest starred item
+	Votes       *votesJSON         `json:"votes,omitempty"`
+	Why         string             `json:"why,omitempty"` // For you: nearest starred item
 	Similarity  float32            `json:"similarity,omitempty"`
 }
 
@@ -422,6 +472,19 @@ type problemJSON struct {
 	Scores     map[string]float32 `json:"scores,omitempty"`
 	Watched    bool               `json:"watched,omitempty"`
 	Match      *idea.Hit          `json:"match,omitempty"`
+	// Community marks text from GitHub contributions: "contributed" (a community problem) or
+	// "corrected" (a community correction changed it). Untrusted text, maintainer-reviewed.
+	Community string     `json:"community,omitempty"`
+	Votes     *votesJSON `json:"votes,omitempty"`
+	// Why lists the caller's concepts closest to the problem (idea search with concepts).
+	Why []conceptMatch `json:"why,omitempty"`
+}
+
+// votesJSON are the community votes (GitHub issue reactions, collected daily; not part of
+// the ranking).
+type votesJSON struct {
+	Up   int `json:"up"`
+	Down int `json:"down"`
 }
 
 func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
@@ -433,8 +496,14 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		"expander":  "",
 		"watchlist": 0,
 	}
-	if s.opt.Expander != nil {
-		out["expander"] = s.opt.Expander.Name()
+	if x := s.ideaExpander(); x != nil {
+		out["expander"] = x.Name()
+	}
+	if tok, _ := contrib.LoadToken(s.opt.DataDir); tok != nil {
+		out["github"] = tok.Login
+		if out["github"] == "" {
+			out["github"] = "logged in"
+		}
 	}
 	var n int
 	_ = s.user.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM watchlist`).Scan(&n)

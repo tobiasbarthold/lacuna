@@ -14,7 +14,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/tobiasbarthold/lacuna/internal/idea"
 	"github.com/tobiasbarthold/lacuna/internal/paths"
 	"github.com/tobiasbarthold/lacuna/internal/server"
 )
@@ -22,9 +21,6 @@ import (
 func init() {
 	register("serve", "run the web UI on localhost and open the browser", runServe)
 }
-
-// newExpander is set by the LLM package (F) to expand ideas into sub-queries; nil = embeddings only.
-var newExpander func(dataDir string) (idea.Expander, error)
 
 func runServe(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	fs := newFlagSet("serve", stderr, "[flags]")
@@ -45,16 +41,11 @@ func runServe(ctx context.Context, args []string, stdout, stderr io.Writer) erro
 	if *verbose {
 		logf = log.New(stderr, "", log.LstdFlags).Printf
 	}
-	opt := server.Options{DataDir: dir, SnapshotPath: *dbPath, Logf: logf}
+	// LLM: the idea expander follows the saved choice and the environment and can be changed in
+	// the UI (Settings) without a restart.
+	opt := server.Options{DataDir: dir, SnapshotPath: *dbPath, Logf: logf, LLM: true}
 	if *webDir != "" {
 		opt.Static = os.DirFS(*webDir)
-	}
-	if newExpander != nil {
-		if x, err := newExpander(dir); err != nil {
-			fmt.Fprintf(stderr, "lacuna serve: idea expansion disabled: %v\n", err)
-		} else if x != nil {
-			opt.Expander = x
-		}
 	}
 	srv, err := server.New(ctx, opt)
 	if err != nil {

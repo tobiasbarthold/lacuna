@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/tobiasbarthold/lacuna/internal/httpx"
+	"github.com/tobiasbarthold/lacuna/internal/inuse"
 	"github.com/tobiasbarthold/lacuna/internal/paths"
 	"github.com/tobiasbarthold/lacuna/internal/snapshot"
 )
@@ -151,12 +152,18 @@ func runUpdate(ctx context.Context, args []string, stdout, stderr io.Writer) err
 	if *verbose {
 		logf = log.New(stderr, "", log.LstdFlags).Printf
 	}
+	// Windows cannot replace the file while `lacuna serve`/`mcp` or the desktop app has it open:
+	// say so before downloading, and check again right before the swap.
+	if err := inuse.Check(*dbPath); err != nil {
+		return err
+	}
 	client := httpx.New(httpx.Options{Logf: logf})
 	src, err := snapshot.NewSource(*from, client, os.Getenv("GITHUB_TOKEN"))
 	if err != nil {
 		return err
 	}
-	res, err := snapshot.Update(ctx, snapshot.UpdateOptions{DB: *dbPath, Source: src, Full: *full, ReplaceLocal: *replaceLocal, Logf: logf})
+	res, err := snapshot.Update(ctx, snapshot.UpdateOptions{DB: *dbPath, Source: src, Full: *full, ReplaceLocal: *replaceLocal, Logf: logf,
+		BeforeSwap: func() error { return inuse.Check(*dbPath) }})
 	if errors.Is(err, snapshot.ErrLocalDatabase) {
 		return fmt.Errorf("%w.\nYour crawl would be lost: copy the file elsewhere (or use --data-dir for the snapshot), then rerun with --replace-local", err)
 	}

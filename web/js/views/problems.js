@@ -2,6 +2,7 @@ import { api } from '../api.js';
 import { h, clear, seg, select, pageHead, skeleton, errorState, state, fmtInt, sourceName } from '../ui.js';
 import { problemCard, moreButton } from '../components.js';
 import { FIELDS } from './feed.js';
+import { contributeDialog } from '../contrib.js';
 
 export const SORTS = [
   ['score', 'Overall score', 'Weighted: 0.35 fame + 0.25 momentum + 0.20 centrality + 0.20 tractability.'],
@@ -16,6 +17,7 @@ export const SORTS = [
 const STATUSES = [['unsolved', 'Unsolved'], ['open', 'Open'], ['partial', 'Partial results'], ['solved', 'Solved'], ['any', 'Any status']];
 
 export async function render(root, route, ctx) {
+  if (route.params.contribute === 'new-problem') setTimeout(() => contributeDialog('new-problem'), 300);
   const p = { sort: 'score', field: '', source: '', status: 'unsolved', lean: '', ...route.params };
   const set = (k, v) => ctx.setParams('problems', { ...p, [k]: v });
   const sortInfo = SORTS.find((s) => s[0] === p.sort) || SORTS[0];
@@ -25,7 +27,9 @@ export async function render(root, route, ctx) {
   const moreEl = h('div');
   const sourceSel = h('span');
   root.append(
-    pageHead('Open problems', 'The catalog of open problems in AI, mathematics and physics, linked to new papers and to each other.'),
+    pageHead('Open problems', 'The catalog of open problems in AI, mathematics and physics, linked to new papers and to each other.',
+      h('button', { class: 'ghost', type: 'button', title: 'Propose a problem the catalog is missing (GitHub issue, reviewed by a maintainer)',
+        onclick: () => contributeDialog('new-problem') }, '+ Propose a problem')),
     h('div', { class: 'controls' },
       h('span', { class: 'label' }, 'Sort'),
       select(SORTS.map(([v, t]) => [v, t]), p.sort, (v) => set('sort', v), 'Sort'),

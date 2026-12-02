@@ -16,7 +16,8 @@ export async function render(root, route, ctx) {
     pageHead('Idea → problems', 'Find the open problems your idea could attack.'),
     h('div', { class: 'idea-box' }, ta,
       h('div', { class: 'row' },
-        h('span', { class: 'hint' }, backend ? `Expanded into sub-queries by ${backend}, then matched by embeddings.` : 'Matched by embeddings on this machine (no LLM backend configured).'),
+        h('span', { class: 'hint' }, backend ? `Expanded into sub-queries by ${backend}, then matched by embeddings. ` : 'Matched by embeddings on this machine (no LLM backend configured). ',
+          h('a', { href: '#/settings' }, backend ? 'Change' : 'Add an LLM')),
         h('span', { class: 'spacer' }),
         h('button', { class: 'primary', type: 'button', onclick: go }, 'Find problems'))));
   if (!q) {

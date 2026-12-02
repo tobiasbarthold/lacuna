@@ -73,7 +73,8 @@ type snapshot struct {
 	tagIDs   map[string]int32
 	problems []probEntry
 	probByID map[string]int
-	ref      int64 // reference time: latest crawl sighting
+	votes    map[string]*votesJSON // "<kind>:<id>" → community votes
+	ref      int64                 // reference time: latest crawl sighting
 	builtAt  string
 	counts   map[string]map[string]int // problem facets: field/source/status
 
@@ -290,7 +291,56 @@ func (sn *snapshot) load(ctx context.Context) error {
 		return err
 	}
 	sn.builtAt, _ = sn.st.GetMeta(ctx, "snapshot.built_at")
+	return sn.loadVotes(ctx)
+}
+
+// loadVotes reads the vote scores (contrib.ScorerVotesUp/Down, a few rows) for problems and items.
+func (sn *snapshot) loadVotes(ctx context.Context) error {
+	sn.votes = map[string]*votesJSON{}
+	rows, err := sn.st.DB.QueryContext(ctx, `SELECT owner_kind, owner_id, scorer, value FROM scores
+		WHERE scorer IN ('votes_up', 'votes_down') AND owner_kind IN ('problem', 'item')`)
+	if err != nil {
+		return fmt.Errorf("read votes: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var kind, id, scorer string
+		var v float64
+		if err := rows.Scan(&kind, &id, &scorer, &v); err != nil {
+			return err
+		}
+		k := kind + ":" + id
+		vj := sn.votes[k]
+		if vj == nil {
+			vj = &votesJSON{}
+			sn.votes[k] = vj
+		}
+		if scorer == "votes_up" {
+			vj.Up = int(v)
+		} else {
+			vj.Down = int(v)
+		}
+	}
+	return rows.Err()
+}
+
+// votesOf returns the votes of a problem or item (nil when nobody voted).
+func (sn *snapshot) votesOf(kind, id string) *votesJSON {
+	if v := sn.votes[kind+":"+id]; v != nil && v.Up+v.Down > 0 {
+		return v
+	}
 	return nil
+}
+
+// communityOf classifies problem text from GitHub contributions (see problemJSON.Community).
+func communityOf(source, correctedBy string) string {
+	if source == "community" {
+		return "contributed"
+	}
+	if correctedBy != "" && correctedBy != "[]" {
+		return "corrected"
+	}
+	return ""
 }
 
 // vectors loads the item and problem vector indexes once (lazily: only semantic views need them).
@@ -352,6 +402,7 @@ func (sn *snapshot) itemRows(ctx context.Context, ids []string) ([]itemJSON, err
 				it.Tags = append(it.Tags, t)
 			}
 		}
+		it.Votes = sn.votesOf(model.OwnerItem, it.ID)
 		if i, ok := sn.itemByID[it.ID]; ok {
 			e := sn.items[i]
 			it.Field, it.Date, it.Top, it.Impact = e.field, unixTime(e.date), e.top, e.impact
@@ -381,7 +432,8 @@ func (sn *snapshot) problemRows(ctx context.Context, ids []string) ([]problemJSO
 	if len(ids) == 0 {
 		return []problemJSON{}, nil
 	}
-	q := `SELECT id, title, substr(statement, 1, 600), fields, status, source, source_url, prize, prize_usd, difficulty, lean_name
+	q := `SELECT id, title, substr(statement, 1, 600), fields, status, source, source_url, prize, prize_usd, difficulty, lean_name,
+		COALESCE(json_extract(meta, '$.corrected_by'), '')
 		FROM problems WHERE id IN (` + placeholders(len(ids)) + `)`
 	rows, err := sn.st.DB.QueryContext(ctx, q, anySlice(ids)...)
 	if err != nil {
@@ -391,11 +443,13 @@ func (sn *snapshot) problemRows(ctx context.Context, ids []string) ([]problemJSO
 	byID := map[string]problemJSON{}
 	for rows.Next() {
 		var p problemJSON
-		var fields string
+		var fields, corrected string
 		if err := rows.Scan(&p.ID, &p.Title, &p.Statement, &fields, &p.Status, &p.Source, &p.SourceURL, &p.Prize, &p.PrizeUSD,
-			&p.Difficulty, &p.LeanName); err != nil {
+			&p.Difficulty, &p.LeanName, &corrected); err != nil {
 			return nil, err
 		}
+		p.Community = communityOf(p.Source, corrected)
+		p.Votes = sn.votesOf(model.OwnerProblem, p.ID)
 		_ = json.Unmarshal([]byte(fields), &p.Fields)
 		p.Scores = sn.problemScores(p.ID)
 		byID[p.ID] = p

@@ -28,12 +28,10 @@ import (
 
 	"github.com/tobiasbarthold/lacuna/internal/embed"
 	"github.com/tobiasbarthold/lacuna/internal/httpx"
-	"github.com/tobiasbarthold/lacuna/internal/idea"
-	"github.com/tobiasbarthold/lacuna/internal/llm"
+	"github.com/tobiasbarthold/lacuna/internal/inuse"
 	"github.com/tobiasbarthold/lacuna/internal/paths"
 	"github.com/tobiasbarthold/lacuna/internal/server"
 	"github.com/tobiasbarthold/lacuna/internal/snapshot"
-	"github.com/tobiasbarthold/lacuna/internal/store"
 	"github.com/tobiasbarthold/lacuna/internal/version"
 )
 
@@ -56,9 +54,6 @@ type app struct {
 	mu     sync.RWMutex // write-locked while the snapshot file is swapped (Windows cannot rename open files)
 	srv    *server.Server
 	srvErr error
-
-	expOnce  sync.Once
-	expander idea.Expander
 
 	settings settings
 }
@@ -87,7 +82,8 @@ func (a *app) saveSettings() {
 
 // initServer (re)creates the in-process server on the data dir.
 func (a *app) initServer(ctx context.Context) {
-	opt := server.Options{DataDir: a.dir, Logf: a.logf, Expander: a.llmExpander(ctx)}
+	// LLM: saved choice + environment, changeable in the UI (Settings) without a restart.
+	opt := server.Options{DataDir: a.dir, Logf: a.logf, LLM: true}
 	srv, err := server.New(ctx, opt)
 	if err != nil {
 		a.logf("server: %v", err)
@@ -98,7 +94,12 @@ func (a *app) initServer(ctx context.Context) {
 }
 
 // closeServer releases the snapshot and user DB handles (snapshot.UpdateOptions.BeforeSwap).
+// On Windows the swap is refused (and this app keeps serving) while another process
+// (`lacuna serve`, `lacuna mcp`) still holds the snapshot; the update reports that error.
 func (a *app) closeServer() error {
+	if err := inuse.Check(paths.SnapshotDB(a.dir)); err != nil {
+		return err // keep serving: Update does not call AfterSwap after a failed BeforeSwap
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.srv != nil {
@@ -106,35 +107,6 @@ func (a *app) closeServer() error {
 		a.srv, a.srvErr = nil, errors.New("the data is being updated")
 	}
 	return nil
-}
-
-// llmExpander returns the configured LLM idea expander (saved choice, then environment, as in
-// `lacuna serve`) or nil: Lacuna works without an LLM.
-func (a *app) llmExpander(ctx context.Context) idea.Expander {
-	a.expOnce.Do(func() {
-		var c llm.Config
-		if _, err := os.Stat(paths.UserDB(a.dir)); err == nil {
-			if st, err := store.Open(ctx, paths.UserDB(a.dir)); err == nil {
-				c, _ = llm.FromPrefs(ctx, st.DB)
-				st.Close()
-			}
-		}
-		c, err := llm.FromEnv(c, nil)
-		if err != nil || !c.Enabled() {
-			return
-		}
-		b, err := llm.New(c)
-		if err != nil {
-			a.logf("llm: %v", err)
-			return
-		}
-		if st, err := store.Open(ctx, paths.UserDB(a.dir)); err == nil {
-			b = &llm.Cached{Backend: b, DB: st.DB} // kept open for the process lifetime
-		}
-		a.expander = &llm.Expander{B: b}
-		a.logf("llm: idea expansion via %s", b.Name())
-	})
-	return a.expander
 }
 
 // ServeHTTP is the webview's asset handler: the shared server plus a few desktop endpoints.

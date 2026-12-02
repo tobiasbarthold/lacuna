@@ -45,6 +45,14 @@ async function run() {
     await sleep(800);
     check('note deleted', ![...D().querySelectorAll('.note .body')].some((n) => n.textContent === 'harness note'));
   }
+  check('vote widget', D().querySelector('.vote-widget .vote-btn.up') !== null);
+  const corr = [...D().querySelectorAll('.contribute button')].find((b) => b.textContent === 'Suggest a correction');
+  if (corr) corr.click();
+  await sleep(700);
+  const pf = D().getElementById('cf-problem');
+  check('correction dialog', !!D().querySelector('.overlay .dialog') && pf && pf.value === pid, pf && pf.value);
+  key('Escape'); await sleep(300);
+  check('Esc closes dialog only', !D().querySelector('.overlay .dialog') && W().location.hash.startsWith('#/problem/'), W().location.hash);
   key('Escape'); await sleep(1200);
   check('Esc goes back', W().location.hash.startsWith('#/problems'), W().location.hash);
   key('/');
@@ -66,6 +74,10 @@ async function run() {
   W().location.hash = '#/idea?q=' + encodeURIComponent('black hole information paradox');
   await sleep(1500);
   check('idea view', D().querySelectorAll('.card').length > 0, D().querySelectorAll('.card').length);
+  W().location.hash = '#/settings';
+  await sleep(1200);
+  const txt = D().getElementById('view').textContent;
+  check('settings view', txt.includes('GitHub account') && txt.includes('LLM backend') && D().getElementById('llm-kind') !== null);
   await fetch('/api/prefs', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Lacuna': '1' }, body: JSON.stringify({ theme: '' }) });
   try { localStorage.removeItem('lacuna.theme'); } catch { /* ignore */ }
   report(out.join('\n') + '\nDONE');

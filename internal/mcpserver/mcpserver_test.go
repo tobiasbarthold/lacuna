@@ -192,6 +192,22 @@ func TestTools(t *testing.T) {
 		t.Fatalf("related ids %v", got)
 	}
 
+	// concepts from the agent replace the LLM expansion; every match names its concept
+	m, _, isErr = call(t, cs, "related_problems", map[string]any{"idea": "warp drive",
+		"concepts": []string{"chronology protection closed timelike curves", "negative energy density"}})
+	if isErr || m["expander"] != "concepts" || len(list2(m["concepts"])) != 2 {
+		t.Fatalf("related_problems with concepts: %v", m)
+	}
+	whyOK := false
+	for _, p := range append(list(m["matches"]), list(m["weak_hits"])...) {
+		if p["id"] == "wiki:chrono" && p["matched_concept"] == "chronology protection closed timelike curves" && len(list(p["why"])) > 0 {
+			whyOK = true
+		}
+	}
+	if !whyOK {
+		t.Fatalf("concept explanation missing: %v", m)
+	}
+
 	m, _, isErr = call(t, cs, "recent_developments", map[string]any{"topic": "warp drive", "since": "30d"})
 	if isErr || strings.Join(ids(m["items"]), ",") != "arxiv:1" {
 		t.Fatalf("recent topic: %v", m)

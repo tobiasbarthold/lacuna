@@ -262,7 +262,7 @@ func (s *Server) handleItem(w http.ResponseWriter, r *http.Request) {
 		}
 		refs = append(refs, ref)
 	}
-	writeJSON(w, map[string]any{"item": it, "authors": full.Authors, "problems": links, "source_refs": refs})
+	writeJSON(w, map[string]any{"item": it, "authors": full.Authors, "problems": links, "source_refs": refs, "my_vote": s.myVoteDir(ctx, model.OwnerItem, id)})
 }
 
 // betterEdge prefers exact (non-embedding) edges, then higher weights.

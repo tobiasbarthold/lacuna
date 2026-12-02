@@ -12,7 +12,6 @@ import (
 
 	"github.com/tobiasbarthold/lacuna/internal/catalog"
 	"github.com/tobiasbarthold/lacuna/internal/httpx"
-	"github.com/tobiasbarthold/lacuna/internal/idea"
 	"github.com/tobiasbarthold/lacuna/internal/llm"
 	"github.com/tobiasbarthold/lacuna/internal/model"
 	"github.com/tobiasbarthold/lacuna/internal/paperq"
@@ -22,13 +21,6 @@ import (
 
 func init() {
 	register("llm", "optional LLM backend: status, set, test, expand (Ollama, OpenAI-compatible, opencode CLI)", runLLM)
-	newExpander = func(dataDir string) (idea.Expander, error) {
-		b, err := openLLM(context.Background(), dataDir, llmFlags{})
-		if err != nil || b == nil {
-			return nil, err
-		}
-		return &llmExpander{b}, nil
-	}
 	newPaperQuestions = paperQuestionsLLM
 }
 
@@ -225,6 +217,9 @@ func paperQuestionsLLM(ctx context.Context, st *store.Store, a catalogCrawlArgs,
 	if b == nil {
 		return nil, fmt.Errorf("--extractor llm: %w", llm.ErrNoBackend)
 	}
+	if err := llm.UntrustedInputOK(b); err != nil {
+		return nil, fmt.Errorf("--extractor llm: %w", err)
+	}
 	done, err := processedPapers(ctx, st)
 	if err != nil {
 		return nil, err
@@ -287,12 +282,4 @@ func problemTitles(ctx context.Context, st *store.Store) ([]string, error) {
 		out = append(out, t)
 	}
 	return out, rows.Err()
-}
-
-// llmExpander is the idea expander of serve and mcp.
-type llmExpander struct{ b llm.Backend }
-
-func (x *llmExpander) Name() string { return x.b.Name() }
-func (x *llmExpander) Expand(ctx context.Context, idea string) ([]string, error) {
-	return (&llm.Expander{B: x.b}).Expand(ctx, idea)
 }

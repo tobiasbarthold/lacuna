@@ -3,6 +3,7 @@ import { tex } from './tex.js';
 // el._open / el._star / el._hide / el._watch for the keyboard handler in app.js.
 import { h, enc, fieldLabel, relTime, impactLabel, sourceName, KIND_NAMES, statusBadge, strengthBadge, bar, toast } from './ui.js';
 import { api } from './api.js';
+import { communityBadge, voteCount } from './contrib.js';
 
 const add = (el, ...kids) => el.append(...kids.flat(Infinity).filter((k) => k != null && k !== false && k !== ''));
 
@@ -44,7 +45,8 @@ export function itemCard(it, opts = {}) {
         it.field && fieldLabel(it.field),
         it.date && h('span', { title: new Date(it.date).toUTCString() }, relTime(it.date, opts.ref)),
         (it.sources || []).length > 0 && h('span', null, (it.sources || []).map(sourceName).join(' + ')),
-        authors && h('span', { class: 'authors' }, authors)),
+        authors && h('span', { class: 'authors' }, authors),
+        voteCount(it.votes)),
       h('h2', { class: 'card-title' }, h('a', { href }, tex(it.title || it.id))),
       it.summary && h('p', { class: 'summary' }, tex(it.summary)),
       opts.why && it.why && h('p', { class: 'why' }, '↳ because you ' + it.why.replace(/^starred /, 'starred “').replace(/^watching /, 'watch “') + '”'),
@@ -98,6 +100,8 @@ export function problemCard(p, opts = {}) {
         h('span', null, sourceName(p.source)),
         p.prize && h('span', { class: ['badge', 'prize'] }, p.prize),
         p.lean_name && h('span', { class: ['badge', 'lean'], title: p.lean_name }, 'Lean'),
+        communityBadge(p.community),
+        voteCount(p.votes),
         opts.match && strengthBadge(p.match)),
       h('h2', { class: 'card-title' }, h('a', { href }, tex(p.title || p.id))),
       p.statement && p.statement !== p.title && h('p', { class: 'summary' }, tex(p.statement))),
