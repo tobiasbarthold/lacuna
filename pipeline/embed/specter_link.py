@@ -35,7 +35,7 @@ import numpy as np
 MODEL = "specter2"
 DIM = 768
 BASE, ADAPTER = "allenai/specter2_base", "allenai/specter2"
-CHUNK = 2048  # rows per length-sorted chunk (the budget is checked between chunks)
+CHUNK = 512  # rows per length-sorted chunk; the budget is checked between chunks (512 abstracts ~ 3.5 min on 4 CPUs)
 POTION = "potion-science-32M"
 # (mean, std) of random (problem, paper) cosines per space, eval set (b) – calibrate.py §4
 NORM = {POTION: (0.2930, 0.1309), MODEL: (0.7977, 0.0431)}
