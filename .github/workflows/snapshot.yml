@@ -17,6 +17,10 @@ on:
         description: "ignore the previous release snapshot (start from the latest crawl-db artifact or crawl from scratch)"
         type: boolean
         default: false
+      llm_papers:
+        description: "papers per run for the LLM open-question extraction"
+        type: number
+        default: 40
 
 permissions:
   contents: write # release assets
@@ -85,11 +89,28 @@ jobs:
         run: |
           t0=$(date +%s)
           if [ "${{ inputs.full_catalog }}" = "true" ] || [ "$(date -u +%u)" = "7" ] || { [ "${{ steps.prev.outputs.ok }}" != "1" ] && [ "${{ steps.boot.outputs.ok }}" != "1" ]; }; then
-            ./lacuna crawl --catalog --data-dir work 2>&1 | tail -15; what="all sources"
+            ./lacuna crawl --catalog --data-dir work --sources lefttosolve,formal-conjectures,erdosproblems,wikipedia,openproblemgarden 2>&1 | tail -15; what="all sources"
           else
-            ./lacuna crawl --catalog --data-dir work --sources formal-conjectures,erdosproblems,paper-questions 2>&1 | tail -15; what="formal-conjectures, erdosproblems, paper-questions"
+            ./lacuna crawl --catalog --data-dir work --sources formal-conjectures,erdosproblems 2>&1 | tail -15; what="formal-conjectures, erdosproblems"
           fi
           echo "| crawl catalog ($what) | $(( $(date +%s) - t0 )) |" >> times.md
+      - name: paper open questions (LLM on the runner, docs/llm.md)
+        # Ollama + a small CPU model, at most N new AI/physics papers per day within a time budget;
+        # every other paper (and any failure) uses the abstract heuristic. Never blocks the pipeline.
+        continue-on-error: true
+        timeout-minutes: 40
+        run: |
+          t0=$(date +%s)
+          scripts/paper-questions.sh work "${{ inputs.llm_papers || 40 }}" 20m
+          {
+            echo "### Paper open questions"
+            sqlite3 work/data/lacuna.db "SELECT json_extract(meta,'$.extractor') AS extractor, COUNT(*) FROM problems WHERE source='paper-questions' GROUP BY 1" | sed 's/^/    /'
+            echo; echo "Latest LLM questions:"; echo
+            sqlite3 work/data/lacuna.db "SELECT '- ' || statement || ' (' || id || ', ' || license || ')' FROM problems WHERE source='paper-questions' AND json_extract(meta,'$.extractor') != 'heuristic' ORDER BY updated_at DESC LIMIT 12"
+            echo
+          } >> paperq.md 2>&1 || true
+          cat paperq.md
+          echo "| paper open questions (LLM) | $(( $(date +%s) - t0 )) |" >> times.md
       - name: import accepted contributions (contrib/)
         run: |
           t0=$(date +%s)
@@ -173,6 +194,7 @@ jobs:
             fi
             if [ -f update-delta.json ]; then echo; echo "user update from yesterday: \`$(cat update-delta.json)\`"; fi
             echo
+            if [ -f paperq.md ]; then cat paperq.md; fi
             cat times.md
             echo "| **total** | **$(( $(date +%s) - PIPELINE_START ))** |"
           } >> "$GITHUB_STEP_SUMMARY"
