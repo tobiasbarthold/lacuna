@@ -78,6 +78,9 @@ Most important features (gain): cluster_rate, cat_rate, novelty, cross_sources, 
 Reading: day-1 social signals cover < 1 % of math/physics papers, so "signals only" is close to recency there;
 the learned model gains mostly from what every paper has (category, topic cluster, novelty, text form).
 
+The shipped model runs in Go (`lacuna rank`, §9): features computed from the store match `pipeline/features.py`
+on a fixture corpus to 6.4e-7 and the leaves scores equal the Python LightGBM scores (`internal/rank/parity_test.go`).
+
 ## 5. Repositories
 
 Planned: GitHub repos created 2024-01..06 with the live source's topics (machine-learning, mathematics, lean4,
@@ -153,15 +156,27 @@ and a prefiltered top-N job is measured on a real Actions runner.
 
 ## 8. Problem ranking
 
-Reference implementation: `pipeline/problems.py` (Go port by package D2).
+Reference implementation: `pipeline/problems.py`; Go port `internal/rank/problems.go` (`lacuna rank`, parity test
+against `problems.score_all` on 40 fixture rows, max diff ≤ 1e-6).
 
 score = 0.35 · fame + 0.25 · momentum + 0.20 · centrality + 0.20 · tractability, each in [0, 1]:
 
 - fame = 0.5 · sat(Wikipedia pageviews last 30 d, 100k) + 0.3 · sat(citations of the stating source, 1k) + 0.2 · sat(prize USD, 1M), with sat(x, ref) = min(1, log1p(x)/log1p(ref))
 - momentum = sat(papers linked in the last 90 days, 20)
 - centrality = mid-rank percentile of PageRank in the problem graph
-- tractability = 0.4 · [Lean statement] + 0.3 · min(partial results, 3)/3 + 0.3 · difficulty score (easy 1, medium 0.6, hard 0.3, famous/very hard 0.1, unknown 0.5)
+- tractability = 0.4 · [Lean statement] + 0.3 · min(partial results, 3)/3 + 0.3 · difficulty score (easy 1, medium 0.6, hard 0.3, famous/very hard 0.1, unknown 0.5;
+  lefttosolve's numeric difficulty x ∈ 0..100, higher = harder, maps to 1 − x/100 – it covers ~62k of the 65k problems)
 - solved problems score 0; ties broken by id.
 
 There is no historic label for "a problem worth working on", so the weights are a documented prior, not fitted;
 every component is also its own sort order in the UI.
+
+Inputs in Go: pageviews = Wikimedia REST per-article user views summed over the 30 days ending yesterday, fetched by
+`lacuna rank` through `internal/httpx` (cached 20 h, `wikimedia.org` 200 ms spacing) for every wiki-backed problem
+(meta `wiki_article` of Wikipedia-list entries, `en.wikipedia.org` URLs in meta `wikipedia` of formal-conjectures /
+Erdős entries; max over a problem's articles), stored as problem signal `wiki_pageviews_30d`; offline runs use the
+latest stored value, else the catalog crawl's 90-day sum / 3. Citations = INSPIRE citations of the stating paper for
+paper questions (0 otherwise: no other source gives a citation count yet). Momentum counts papers published in the 90
+days before the reference time that address the problem (best embedding hit ≥ threshold) or are linked by an
+exact/community/LLM edge – the same rule as `lacuna link`'s momentum_7d/30d. Centrality = percentile of `pagerank`.
+Partial results = status partial (no other source marks partial progress yet).

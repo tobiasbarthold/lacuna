@@ -19,13 +19,22 @@ import (
 const RescoreDays = 10
 
 // paperScorer runs the LightGBM paper model incrementally: papers without a stored score,
-// papers published in the last RescoreDays days, or all papers when the model changed / Full.
+// papers published in the last RescoreDays days that were seen on HN or HF Daily Papers (the
+// only inputs that change after a paper is first scored: every other feature looks at strictly
+// earlier days), or all papers when the model changed / Full.
 type paperScorer struct {
 	m    *PaperModel
 	name string
 }
 
 func (p *paperScorer) Name() string { return p.name }
+
+// hasSocial reports whether a paper has day-1 social sightings (HN, HF Daily Papers).
+func hasSocial(it *itemRow) bool {
+	_, hn := it.sourceSeen("hn")
+	_, hf := it.sourceSeen("hf-papers")
+	return hn || hf
+}
 
 func paperDay(it *itemRow) int64 {
 	t := it.Published
@@ -94,7 +103,7 @@ func (p *paperScorer) Score(ctx context.Context, env *Env, items []*itemRow) (ma
 	out := make(map[string]float64, len(items))
 	var targets []*itemRow
 	for _, it := range items {
-		if v, ok := env.PrevRaw[it.ID]; ok && !all && paperDay(it) < floorDiv(env.Ref, day)-RescoreDays {
+		if v, ok := env.PrevRaw[it.ID]; ok && !all && (paperDay(it) < floorDiv(env.Ref, day)-RescoreDays || !hasSocial(it)) {
 			out[it.ID] = v
 			continue
 		}

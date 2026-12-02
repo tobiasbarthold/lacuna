@@ -64,6 +64,10 @@ scripts/ci.sh        local CI: go vet, go test, go test -race, cross builds, pip
 - `edges` – (src, dst, type: related|depends_on|implies|mentions|addresses, weight, origin: embed|llm|citation|community|source).
 - `vectors` – (owner_kind, owner_id, model, dim, blob).
 - `scores` – (owner_kind, owner_id, scorer, value, computed_at) – global ranking outputs shipped in the snapshot.
+  Items (`lacuna rank`): `raw` (kind-specific: LightGBM score for papers, signals formula otherwise), `impact`
+  (comparable percentile in (0, 1) within kind × field, trailing 30 days), `top` (Top view). Problems: `problem_score`,
+  `fame`, `momentum`, `centrality`, `tractability`, `momentum_90d`, `pageviews_30d` (`lacuna rank`), `pagerank`,
+  `momentum_7d`, `momentum_30d` (`lacuna link`). New = `items.published_at` (feed date). Details: docs/ranking.md §9.
 - local-only tables (never in snapshot): `watchlist`, `notes`, `prefs`, `feedback` (star/hide), `llm_cache`.
 - `meta` – snapshot version, build time, model versions.
 
@@ -81,6 +85,11 @@ Gate: NDCG@50 on a time-held-out year beats both baselines with non-overlapping 
 4-CPU/16 GB runner. Views: Top = predicted impact × time decay; New = recency; For you = local re-rank (embeddings + star/hide).
 Problems: fame (Wikipedia pageviews, citations, prize), momentum (new linked papers), centrality (PageRank), tractability
 (partial results, Lean statement, difficulty). Results and numbers: docs/ranking.md.
+`lacuna rank` (internal/rank) runs after `lacuna link`: paper features from the store exactly as pipeline/features.py
+(parity-tested), leaves inference, a per-kind scorer registry (signals-only formula, or a drop-in LightGBM model in
+internal/rank/model/kinds/<kind>/), impact percentiles, Top = −ln(1 − impact) · 2^(−age/3 d), Wikipedia pageviews
+(the only network access, `--offline` skips it) and the problem score. All time dependence uses the DB's reference
+time (latest crawl sighting), so the same DB gives the same scores.
 
 ## Principles
 
