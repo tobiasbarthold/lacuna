@@ -28,16 +28,17 @@ type Encoder interface {
 
 // Options configure a link run. Zero values take the documented defaults.
 type Options struct {
-	Model       string  // vector model key in the vectors table (default embed.DefaultModel)
-	Dim         int     // vector dimension (default 256)
-	TopKItem    int     // max problems linked per item (default 5)
-	MinMention  float32 // cosine for an item->problem "mentions" edge (default DefaultMinMention)
-	MinAddress  float32 // cosine for "addresses": the item's best problem only (default DefaultMinAddress)
-	TopKRelated int     // max related problems per problem (default 5)
-	MinRelated  float32 // cosine for problem<->problem "related" (default DefaultMinRelated)
-	Full        bool    // recompute all embedding edges even if nothing changed
-	Now         time.Time
-	Logf        func(format string, args ...any)
+	Model        string  // vector model key in the vectors table (default embed.DefaultModel)
+	Dim          int     // vector dimension (default 256)
+	TopKItem     int     // max problems linked per item (default 5)
+	MinMention   float32 // cosine for an item->problem "mentions" edge (default DefaultMinMention)
+	MinAddress   float32 // cosine for "addresses": the item's best problem only (default DefaultMinAddress)
+	TopKRelated  int     // max related problems per problem (default 5)
+	MinRelated   float32 // cosine for problem<->problem "related", mutual top-k (default DefaultMinRelated)
+	MinDuplicate float32 // cosine above which a one-sided top-k neighbour is kept too (default DefaultMinDuplicate)
+	Full         bool    // recompute all embedding edges even if nothing changed
+	Now          time.Time
+	Logf         func(format string, args ...any)
 }
 
 // Thresholds chosen on the eval set (docs/embeddings.md §4): top-5 hits below 0.65 are
@@ -45,9 +46,10 @@ type Options struct {
 // >= 0.75 is a citing problem 3-5x more often than lower bands, and 0.70 is the median
 // cosine of citing paper pairs (problem<->problem "related").
 const (
-	DefaultMinMention float32 = 0.65
-	DefaultMinAddress float32 = 0.75
-	DefaultMinRelated float32 = 0.70
+	DefaultMinMention   float32 = 0.65
+	DefaultMinAddress   float32 = 0.75
+	DefaultMinRelated   float32 = 0.70
+	DefaultMinDuplicate float32 = 0.90
 )
 
 // Scorer names written to the scores table.
@@ -88,6 +90,9 @@ func (o *Options) defaults() {
 	}
 	if o.TopKRelated == 0 {
 		o.TopKRelated = 5
+	}
+	if o.MinDuplicate == 0 {
+		o.MinDuplicate = DefaultMinDuplicate
 	}
 	if o.MinRelated == 0 {
 		o.MinRelated = DefaultMinRelated
@@ -272,22 +277,34 @@ func relateProblems(ctx context.Context, st *store.Store, opt Options, probIx *e
 	for i := range qs {
 		qs[i] = probIx.Vector(i)
 	}
-	hits := probIx.SearchParallel(qs, opt.TopKRelated+1, opt.MinRelated, func(q, i int) bool { return q != i })
+	hits := probIx.SearchParallel(qs, opt.TopKRelated+1, opt.MinRelated, nil)
+	// Mutual top-k (b in a's list and a in b's) or near-duplicate (cos >= MinDuplicate):
+	// one-sided kNN edges let a few "hub" problems collect thousands of neighbours, which
+	// would dominate PageRank (docs/embeddings.md §5).
+	top := make([]map[int]float32, len(hits))
+	for qi, hs := range hits {
+		top[qi] = make(map[int]float32, opt.TopKRelated)
+		for _, h := range hs {
+			if h.Index == qi || len(top[qi]) == opt.TopKRelated {
+				continue
+			}
+			top[qi][h.Index] = h.Score
+		}
+	}
 	type pair struct{ a, b string }
 	best := map[pair]float32{}
-	for qi, hs := range hits {
-		n := 0
-		for _, h := range hs {
-			if n == opt.TopKRelated {
-				break
+	for qi, m := range top {
+		for j, sc := range m {
+			_, mutual := top[j][qi]
+			if !mutual && sc < opt.MinDuplicate {
+				continue
 			}
-			n++
-			a, b := probIx.IDs[qi], h.ID
+			a, b := probIx.IDs[qi], probIx.IDs[j]
 			if b < a {
 				a, b = b, a
 			}
-			if h.Score > best[pair{a, b}] {
-				best[pair{a, b}] = h.Score
+			if sc > best[pair{a, b}] {
+				best[pair{a, b}] = sc
 			}
 		}
 	}
@@ -478,13 +495,16 @@ func pageRank(ctx context.Context, st *store.Store, opt Options) (int, error) {
 	})
 }
 
-// momentum counts, per problem, distinct linked papers published in the last 7 / 30 days.
+// momentum counts, per problem, distinct papers published in the last 7 / 30 days that
+// address it (best embedding hit >= MinAddress) or are linked by an exact/community/LLM edge;
+// plain embedding "mentions" are excluded because a few hub problems collect them en masse.
 func momentum(ctx context.Context, st *store.Store, opt Options) (int, int, error) {
 	count := func(days int) (map[string]float64, error) {
 		since := opt.Now.AddDate(0, 0, -days).Unix()
 		rows, err := st.DB.QueryContext(ctx, `SELECT e.dst, COUNT(DISTINCT e.src) FROM edges e
 			JOIN items i ON i.id = e.src JOIN problems p ON p.id = e.dst
 			WHERE i.kind = 'paper' AND i.published_at >= ? AND i.published_at <= ?
+			  AND (e.type = 'addresses' OR e.origin != 'embed')
 			GROUP BY e.dst`, since, opt.Now.Unix())
 		if err != nil {
 			return nil, err

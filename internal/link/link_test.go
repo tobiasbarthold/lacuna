@@ -188,10 +188,13 @@ func TestRunEndToEnd(t *testing.T) {
 	if v, _, _ := st.Score(ctx, model.OwnerProblem, "wiki:warp", ScorerMomentum7); v != 1 {
 		t.Errorf("momentum_7d(wiki:warp) = %v", v)
 	}
-	if v, _, _ := st.Score(ctx, model.OwnerProblem, "fc:Twin.twin", ScorerMomentum30); v != 1 {
-		t.Errorf("momentum_30d(fc:Twin.twin) = %v", v)
+	if v, _, _ := st.Score(ctx, model.OwnerProblem, "fc:Twin.twin.variants.k", ScorerMomentum30); v != 1 {
+		t.Errorf("momentum_30d(variants.k) = %v", v)
 	}
-	if _, ok, _ := st.Score(ctx, model.OwnerProblem, "fc:Twin.twin", ScorerMomentum7); ok {
+	if _, ok, _ := st.Score(ctx, model.OwnerProblem, "fc:Twin.twin", ScorerMomentum30); ok {
+		t.Error("a plain embedding mention must not count as momentum")
+	}
+	if _, ok, _ := st.Score(ctx, model.OwnerProblem, "fc:Twin.twin.variants.k", ScorerMomentum7); ok {
 		t.Error("20-day-old paper must not count for 7d")
 	}
 	mv, err := st.ProblemMovement(ctx, "wiki:warp", now.Add(-30*day))
