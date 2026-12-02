@@ -157,6 +157,12 @@ func Run(ctx context.Context, st *store.Store, enc Encoder, opt Options) (Stats,
 	if err != nil {
 		return stats, err
 	}
+	if opt.KNN != nil && edgeModel != opt.KNN.Model && len(opt.KNN.MissingProblems) > 0 {
+		// Switching spaces replaces every embedding edge; with problems still missing from the
+		// kNN file (SPECTER2 cache not complete yet) that would leave most problems unlinked.
+		opt.Logf("link: kNN %s lacks %d problems: keeping the %s graph until the cache is complete", opt.KNN.Model, len(opt.KNN.MissingProblems), edgeModel)
+		opt.KNN = nil
+	}
 	if opt.KNN != nil {
 		if err := knnEdges(ctx, st, opt, &stats, edgeModel != opt.KNN.Model, lap); err != nil {
 			return stats, err

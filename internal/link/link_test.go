@@ -294,8 +294,18 @@ func TestRunKNN(t *testing.T) {
 		// mutual pair (related), one-sided below Duplicate (dropped), one-sided >= Duplicate (kept)
 		"P\tfc:Twin.twin\tfc:Twin.twin.variants.k\t7.0\t0.9600\nP\tfc:Twin.twin.variants.k\tfc:Twin.twin\t7.0\t0.9600\n" +
 		"P\terdos:7\tlts:spin\t6.5\t0.9400\n" +
-		"P\twiki:warp\twiki:warp~2\t9.0\t0.9900\n" +
-		"N\tfc:Twin.twin.parts.i\n"
+		"P\twiki:warp\twiki:warp~2\t9.0\t0.9900\n"
+	// An incomplete kNN file (problems without SPECTER2 vector) must not switch the graph.
+	partial, err := ReadKNN(strings.NewReader(knn + "N\tfc:Twin.twin\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := edges()
+	popt := base
+	popt.Now, popt.KNN = now.Add(time.Minute), partial
+	if st2, err := Run(ctx, st, kw, popt); err != nil || st2.EdgeModel != "kw" || !reflect.DeepEqual(edges(), before) {
+		t.Fatalf("partial kNN switched the graph: %v %+v", err, st2)
+	}
 	k, err := ReadKNN(strings.NewReader(knn))
 	if err != nil {
 		t.Fatal(err)
@@ -343,7 +353,7 @@ func TestRunKNN(t *testing.T) {
 	if err := store.SaveEdge(ctx, st.DB, model.Edge{Src: "fc:Twin.twin", Dst: "fc:Twin.twin.parts.i", Type: model.EdgeRelated, Weight: 0.95, Origin: model.OriginEmbed}, now); err != nil {
 		t.Fatal(err)
 	}
-	k2, err := ReadKNN(strings.NewReader(strings.Replace(knn, "I\tarxiv:2611.00002\tfc:Twin.twin.variants.k\t0.9350\n", "", 1)))
+	k2, err := ReadKNN(strings.NewReader(strings.Replace(knn, "I\tarxiv:2611.00002\tfc:Twin.twin.variants.k\t0.9350\n", "", 1) + "N\tfc:Twin.twin.parts.i\n"))
 	if err != nil {
 		t.Fatal(err)
 	}

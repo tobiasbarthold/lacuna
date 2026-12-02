@@ -111,3 +111,26 @@ def test_specter_link_budget(tmp_path, monkeypatch):
     assert stats["embedded"] == 2 and stats["missing_problems"] == 4
     assert {l[1] for l in lines if l[0] == "N"} == {"p:warp", "p:warp2", "p:prime", "p:graph"}
     assert [l[1] for l in lines if l[0] == "X"] == ["i:warp", "i:prime"]  # items first
+
+
+def test_specter_link_shards(tmp_path, monkeypatch):
+    make_db(str(tmp_path / "x.db"), int(time.time()))
+    calls = []
+
+    def fake_load(threads):
+        def enc(texts):
+            calls.append(len(texts))
+            return np.stack([fake_vec(t, SL.DIM) for t in texts])
+        return enc
+    monkeypatch.setattr(SL, "load_specter", fake_load)
+    db = str(tmp_path / "x.db")
+    for i in range(3):
+        monkeypatch.setattr(sys, "argv", ["specter_link.py", "--db", db, "--cache", str(tmp_path / ("s%d" % i)), "--shard", "%d/3" % i])
+        SL.main()
+    assert sum(calls) == 6  # every row in exactly one shard
+    merge = []
+    for i in range(3):
+        merge += ["--merge", str(tmp_path / ("s%d" % i))]
+    lines, stats, calls2 = run(tmp_path, monkeypatch, *merge)
+    assert stats["embedded"] == 0 and stats["cached"] == 6 and stats["cache_rows"] == 6 and calls2 == []
+    assert stats["missing_problems"] == 0 and [l[1] for l in lines if l[0] == "X"] == ["i:warp", "i:prime"]

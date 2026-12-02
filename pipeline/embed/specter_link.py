@@ -174,7 +174,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--db", required=True)
     ap.add_argument("--cache", required=True, help="cache directory (index.tsv + vecs.npy)")
-    ap.add_argument("--out", required=True, help="kNN file for lacuna link --knn (.tsv.gz)")
+    ap.add_argument("--out", default="", help="kNN file for lacuna link --knn (.tsv.gz); required unless --shard")
     ap.add_argument("--item-days", type=int, default=60, help="items first seen / published within this many days are (re)linked")
     ap.add_argument("--budget-min", type=float, default=0, help="stop embedding after this many minutes (0 = no limit); the rest follows next run")
     ap.add_argument("--topk-item", type=int, default=5)
@@ -183,20 +183,35 @@ def main():
     ap.add_argument("--related-floor", type=float, default=5.0, help="drop problem pairs below this ensemble score")
     ap.add_argument("--threads", type=int, default=os.cpu_count() or 2)
     ap.add_argument("--stats", default="", help="write run statistics as JSON here")
+    ap.add_argument("--shard", default="", help="I/N: embed only rows with hash(kind, id) %% N == I, save the cache, no kNN (bootstrap matrix)")
+    ap.add_argument("--merge", action="append", default=[], help="also take vectors from this cache directory (shard caches); repeatable")
     args = ap.parse_args()
+    shard = None
+    if args.shard:
+        i, n = (int(x) for x in args.shard.split("/"))
+        if not 0 <= i < n:
+            ap.error("--shard I/N needs 0 <= I < N")
+        shard = (i, n)
+    if not args.out and shard is None:
+        ap.error("--out is required")
 
     t_start = time.time()
     probs, items = read_rows(args.db, args.item_days, int(time.time()))
     cache = Cache(args.cache)
+    for d in args.merge:
+        extra = Cache(d)
+        log("merge %s: %d rows", d, len(extra.rows))
+        for k, r in extra.rows.items():
+            cache.rows.setdefault(k, r)
     log("db: %d problems, %d items in the %d-day window; cache: %d rows", len(probs), len(items), args.item_days, len(cache.rows))
     vec, todo = {}, []
     for kind, id_, text in items + probs:  # items first: today's papers matter most for movement
         h = text_hash(text)
         v = cache.get(kind, id_, h)
-        if v is None:
-            todo.append((kind, id_, text, h))
-        else:
+        if v is not None:
             vec[(kind, id_)] = (h, v)
+        elif shard is None or int(hashlib.sha1((kind + "\t" + id_).encode()).hexdigest()[:8], 16) % shard[1] == shard[0]:
+            todo.append((kind, id_, text, h))
     stats = {"problems": len(probs), "items_window": len(items), "cached": len(vec), "to_embed": len(todo)}
     t_load = time.time()
     embedded, t_model = 0, 0.0
@@ -204,7 +219,7 @@ def main():
         enc = load_specter(args.threads)
         t_model = time.time() - t_load
         log("model loaded in %.1fs; embedding %d rows (%d threads)", t_model, len(todo), args.threads)
-        t0 = time.time()
+        t0 = last_save = time.time()
         for c in range(0, len(todo), CHUNK):
             if c > 0 and args.budget_min > 0 and time.time() - t0 > args.budget_min * 60:
                 log("budget of %.0f min reached: %d rows left for the next run", args.budget_min, len(todo) - c)
@@ -215,6 +230,9 @@ def main():
                 vec[(kind, id_)] = (h, v.astype(np.float16))
             embedded += len(chunk)
             log("embedded %d/%d (%.1f rows/s)", embedded, len(todo), embedded / max(1e-9, time.time() - t0))
+            if time.time() - last_save > 15 * 60:  # a timeout or cancel keeps what is done (the cache is saved with always())
+                cache.save([(k, i, vec[(k, i)][0], vec[(k, i)][1]) for k, i, _ in items + probs if (k, i) in vec])
+                last_save = time.time()
         stats["embed_seconds"] = round(time.time() - t0, 1)
     stats["embedded"] = embedded
     stats["model_load_seconds"] = round(t_model, 1)
@@ -222,6 +240,13 @@ def main():
     cache.save([(k, i, vec[(k, i)][0], vec[(k, i)][1]) for k, i, _ in items + probs if (k, i) in vec])
     stats["cache_rows"] = sum(1 for k, i, _ in items + probs if (k, i) in vec)
     stats["cache_save_seconds"] = round(time.time() - t0, 1)
+    if shard is not None:
+        stats["total_seconds"] = round(time.time() - t_start, 1)
+        log("shard %d/%d done: %s", shard[0], shard[1], json.dumps(stats))
+        if args.stats:
+            with open(args.stats, "w") as f:
+                json.dump(stats, f, indent=1)
+        return
 
     # nearest neighbours
     t0 = time.time()
