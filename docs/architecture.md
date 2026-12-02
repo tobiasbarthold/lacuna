@@ -27,7 +27,7 @@ User machine
   lacuna llm set …  → optional LLM backend (Ollama, OpenAI-compatible, opencode CLI) for idea expansion
   lacuna mcp        → stdio MCP server for agents (Claude Code, opencode, Claude Desktop …)
   lacuna crawl      → optional: build data locally without the release
-  Lacuna.app (Wails) → same UI in a native window (separate module, CGO on macOS only)
+  Lacuna desktop (Wails) → same UI in a native window, in-process (separate module desktop/, CGO on macOS/Linux)
 ```
 
 ## Repo layout
@@ -52,7 +52,7 @@ internal/idea/       idea → problems: hybrid FTS5 + embedding search (RRF), op
 internal/mcpserver/  MCP tools via github.com/modelcontextprotocol/go-sdk over the server's JSON API, in-process (docs/mcp.md)
 internal/contrib/    issue-form parsing, validation, dedupe, reactions→votes, GitHub device flow
 web/                 UI: no build step (vanilla ES modules + CSS), embedded with go:embed
-desktop/             Wails v2 app wrapping the same server/UI (own go.mod; CGO allowed here only)
+desktop/             Wails v2 app wrapping the same server/UI (own go.mod with replace ../; CGO allowed here only)
 pipeline/            Python: embeddings, backtest, LightGBM training, decision-model eval (requirements.txt pinned)
 contrib/             accepted community contributions as JSON files (problems, links, corrections)
 .github/             workflows (ci, release, snapshot, contrib-bot), ISSUE_TEMPLATE forms
@@ -100,6 +100,50 @@ Problems: fame (Wikipedia pageviews, citations, prize), momentum (new linked pap
 internal/rank/model/kinds/<kind>/), impact percentiles, Top = −ln(1 − impact) · 2^(−age/3 d), Wikipedia pageviews
 (the only network access, `--offline` skips it) and the problem score. All time dependence uses the DB's reference
 time (latest crawl sighting), so the same DB gives the same scores.
+
+## Desktop app (`desktop/`)
+
+A separate Go module (`github.com/tobiasbarthold/lacuna/desktop`, `replace … => ../`) so the CLI stays CGO-free; Go's
+`internal/` rule allows the import because the module path lies under the root module's path. Wails v2.17.1:
+
+- **No port, same server.** `server.New` runs in-process and is the webview's `AssetServer.Handler`; the webview
+  (WKWebView on macOS, WebView2 on Windows, WebKitGTK 4.1 on Linux) loads `wails://wails/` (`http://wails.localhost/`
+  on Windows). The wrapper (`desktop/app.go`) sets `Host: wails.localhost` so the server's loopback/DNS-rebinding check
+  passes (nothing outside the process can reach the handler); POSTs carry the webview origin, which the server's
+  same-origin check accepts. Wails injects its runtime into `index.html`; the wrapper adds `/desktop.js`.
+- **`desktop.js`** (desktop only, the shared UI is unchanged): external links and `window.open` → system browser
+  (`runtime.BrowserOpenURL`); export links (`<a download>` to `/api/export`) → `POST /desktop/save` → native save
+  dialog (webviews do not download); an *Update data* button in the sidebar → `POST /desktop/update`.
+- **Data dir** = the CLI's (`paths.DataDir`: `--data-dir`, `$LACUNA_DATA_DIR`, XDG, `%APPDATA%`, `~/.lacuna`).
+  The LLM idea expander is configured exactly like `lacuna serve` (saved prefs, then environment).
+- **Updates:** first start without data → dialog → `snapshot.Update` + embedding model; later, *Update on start*
+  (default on, `<data-dir>/desktop.json`) when the snapshot file is older than 20 h; menu *Data → Update data now*.
+  `BeforeSwap` closes the server (Windows cannot rename open files), `AfterSwap` reopens it; requests in between get
+  a 503 page. `--offline` disables all downloads (used for local screenshots).
+- Menu: app/edit/window menus on macOS, File → Quit elsewhere; Data (update, update on start, open data folder),
+  View (reload, full screen), Help (repo, DATA_SOURCES.md, MCP docs, issue forms). Single-instance lock, log in
+  `<data-dir>/desktop.log`.
+- Build: `bash desktop/build.sh [-platform …] [-tags webkit2_41]` → `wails build -skipbindings -trimpath` with the
+  version ldflag; icon `desktop/build/appicon.png` (Wails derives `.icns`/`.ico`), `desktop/build/darwin/Info.plist`
+  (bundle id `io.github.tobiasbarthold.lacuna`, macOS 13+), Linux `.desktop` entry + `install.sh`.
+- Tests: `desktop/app_test.go` drives the handler without a webview (host rewrite, injection, CSP kept, save/update
+  endpoints, 503 during a swap, settings). `scripts/ci.sh` runs them on macOS and on Linux with WebKitGTK headers.
+
+## Releases (`.github/workflows/release.yml`)
+
+On a `v*` tag (or `workflow_dispatch` with a tag → pre-release at that commit), all on free standard runners:
+
+| job | runner | output |
+|---|---|---|
+| `cli` | ubuntu-latest | `go test`, then `lacuna_<os>_<arch>.tar.gz` / `.zip` for darwin arm64+amd64, linux amd64+arm64, windows amd64 (CGO_ENABLED=0, `-trimpath -s -w`, version + commit ldflags; with LICENSE, README, DATA_SOURCES) |
+| `desktop-macos` | macos-latest | tests, `wails build -platform darwin/universal` → `lacuna-desktop_macos_universal.zip` (ad-hoc signed by Wails, not notarised) |
+| `desktop-windows` | windows-latest | tests, `-nsis -webview2 embed` → portable `lacuna-desktop_windows_amd64.exe` + NSIS `…_setup.exe` |
+| `desktop-linux` | ubuntu-24.04, ubuntu-24.04-arm | GTK 3 + WebKitGTK 4.1, `-tags webkit2_41` → `lacuna-desktop_linux_<arch>.tar.gz` (binary, icon, `.desktop`, `install.sh`) |
+| `publish` | ubuntu-latest | `SHA256SUMS` over all files, `gh release create` (tag: `--latest`; dispatch: `--prerelease`) |
+
+Asset names carry no version, so `releases/latest/download/<name>` links stay valid. Nothing is code-signed (no
+budget); README → Install explains Gatekeeper and SmartScreen. Data releases (`data-latest`, `models`) are separate
+and never marked latest.
 
 ## Principles
 
