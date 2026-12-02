@@ -28,7 +28,12 @@
 ## Release runs
 - v0.1.0-rc.1 (run 46942875126): all desktop jobs green; cli failed only because DATA_SOURCES.md did not exist yet.
   Artifact check: `lipo -archs` → `x86_64 arm64`, `codesign --verify --deep` ok (adhoc), CFBundleShortVersionString 0.1.0.
-- See the final report / TOB-309 for rc.2 and v0.1.0 run links.
+- v0.1.0-rc.2 (run https://github.com/tobiasbarthold/lacuna/actions/runs/46943706945): all 6 jobs green, pre-release
+  with 11 assets; downloaded `lacuna_darwin_arm64.tar.gz` matches SHA256SUMS, `lacuna version` →
+  `lacuna v0.1.0-rc.2 (aac9b31d4a3e) darwin/arm64 go1.27.1`; Linux binaries link libwebkit2gtk-4.1 / libgtk-3 (ldd).
+- ci on main 5142d8d: https://github.com/tobiasbarthold/lacuna/actions/runs/46944430753 (green).
+- v0.1.0 (tag on 5142d8d): https://github.com/tobiasbarthold/lacuna/actions/runs/46944716234 →
+  https://github.com/tobiasbarthold/lacuna/releases/tag/v0.1.0
 
 ## Remaining / ideas
 - No AppImage (tar.gz + install.sh instead; AppImage needs linuxdeploy-plugin-gtk and bundling WebKitGTK).
@@ -46,4 +51,7 @@
   (Go 1.27 targets macOS 13; Wails' cgo flags say 11).
 - `desktop/go.sum` must follow root dependency changes: release jobs run `go -C desktop mod tidy`; locally ci.sh fails
   on a stale go.sum → run the same command.
+- 2026-12-02 ~18:40–19:05 UTC: pushes to main and the `v0.1.0` tag push created **no** push-triggered Actions runs
+  (only dispatches ran). Therefore ci.yml got `workflow_dispatch`, and v0.1.0 was published with
+  `gh workflow run release.yml --ref v0.1.0 -f tag=v0.1.0 -f prerelease=false` (same jobs as the tag trigger).
 - Never start the desktop app locally without `--offline` on a stale data dir: it would download (LuLu alert).
