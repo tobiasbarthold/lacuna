@@ -440,8 +440,13 @@ func TestRetentionAndSizeGuard(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	small, err := Build(ctx, BuildOptions{Source: srcPath, OutDir: filepath.Join(dir, "e"), Version: "20261202T030000Z", Level: 1,
+		MaxItemAge: 48 * 24 * time.Hour, Now: now})
+	if err != nil || small.Full.Size+100 > big.Full.Size {
+		t.Fatalf("fixture: 48-day build %d bytes vs 60-day %d (%v)", small.Full.Size, big.Full.Size, err)
+	}
 	m, err = Build(ctx, BuildOptions{Source: srcPath, OutDir: filepath.Join(dir, "d"), Version: "20261202T030000Z", Level: 1,
-		MaxItemAge: 60 * 24 * time.Hour, MaxBytes: big.Full.Size - 1, Now: now})
+		MaxItemAge: 60 * 24 * time.Hour, MaxBytes: (small.Full.Size + big.Full.Size) / 2, Now: now})
 	if err != nil || m.ItemAgeDays != 48 || m.Full.Size >= big.Full.Size || m.Tables["items"] != 3 {
 		t.Fatalf("guarded build: %v age %v size %d (unguarded %d) items %d", err, m.ItemAgeDays, m.Full.Size, big.Full.Size, m.Tables["items"])
 	}
