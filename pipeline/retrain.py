@@ -2,8 +2,9 @@
 
   pipeline/.venv/bin/python pipeline/retrain.py [--encoder model2vec:minishlab/potion-science-32M] [--skip-fetch]
 
-Writes internal/rank/model/{ranker.txt,features.json,testvectors.json[,ranker_repo.txt,features_repo.json]}
-and pipeline/results/backtest_{papers,repos}.json. All downloads are cached under pipeline/data
+Writes internal/rank/model/{ranker.txt,features.json,testvectors.json} (+ kinds/repo/ when the repo model
+passes its gate) and pipeline/results/backtest_{papers,repos}.json. The repo backtest needs the GH Archive
+artifacts of .github/workflows/gharchive.yml in pipeline/data/gharchive/ (see pipeline/README.md). All downloads are cached under pipeline/data
 (gitignored), so a rerun only re-fetches what is missing. Note: OpenAlex allows ~1000 keyless
 requests/day; the label fetch needs ~520 (it stops cleanly and resumes from the cache).
 """
@@ -32,10 +33,11 @@ def main():
             step("fetch_arxiv.py")
         step("fetch_signals.py")
         step("fetch_openalex.py")
-        step("fetch_github.py")
+        if os.path.isdir(os.path.join(HERE, "data", "gharchive")):
+            step("fetch_repo_meta.py")
     step("embed.py", "--encoder", a.encoder)
     step("backtest.py", "--encoder", a.encoder)
-    if os.path.exists(os.path.join(HERE, "data", "repos.jsonl")):
+    if os.path.exists(os.path.join(HERE, "data", "gharchive", "meta.jsonl")):
         step("repos.py")
 
 

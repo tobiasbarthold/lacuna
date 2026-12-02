@@ -32,13 +32,13 @@ UA = "lacuna/0.1 (+https://github.com/tobiasbarthold/lacuna)"
 URL = "https://data.gharchive.org/%s.json.gz"
 ID_MARGIN = 40000  # ~1.5 h of repo ids on each side of the block (exact cohort via createdAt later)
 
-# name -> (first Monday of the creation window, creation weeks, split). Fixed before any result.
+# name -> (first Monday of the creation window, creation weeks, split). Fixed before any model result:
+# 7 blocks x 4 weeks of hours (~88 GB streamed, ~31 min per block on a runner); 2023-06 and 2024-06 were
+# dropped after the first block showed ~1,550 pool repos per block (enough training data, test precision first).
 BLOCKS = {
     "2023a": ("2023-02-27", 3, "train"),
-    "2023b": ("2023-06-05", 3, "train"),
     "2023c": ("2023-10-02", 3, "train"),
     "2024a": ("2024-02-05", 3, "train"),
-    "2024b": ("2024-06-03", 3, "train"),
     "2024c": ("2024-10-07", 3, "val"),
     "2025a": ("2025-01-13", 3, "test"),
     "2025b": ("2025-04-07", 3, "test"),

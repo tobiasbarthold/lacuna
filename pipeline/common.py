@@ -183,6 +183,77 @@ def is_bio(text: str) -> bool:
     return any(w in words or w.startswith(prefixes) for w in norm.split())
 
 
+# Field keywords (mirror of internal/feed/classify.go fieldKeywords; tests/test_repos.py checks the sync).
+FIELD_KEYWORDS = {
+    "ai": [
+        "ai", "agi", "llm", "llms", "gpt", "chatgpt", "genai", "rlhf", "lora", "qlora", "rag", "nlp", "mcp",
+        "machine learning", "deep learning", "neural net*", "neural network*", "language model*", "transformer*",
+        "diffusion model*", "reinforcement learning", "artificial intelligence", "computer vision", "multimodal",
+        "embedding*", "fine-tun*", "finetun*", "pytorch", "tensorflow", "jax", "openai", "anthropic", "deepmind",
+        "hugging face", "huggingface", "mistral", "llama*", "claude", "gemini", "qwen*", "deepseek*", "gemma",
+        "inference", "vllm", "llama.cpp", "ollama", "gguf", "agentic", "ai agent*", "coding agent*", "chatbot*",
+        "tokenizer*", "attention mechanism", "mixture of experts", "moe", "text-to-image", "text-to-speech",
+        "speech recognition", "stable diffusion", "robot*", "robotics", "interpretability", "pretrain*",
+        "pre-train*", "distillation", "quantization", "cuda", "tpu", "tpus", "neurips", "icml", "iclr", "cvpr",
+        "emnlp", "vlm", "vlms", "sora", "midjourney", "copilot", "perceptron", "backpropagation",
+        "gradient descent", "large language", "open weight*", "foundation model*", "ai model*", "frontier model*",
+        "reasoning model*", "world model*",
+    ],
+    "math": [
+        "math", "maths", "mathematics", "mathematical", "mathematician*", "theorem*", "conjecture*", "lemma*",
+        "proofs", "formal proof*", "mathematical proof*", "lean4", "lean 4", "mathlib", "coq", "rocq", "isabelle",
+        "agda", "number theory", "prime number*", "primes", "topology", "topological", "algebra*", "algebraic",
+        "geometry", "geometric", "combinatori*", "riemann", "erdos", "erdős", "calculus", "polynomial*",
+        "graph theory", "probability theory", "category theory", "homotopy", "manifold*", "fibonacci", "fermat",
+        "hilbert", "euler", "gauss*", "galois", "arithmetic", "set theory", "knot theory", "aperiodic",
+        "sphere packing", "langlands", "olympiad", "formalization", "formalized", "millennium prize",
+        "fields medal", "abel prize", "group theory", "differential equation*", "pde", "pdes",
+        "matrix multiplication", "symmetry",
+    ],
+    "physics": [
+        "physics", "physicist*", "quantum", "particle*", "cosmology", "cosmological", "black hole*",
+        "gravitational", "gravity", "relativity", "string theory", "dark matter", "dark energy", "neutrino*",
+        "higgs", "cern", "lhc", "fusion", "plasma", "superconduct*", "condensed matter", "astrophysic*",
+        "telescope", "jwst", "galaxy", "galaxies", "qubit*", "spacetime", "thermodynamic*", "photon*", "fermion*",
+        "boson*", "entanglement", "hadron*", "collider", "quark*", "gluon*", "electrons", "supernova*", "big bang",
+        "cosmic inflation", "wormhole*", "magnetism", "magnetic field*", "laser*", "semiconductor physics",
+        "tokamak", "stellarator", "muon*", "antimatter", "nuclear physics", "quantum optics", "superfluid*",
+        "topological insulator*", "graphene", "metamaterial*", "exoplanet*", "astronomy", "astronomer*", "pulsar*",
+        "quasar*", "ligo", "gravitational wave*", "standard model", "symmetry breaking",
+    ],
+}
+
+
+def _matcher(keywords):
+    words, prefixes, phrases = set(), [], []
+    for k in keywords:
+        star = k.endswith("*")
+        n = normalize_title(k.rstrip("*"))
+        if " " in n:
+            phrases.append(" " + n if star else " " + n + " ")
+        elif star:
+            prefixes.append(n)
+        else:
+            words.add(n)
+    return words, tuple(prefixes), phrases
+
+
+def _hits(m, norm: str) -> int:
+    words, prefixes, phrases = m
+    padded = " " + norm + " "
+    n = sum(1 for p in phrases if p in padded)
+    return n + sum(1 for w in norm.split() if w in words or (prefixes and w.startswith(prefixes)))
+
+
+_FIELD_M = {f: _matcher(k) for f, k in FIELD_KEYWORDS.items()}
+
+
+def classify(text: str, min_hits: int = 1) -> List[str]:
+    """Fields the text is about (mirror of feed.Classify: keyword hits >= min_hits per field)."""
+    norm = normalize_title(text)
+    return [f for f in FIELDS if _hits(_FIELD_M[f], norm) >= min_hits]
+
+
 def arxiv_is_bio(cats: List[str], title: str) -> bool:
     if cats and (cats[0].startswith("q-bio") or cats[0] in ("physics.bio-ph", "physics.med-ph")):
         return True
