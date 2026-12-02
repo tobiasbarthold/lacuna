@@ -128,7 +128,26 @@ blend `z(base) + w · mean z(decision features)` with w on a grid; the better on
 top-10 of each test query in every 4th ISO week of 2024 (40 queries, 390 papers; reduced to bound local LLM time) are
 re-ranked by the stacker, everything else keeps the base order; NDCG@50 over the full query lists; paired bootstrap.
 
-Results: run in progress at the time of this commit (see pipeline/results/decision_onejev4b.json when present).
+Throughput (measured, Q4_K_M, llama.cpp, CPU only `-ngl 0 -t 4` on the M-series MacBook as a 4-CPU proxy, other
+jobs running): **OneJev1.6-4B 64 s/paper** (4 questions, ~1,640 prompt tokens incl. re-read question suffixes,
+26.9 prefill tokens/s; 10 papers), **Kev-4B 42.7 s/paper** (one `/v1/systemone` call; 5 papers). On Metal: ~3 s/paper.
+Daily volume ~3,000 items → 53 h (OneJev) / 36 h (Kev) of CPU per day on such a runner; GitHub's 4-vCPU runners are
+slower per core than Apple P-cores. The 2 h/day budget allows at most ~110 (OneJev) / ~170 (Kev) papers per day even
+in the best case, i.e. only a prefiltered top-N.
+
+Quality (validation, partial, correlation with the relevance grade inside the base model's top-12 per query):
+OneJev (254 papers) significance 0.36, novelty 0.25, open problem 0.16, concrete −0.01 (base score 0.27);
+Kev (151 papers) significance 0.31, novelty 0.19, open problem 0.08, concrete −0.09 (base 0.23).
+So the significance/novelty answers carry signal beyond the base ranking among the top candidates. The full
+test-set stacking result for OneJev (paired bootstrap, 40 test queries) is written by
+`decision.py evaluate` to `pipeline/results/decision_onejev4b.json`; that run was still in progress at the end of D1
+(see docs/handoff/D1.md).
+
+**Verdict: not adopted for the shipped daily ranking.** The CPU cost for the daily volume exceeds the 2 h/day budget
+by > 15×; only a top-~100/day re-rank would fit, and its NDCG effect is unproven at the time of writing (test result
+pending). Decision features stay available as an optional local LLM feature (`internal/llm`, Ollama/llama.cpp
+backends) for users who re-rank their own top candidates; revisit when the pending test result shows a significant gain
+and a prefiltered top-N job is measured on a real Actions runner.
 
 ## 8. Problem ranking
 
