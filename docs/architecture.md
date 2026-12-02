@@ -30,7 +30,7 @@ User machine
 cmd/lacuna/          CLI entry: serve, mcp, crawl, link, rank, update, snapshot, version
 internal/model/      domain types (Item, Problem, Edge, Signal, Source, License)
 internal/store/      SQLite via modernc.org/sqlite (CGO-free), migrations, FTS5 search, queries
-internal/httpx/      shared HTTP client: User-Agent "lacuna/<version> (+https://github.com/LoweloDev/lacuna)",
+internal/httpx/      shared HTTP client: User-Agent "lacuna/<version> (+https://github.com/tobiasbarthold/lacuna)",
                      per-host rate limit, retries with backoff, robots.txt respect, on-disk response cache
 internal/feed/       feed Source interface + one file per source + dedupe/merge
 internal/catalog/    open-problem sources + dedupe/merge

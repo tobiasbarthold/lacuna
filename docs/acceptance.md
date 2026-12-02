@@ -44,7 +44,7 @@ Bekannte Fakten aus der Planung:
 
 ## Regeln
 - **Keine neuen Kosten.** Nichts Bezahltes, keine Abo- oder Key-pflichtigen Dienste mit Abrechnung. Im Zweifel fragen und bis dahin anderes weiterbauen.
-- **Öffentliches GitHub-Repo `LoweloDev/lacuna` früh anlegen und regelmäßig pushen** (öffentlich = Actions kostenlos). Alle Workflows (Wails-Builds Windows/Linux/macOS, täglicher Snapshot, Release `data-latest`, Bot) laufen dort echt und grün. Nie Secrets committen.
+- **Öffentliches GitHub-Repo `tobiasbarthold/lacuna` früh anlegen und regelmäßig pushen** (öffentlich = Actions kostenlos). Alle Workflows (Wails-Builds Windows/Linux/macOS, täglicher Snapshot, Release `data-latest`, Bot) laufen dort echt und grün. Nie Secrets committen.
 - **Keine Permission-Popups.** Diese Regel wörtlich in jeden Subagent-Brief.
 - **Wenige, kurze Agents:** Opus für Implementierung/Review, Sonnet für Suchen/Messen. Implementierer aufteilen statt lange Sessions.
 - **Disk:** 26 GB frei. Platz überwachen, Modelle und Caches nach Gebrauch löschen, nie unter 10 GB.
