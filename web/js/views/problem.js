@@ -62,8 +62,7 @@ export async function render(root, route, ctx) {
         h('div', { class: 'panel' },
           h('div', { class: 'section-title' }, h('h3', null, 'Problem graph'), h('a', { class: 'hint', href: '#/problems?sort=centrality' }, 'centrality ' + (sc.centrality || 0).toFixed(2))),
           graphBox),
-        movementPanel(d, newCount),
-        notesPanel(p.id, d.notes)),
+        movementPanel(d, newCount)),
       h('div', { class: 'stack' },
         h('div', { class: 'panel' },
           h('h3', null, 'Scores'),
@@ -71,6 +70,7 @@ export async function render(root, route, ctx) {
           h('p', { class: 'hint' },
             `Momentum: ${Math.round(sc.momentum_90d || 0)} paper${Math.round(sc.momentum_90d || 0) === 1 ? '' : 's'} addressing it in 90 days · PageRank ${(sc.pagerank || 0).toFixed(2)}` +
             (sc.pageviews_30d ? ` · ${Math.round(sc.pageviews_30d).toLocaleString('en-US')} Wikipedia views / 30 d` : ''))),
+        notesPanel(p.id, d.notes),
         sourcePanel(p, meta),
         neighboursPanel(d.neighbours))));
 
@@ -100,11 +100,20 @@ function movementPanel(d, newCount) {
       h('h3', null, 'Movement – related papers'),
       h('span', { class: 'hint' }, newCount ? h('span', { class: 'new-count' }, `${newCount} new since your last visit`) : `${linked.length} linked`)),
     linked.length
-      ? h('div', { class: 'mini-list' }, linked.map(mvRow))
+      ? collapsible(linked.map(mvRow), 15)
       : h('p', { class: 'hint' }, 'No paper in the snapshot is linked to this problem yet.'),
     suggested.length > 0 && [
       h('h3', null, 'Close by meaning (not linked)'),
       h('div', { class: 'mini-list' }, suggested.map(mvRow))]);
+}
+
+// collapsible shows the first n rows and a button for the rest.
+function collapsible(rows, n) {
+  const list = h('div', { class: 'mini-list' }, rows.slice(0, n));
+  if (rows.length <= n) return list;
+  const more = h('button', { class: ['ghost', 'small'], type: 'button' }, `Show all ${rows.length}`);
+  more.addEventListener('click', () => { list.append(...rows.slice(n)); more.remove(); });
+  return h('div', null, list, h('div', { class: 'load-more' }, more));
 }
 
 function mvRow(m) {
@@ -153,7 +162,7 @@ function neighboursPanel(nb) {
 
 function notesPanel(problemID, notes) {
   const list = h('div', { class: 'stack' });
-  const ta = h('textarea', { placeholder: 'Your notes – ideas, attempts, references. Stored only on this machine and included in the context pack.' });
+  const ta = h('textarea', { placeholder: 'Ideas, attempts, references – stored only on this machine, included in the context pack.' });
   const paint = (ns) => {
     clear(list);
     for (const n of ns) list.append(noteEl(n, reload));

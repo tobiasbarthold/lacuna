@@ -117,7 +117,7 @@ function sortDetail(key, p) {
     centrality: `PageRank ${(sc.pagerank || 0).toFixed(2)}`,
     tractability: `tractability ${(sc.tractability || 0).toFixed(2)}`,
     views: `${Math.round(sc.pageviews_30d || 0).toLocaleString('en-US')} views / 30 d`,
-    prize: p.prize || '',
+    prize: '',
     newest: '',
   }[key];
   return v ? h('span', { class: 'hint' }, v) : null;

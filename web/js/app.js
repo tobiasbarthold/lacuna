@@ -165,4 +165,5 @@ document.getElementById('search-form').addEventListener('submit', (e) => {
 
 window.addEventListener('hashchange', route);
 loadStatus().then(route);
+if (new URLSearchParams(location.search).has('harness')) import('../test/harness.js').catch((e) => console.error(e));
 setInterval(loadStatus, 60_000);

@@ -41,6 +41,7 @@ internal/rank/       features, baselines, LightGBM inference (github.com/dmitryi
 internal/llm/        Backend interface: ollama, openai-compatible, opencode CLI; prompts; optional decision features
 internal/snapshot/   build/verify/download, full + delta, zstd (klauspost/compress)
 internal/server/     JSON API + embedded static UI (web/)
+internal/idea/       idea → problems: optional Expander (LLM sub-queries) + embedding search, weak hits (cos < 0.5) labelled
 internal/mcpserver/  MCP tools via github.com/modelcontextprotocol/go-sdk
 internal/contrib/    issue-form parsing, validation, dedupe, reactions→votes, GitHub device flow
 web/                 UI: no build step (vanilla ES modules + CSS), embedded with go:embed
