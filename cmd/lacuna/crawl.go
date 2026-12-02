@@ -56,6 +56,9 @@ func runCrawl(ctx context.Context, args []string, stdout, stderr io.Writer) erro
 	extractor := fs.String("extractor", "heuristic", "with --catalog: paper open-question extractor (heuristic, llm)")
 	sinceFlag := fs.String("since", "", "fetch items since this time instead of each source's last crawl (2026-11-30, RFC 3339, 48h, 7d)")
 	concurrency := fs.Int("concurrency", 4, "sources fetched in parallel")
+	lf := addLLMFlags(fs)
+	maxLLM := fs.Int("llm-max-papers", 40, "with --extractor llm: papers per run sent to the LLM (the rest use the heuristic)")
+	llmBudget := fs.Duration("llm-budget", 20*time.Minute, "with --extractor llm: wall-clock budget of the LLM part")
 	jsonOut := fs.Bool("json", false, "print the summary as JSON")
 	verbose := fs.Bool("v", false, "log HTTP retries and per-source progress to stderr")
 	if err := parseFlags(fs, args); err != nil {
@@ -80,7 +83,8 @@ func runCrawl(ctx context.Context, args []string, stdout, stderr io.Writer) erro
 	}
 	if *catalogFlag {
 		return runCatalogCrawl(ctx, catalogCrawlArgs{sources: *sources, extractor: *extractor, jsonOut: *jsonOut,
-			logf: logf, cacheDir: paths.HTTPCache(dir), dbPath: *dbPath}, stdout)
+			logf: logf, cacheDir: paths.HTTPCache(dir), dbPath: *dbPath,
+			dataDir: dir, llm: *lf, maxLLM: *maxLLM, llmBudget: *llmBudget}, stdout)
 	}
 	client := httpx.New(httpx.Options{
 		CacheDir:      paths.HTTPCache(dir),

@@ -26,7 +26,16 @@ type catalogCrawlArgs struct {
 	logf      func(string, ...any)
 	cacheDir  string
 	dbPath    string
+	// --extractor llm (package F): backend flags, papers per run, wall-clock budget
+	dataDir   string
+	llm       llmFlags
+	maxLLM    int
+	llmBudget time.Duration
 }
+
+// newPaperQuestions builds the LLM paper-question source (internal/paperq, set in llm.go);
+// the heuristic extractor uses catalog.NewPaperQuestions.
+var newPaperQuestions func(ctx context.Context, st *store.Store, a catalogCrawlArgs, client *httpx.Client) (catalog.Source, error)
 
 // newExtractor builds the paper-question extractor named by --extractor.
 func newExtractor(name string) (catalog.QuestionExtractor, error) {
@@ -34,6 +43,9 @@ func newExtractor(name string) (catalog.QuestionExtractor, error) {
 	case "", "heuristic":
 		return catalog.HeuristicExtractor{}, nil
 	case "llm":
+		if newPaperQuestions != nil {
+			return catalog.HeuristicExtractor{}, nil // replaced by the paperq source in runCatalogCrawl
+		}
 		if catalogLLM == nil {
 			return nil, fmt.Errorf("--extractor llm: no LLM backend is available in this build")
 		}
@@ -59,7 +71,13 @@ func runCatalogCrawl(ctx context.Context, a catalogCrawlArgs, stdout io.Writer) 
 		return err
 	}
 	defer st.Close()
-	all := append(catalog.All(env), catalog.NewPaperQuestions(catalog.StorePapers(st, time.Now().UTC()), ex))
+	var pq catalog.Source = catalog.NewPaperQuestions(catalog.StorePapers(st, time.Now().UTC()), ex)
+	if a.extractor == "llm" && newPaperQuestions != nil {
+		if pq, err = newPaperQuestions(ctx, st, a, client); err != nil {
+			return err
+		}
+	}
+	all := append(catalog.All(env), pq)
 	srcs, err := catalog.Select(all, a.sources)
 	if err != nil {
 		return err
