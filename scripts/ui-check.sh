@@ -80,7 +80,13 @@ sqlite3 "$RUN/user/user.db" "INSERT OR REPLACE INTO prefs(key, value) VALUES('vo
 reset_seen() { sqlite3 "$RUN/user/user.db" "UPDATE watchlist SET added_at = 1764000000, last_seen_at = 1764000000 WHERE owner_id LIKE 'wiki:%' OR owner_id = 'erdos:78';"; }
 
 shot() { # shot NAME URL WIDTH HEIGHT
-  chrome "$2" --window-size="$3,$4" --virtual-time-budget=6000 --screenshot="$OUT/$1-$3.png" >/dev/null
+  # headless Chrome occasionally aborts (SIGABRT) on start; retry a few times before failing
+  local try
+  for try in 1 2 3; do
+    chrome "$2" --window-size="$3,$4" --virtual-time-budget=6000 --screenshot="$OUT/$1-$3.png" >/dev/null && break
+    [ "$try" = 3 ] && return 1
+    sleep 1
+  done
   echo "  $OUT/$1-$3.png"
 }
 
