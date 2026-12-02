@@ -1,0 +1,16 @@
+{
+  "kind": "paper-link",
+  "issue": 2,
+  "url": "https://github.com/tobiasbarthold/lacuna/issues/2",
+  "author": "tobiasbarthold",
+  "created_at": "2026-12-02T17:41:00Z",
+  "test": true,
+  "link": {
+    "paper": "arxiv:2612.01830",
+    "paper_url": "https://arxiv.org/abs/2612.01830",
+    "paper_title": "On a problem due to Erdős related to practical numbers",
+    "problem": "erdos:309",
+    "relation": "addresses",
+    "evidence": "TEST ISSUE, please ignore: checks the paper-link form of the contribution bot."
+  }
+}
