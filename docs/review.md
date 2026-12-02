@@ -64,6 +64,8 @@ papers in Idea → problems) and then publishes whatever size results – nothin
 item age limit from the measured per-item size (e.g. 60–90 days, which is all the ranking needs), make the
 build fail (or prune further) above 150 MB, and stop daily score churn (M2).
 
+Fixed in 23e2674 (+ docs): `snapshot build --max-size 150000000` is a hard guard (prunes in 20 % steps, fails below `--min-item-age 30d`); retention 60 days (90 for problem-addressing papers) from the measured 0.86 KB/item, steady-state projection in docs/snapshot.md "Size"; the item-vector fallback is gone.
+
 **I3. Live paper ranking runs on features the model was never trained on (cold-start / train–serve skew),
 and those scores are frozen.** Training computes `novelty`, `topic_growth`, `topic_share`, `cluster_rate` context
 against the full arXiv corpus (575,731 papers, `ranking.md` §2). Live, the corpus is only the papers already in the
@@ -75,6 +77,8 @@ these scores, and they stay in the snapshot for a year. The feed-top screenshot 
 papers in a row. Fix: seed the corpus with 90 days of arXiv vectors (the pipeline already has the metadata snapshot;
 ship a compact per-field corpus or centroid/growth statistics as a model asset), or fall back to the
 `signals`/recency scorer until the corpus covers the look-back window; rescore papers whose corpus window grew.
+
+Fixed in 601d5dd: `internal/corpus` + `lacuna corpus update` keep 100 days of arXiv papers (OAI-PMH, potion vectors, v1 days, training field mapping) as `corpus-<version>.db.zst` on the release; the ranker uses it (targets on their v1 day), falls back to per-field training medians for uncovered windows and rescores papers when coverage grows; live vs training quantiles in docs/ranking.md §10.
 
 **I4. "Movement" (new papers per problem) is mostly noise at the current thresholds.**
 `internal/link/link.go:49-50`: `mentions` at cos ≥ 0.65, `addresses` at ≥ 0.75. `docs/embeddings.md:72-81` measures
@@ -96,6 +100,8 @@ everything except LLM paper questions; pageviews exist for 440 of 64,857 problem
 prize-only, so the "fame" sort and 35 % of the overall problem score are near-constant. Fix: OpenAlex/INSPIRE citation
 counts of the stating reference (formal-conjectures and Erdős entries carry references), or Wikipedia
 pageviews of the linked article for lefttosolve entries that cite Wikipedia. (Criterion 5.)
+
+Fixed in 3f278f0: OpenAlex citations of the stating literature (arXiv paper of lts arXiv-abstract entries, arXiv/DOI references of formal-conjectures/Erdős entries) as problem signal `openalex_citations`; Wikipedia links in references count for pageviews; coverage before/after in docs/ranking.md §8.
 
 **I7. opencode tool-use protection is reactive only.** `internal/llm/opencode.go:113` kills the child *after* a tool
 event appears in the JSON stream; `docs/llm.md:32-36` explains that no tool restriction can be configured (any config
@@ -123,6 +129,8 @@ and "Secure Offloading in UAV Relay-Aided IoT Networks" as top-1 % *Mathematics*
 `math.MP` duplicates) by the primary category, i.e. use the first category for the primary field and ignore alias
 cross-lists.
 
+Fixed in 23e2674: `feed.ArxivItemFields` – alias cross-lists (math.IT, math.MP, stat.TH, cs.NA) only count as the primary category; `lacuna repair` fixed stored papers (21 out-of-scope cs.IT/eess papers removed, 9 lost Mathematics); model features keep the training mapping. Math top list after the fix: docs/ranking.md §10.
+
 ### Minor
 
 - **M1** `internal/server/server.go:233` and other GET endpoints have side effects reachable by any website the user
@@ -133,20 +141,24 @@ cross-lists.
 - **M2** `lacuna rank` rewrites all ~400k score rows daily with a new `computed_at` (`internal/rank/rank.go:48`;
   manifest: 477,209 upserts per delta), so every delta is ~6 MB although the content changes by a few thousand rows.
   Fix: only write changed values or keep `computed_at` out of the shipped table.
+  Fixed in 23e2674: `store.ReplaceScores` writes only changed values (unchanged rows keep `computed_at`), Top is stored only for items ≤ 21 days; delta size before/after in docs/snapshot.md.
 - **M3** `POST /api/prefs` (`server.go:244`, `user.go:287-311`) accepts any key, including `llm` and `llm_url`, which
   `serve` reads at start to choose the LLM backend and endpoint. Fix: whitelist UI keys.
 - **M4** Publish order (`snapshot.yml:164-165`): `--clobber` deletes and re-uploads `lacuna.db.zst` before the new
   manifest; a user updating in that window gets a hard sha256 error or "release has no asset". Fix: version the
   asset names (`lacuna-<version>.db.zst`) and delete old ones after the manifest upload.
+  Fixed in 23e2674: full asset `lacuna-<version>.db.zst`; the workflow uploads new files, then the manifest, then deletes old ones.
 - **M5** Published data contains broken TeX from the pre-fix extractor: "the role of the `$ar{ u}_{e}$` abundance"
   (run 46935452736 summary; fix f05fe42 came later). Existing `paper-questions` records are not re-extracted. Fix: a
   one-off repair pass over stored records.
+  Fixed in 23e2674: `lacuna repair` (daily, idempotent) restores backspaces and lost `\n`/`\t`/`\r`/`\f` TeX commands inside `$…$` in stored paper questions and their records (5 on 2026-12-02).
 - **M6** `paper-questions` stores grounded evidence quotes from papers under `arxiv-nonexclusive-distrib-1.0`, which
   grants redistribution rights only to arXiv. Short quotes are probably fine, but DATA_SOURCES.md should state the
   basis (quotation right) and the quote length cap.
 - **M7** `lacuna update` silently replaces a locally crawled database with the full snapshot (`docs/snapshot.md:45`),
   and the desktop app does this automatically on start after 20 h. A user who used "can crawl itself" loses that crawl.
   Fix: refuse or ask when the local DB is not a snapshot (`res.Fallback == "local database is not a snapshot"`).
+  Fixed in 23e2674: `snapshot.ErrLocalDatabase` unless `--replace-local`; the desktop app asks (Replace/Cancel) and never replaces it on the automatic update.
 - **M8** While a local `crawl`/`link` writes, the server reloads the full in-memory index every 3 s because the WAL
   signature changes (`server.go:156`, `data.go:123-133`), holding `s.mu` during the load and keeping each old
   snapshot for a minute. Fix: debounce, or reload only when the main file changes.
@@ -163,6 +175,7 @@ cross-lists.
   `?` or `%` breaks opening. Fix: `url.PathEscape`-style escaping or `(&url.URL{Scheme:"file", Opaque: …})`.
 - **M13** Scheduled workflows in public repos are disabled by GitHub after 60 days without repository activity; bot
   commits may not count. Add a note/keepalive check to the handoff.
+  Fixed in 23e2674 (+ docs): the snapshot workflow calls the workflow *enable* API at the end of every run; schedule, 60-day rule and the check (`gh workflow list --all`) in docs/snapshot.md.
 
 ### Checked and fine
 
