@@ -6,9 +6,10 @@ name: snapshot
 # published snapshot like a user would (full and delta). Timings and sizes go to the job summary.
 on:
   schedule:
-    # 04:23 UTC is the daily run. GitHub may delay or drop scheduled events under load, so two
+    # 04:23 UTC is the daily run. GitHub may delay or drop scheduled events under load, so three
     # fallbacks follow; the gate job skips them when today's snapshot already exists.
     - cron: "23 4 * * *"
+    - cron: "17 8 * * *"
     - cron: "41 10 * * *"
     - cron: "41 17 * * *"
   workflow_dispatch:
