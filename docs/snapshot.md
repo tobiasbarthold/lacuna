@@ -90,8 +90,19 @@ deltas are incremental).
 
 **When GitHub does not fire `schedule` events.** For this repository GitHub fired no `schedule` event at all on
 2026-12-03: not the 04:23 slot, not the fallbacks, not even a `*/5 * * * *` probe workflow – while `workflow_dispatch`
-starts instantly (workflow active, default branch, disable/enable tried; billing shows 0 USD billed). The fallback is
-`scripts/trigger-snapshot.sh` on any machine that is on daily: it starts `snapshot.yml` unless today's snapshot exists or
+starts instantly (workflow active, default branch, disable/enable tried; billing shows 0 USD billed). Many 2026
+community reports show the same pattern; only GitHub can fix it.
+
+**Replacement without any machine of ours: `daily-timer.yml`.** A job on the environment `daily-timer` waits for the
+environment's wait timer (120 min; no runner minutes while waiting; set with
+`gh api -X PUT repos/OWNER/REPO/environments/daily-timer -F wait_timer=120`), then the run dispatches the next
+`daily-timer` run (first, so a later failure never breaks the chain) and runs `scripts/trigger-snapshot.sh` when it is
+past 04:00 UTC. Runs dispatched with `GITHUB_TOKEN` may start `workflow_dispatch` runs (GitHub's documented exception),
+so the chain keeps itself going; every snapshot run also restarts the chain if no `daily-timer` run is pending.
+Verified 2026-12-03 with a 1-minute timer: runs 47106467920 → 47106673464 → 47106883069 dispatched one another, and the
+check correctly skipped because that day's snapshot existed. Restart by hand: `gh workflow run daily-timer.yml`.
+
+Last resort, `scripts/trigger-snapshot.sh` on any machine that is on daily: it starts `snapshot.yml` unless today's snapshot exists or
 a run is already queued/running. launchd (macOS) catches up after sleep:
 
 ```xml
