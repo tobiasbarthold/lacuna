@@ -57,7 +57,7 @@ replaces it on its automatic update at start. An empty database is replaced with
 
 ## Daily workflow (`.github/workflows/snapshot.yml`)
 
-Cron 04:23 UTC + manual (`full_catalog`, `bootstrap`). Steps, each timed into the job summary:
+Cron 04:23 UTC with fallbacks at 10:41 and 17:41 UTC (GitHub may delay or drop scheduled events; the `gate` job skips a fallback when a snapshot was already built that day after 04:00 UTC – the first scheduled 04:23 run on 2026-12-03 never fired) + manual (`full_catalog`, `bootstrap`). Steps, each timed into the job summary:
 
 1. `lacuna update` from the release (the previous snapshot; kept as `prev/lacuna.db` for the delta). The very
    first run bootstraps from the latest `crawl-db` artifact of the link workflow (or crawls from scratch).

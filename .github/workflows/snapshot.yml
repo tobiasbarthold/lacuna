@@ -6,7 +6,11 @@ name: snapshot
 # published snapshot like a user would (full and delta). Timings and sizes go to the job summary.
 on:
   schedule:
+    # 04:23 UTC is the daily run. GitHub may delay or drop scheduled events under load, so two
+    # fallbacks follow; the gate job skips them when today's snapshot already exists.
     - cron: "23 4 * * *"
+    - cron: "41 10 * * *"
+    - cron: "41 17 * * *"
   workflow_dispatch:
     inputs:
       full_catalog:
@@ -45,7 +49,29 @@ env:
   TAG: data-latest
 
 jobs:
+  gate:
+    # Scheduled runs only: skip when data-latest already has a snapshot built today (UTC) at or after 04:00.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - id: check
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          built=$(gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -p manifest.json -O - 2>/dev/null | jq -r '.built_at // empty' || true)
+          today=$(date -u +%Y-%m-%dT04:00:00Z)
+          if [ -n "$built" ] && [[ "$built" > "$today" ]]; then
+            echo "snapshot $built already built today – skipping this fallback run" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "last snapshot: ${built:-none} – running" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   snapshot:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
