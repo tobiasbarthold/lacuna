@@ -1,0 +1,48 @@
+name: daily-timer
+
+# GitHub fires no `schedule` events for this repository (docs/snapshot.md, "When GitHub does not fire schedule
+# events"). This workflow replaces the cron without any machine of ours: it waits on the environment `daily-timer`
+# (an environment wait timer – no runner minutes are used while waiting), dispatches itself for the next check, and
+# starts snapshot.yml when it is past 04:00 UTC and today's (UTC) snapshot is missing. Runs dispatched with
+# GITHUB_TOKEN may start workflow_dispatch runs (GitHub's documented exception), so the chain keeps itself going.
+# Start or restart it with: gh workflow run daily-timer.yml
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write # dispatch snapshot.yml and the next daily-timer run
+
+concurrency:
+  group: daily-timer
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    environment: daily-timer # wait timer set on the environment (docs/snapshot.md)
+    timeout-minutes: 2
+    steps:
+      - run: echo "wait timer of environment daily-timer elapsed at $(date -u +%FT%TZ)"
+
+  check:
+    needs: wait
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: dispatch the next check first, so a failure below never breaks the chain
+        run: gh workflow run daily-timer.yml --repo "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: scripts
+      - name: start the snapshot if today's is missing (after 04:00 UTC)
+        run: |
+          if [ "$(date -u +%H)" -lt 4 ]; then
+            echo "before 04:00 UTC – nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          LACUNA_REPO="$GITHUB_REPOSITORY" bash scripts/trigger-snapshot.sh | tee -a "$GITHUB_STEP_SUMMARY"

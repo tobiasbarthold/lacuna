@@ -299,6 +299,13 @@ jobs:
         if: always()
         continue-on-error: true
         run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/snapshot.yml/enable" && echo "workflow enabled (keepalive)"
+      - name: make sure the daily-timer chain is alive (GitHub fires no schedule events here, docs/snapshot.md)
+        if: always()
+        continue-on-error: true
+        run: |
+          live=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow daily-timer.yml --limit 10 --json status \
+                   -q '[.[] | select(.status != "completed")] | length')
+          if [ "${live:-0}" = 0 ]; then gh workflow run daily-timer.yml --repo "$GITHUB_REPOSITORY" && echo "daily-timer restarted"; else echo "daily-timer alive ($live)"; fi
       - name: job summary
         if: always()
         run: |
