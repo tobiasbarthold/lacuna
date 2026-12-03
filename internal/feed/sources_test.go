@@ -183,6 +183,9 @@ func TestHNFixture(t *testing.T) {
 	}
 	found := false
 	for _, it := range items {
+		if it.Title == "My weekend reading list" {
+			t.Errorf("unclassified non-paper research-host link kept: %s", it.ID)
+		}
 		if strings.Contains(it.Title, "Amazon Ergo: A fast") {
 			found = true
 		}

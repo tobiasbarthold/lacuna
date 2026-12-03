@@ -109,10 +109,12 @@ func hnToItems(hits []hnHit, now time.Time) []model.Item {
 		if hostField != "" {
 			fields = model.NormalizeFields(append(fields, hostField))
 		}
-		if len(fields) == 0 && !research {
+		id := KeyForURL(link)
+		// Without a field only arXiv papers are kept: they get their fields when merged with the arXiv entry.
+		// Other research-host links (arXiv listings, alphaxiv pages …) that no keyword classifies are dropped.
+		if len(fields) == 0 && (!research || !strings.HasPrefix(id, "arxiv:")) {
 			continue
 		}
-		id := KeyForURL(link)
 		kind := model.KindPost
 		switch {
 		case strings.HasPrefix(id, "arxiv:"):
