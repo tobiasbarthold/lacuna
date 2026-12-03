@@ -49,13 +49,16 @@ async function renderGitHub(panel, ctx) {
   }
   if (gh.pending) {
     const p = gh.pending;
-    const copy = h('button', { class: ['ghost', 'small'], type: 'button' }, 'Copy code');
-    copy.addEventListener('click', () => { navigator.clipboard && navigator.clipboard.writeText(p.user_code).then(() => toast('Code copied')); });
+    // One click copies the code and opens GitHub, so the code is already in the clipboard on github.com.
+    const copy = h('button', { class: 'primary', type: 'button' }, 'Copy code & open GitHub ↗');
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(p.user_code); toast('Code copied – paste it on GitHub'); } catch { /* clipboard denied: the code stays visible */ }
+      openExternal(p.verification_uri);
+    });
     const cancel = h('button', { class: ['ghost', 'small'], type: 'button' }, 'Cancel');
     cancel.addEventListener('click', async () => { await api.post('github/logout', {}).catch(() => {}); forgetGitHub(); renderGitHub(panel, ctx); });
     add(panel, 
-      h('p', null, '1. Open ', h('a', { href: p.verification_uri, target: '_blank', rel: 'noopener noreferrer' }, p.verification_uri),
-        ' and sign in to GitHub. 2. Enter this code:'),
+      h('p', null, 'Enter this code on ', h('a', { href: p.verification_uri, target: '_blank', rel: 'noopener noreferrer' }, p.verification_uri), ':'),
       h('div', { class: 'device-code' }, h('code', null, p.user_code), copy),
       h('p', { class: 'hint' }, h('span', { class: 'spinner' }), ' Waiting for GitHub … (code valid until ', new Date(p.expires_at).toLocaleTimeString(), ')'),
       h('div', { class: 'row' }, cancel), scopeNote);
@@ -66,9 +69,8 @@ async function renderGitHub(panel, ctx) {
   login.addEventListener('click', async () => {
     login.disabled = true;
     try {
-      const r = await api.post('github/login', {});
-      openExternal(r.verification_uri);
-      renderGitHub(panel, ctx);
+      await api.post('github/login', {});
+      renderGitHub(panel, ctx); // shows the code first; GitHub opens from the next button
     } catch (e) {
       login.disabled = false;
       toast('GitHub login failed: ' + e.message);
