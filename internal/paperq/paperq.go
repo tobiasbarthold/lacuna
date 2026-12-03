@@ -8,7 +8,7 @@
 // ahead of the LLM, so the crawl delay overlaps with generation. All other papers, and every
 // paper whose LLM call fails, fall back to the deterministic abstract heuristic
 // (catalog.HeuristicExtractor). Questions are paraphrases; the only verbatim text kept is a
-// short evidence quote (≤ 30 words) that must occur in the source text. Records carry the
+// short evidence quote (≤ 25 words, MaxEvidenceWords) that must occur in the source text. Records carry the
 // paper's arXiv license and an attribution. Questions that duplicate each other or an
 // existing catalog problem are dropped (Dedupe).
 package paperq
@@ -278,6 +278,10 @@ func (s *Source) extractLLM(ctx context.Context, it model.Item, ft FullText) ([]
 		if !validKinds[q.Kind] {
 			q.Kind = "open-problem"
 		}
+		// Short citation only (DATA_SOURCES.md): never ship more than MaxEvidenceWords words of a paper.
+		if w := strings.Fields(q.Evidence); len(w) > MaxEvidenceWords {
+			q.Evidence = strings.Join(w[:MaxEvidenceWords], " ") + " …"
+		}
 		qs = append(qs, q)
 		if len(qs) == s.Opt.MaxQuestions {
 			break
@@ -297,6 +301,9 @@ func fixTeX(s string) string {
 }
 
 var reCtlTeX = regexp.MustCompile("(\n(?:u|abla|eq|ot|i|ewline)|\t(?:au|heta|imes|o|ilde|ext|extbf|frac)|\r(?:ho|ight|angle|m))([^a-zA-Z]|$)")
+
+// MaxEvidenceWords caps the evidence quote stored from a paper (short citation, see DATA_SOURCES.md).
+const MaxEvidenceWords = 25
 
 // Grounded reports whether at least 70 % of the evidence quote's words (≥ 4 words) occur in
 // the source text: a cheap guard against invented questions.

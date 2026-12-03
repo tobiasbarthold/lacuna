@@ -182,6 +182,7 @@ Fixed in 23e2674: `feed.ArxivItemFields` – alias cross-lists (math.IT, math.MP
 - **M6** `paper-questions` stores grounded evidence quotes from papers under `arxiv-nonexclusive-distrib-1.0`, which
   grants redistribution rights only to arXiv. Short quotes are probably fine, but DATA_SOURCES.md should state the
   basis (quotation right) and the quote length cap.
+  Fixed in the final commit (main): DATA_SOURCES.md states the basis (short attributed quotation, paraphrased question) and the cap; `paperq.MaxEvidenceWords` = 25 now enforced in code (was a 240-character truncation).
 - **M7** `lacuna update` silently replaces a locally crawled database with the full snapshot (`docs/snapshot.md:45`),
   and the desktop app does this automatically on start after 20 h. A user who used "can crawl itself" loses that crawl.
   Fix: refuse or ask when the local DB is not a snapshot (`res.Fallback == "local database is not a snapshot"`).

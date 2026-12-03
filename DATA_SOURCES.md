@@ -66,6 +66,12 @@ Duplicates across sources are merged into one problem; the statement comes from 
 formal-conjectures → lefttosolve → Wikipedia → paper questions → erdosproblems → Open Problem Garden, and its licence
 and attribution become the problem's. The other sources stay listed with their own licence.
 
+**Quotes from papers.** For papers under arXiv's default licence (`arxiv-nonexclusive-distrib-1.0`, which grants
+redistribution rights only to arXiv) Lacuna never ships full text: the open question is Lacuna's own paraphrase, and the
+evidence is a short, attributed quotation (at most 25 words, enforced in code by `paperq.MaxEvidenceWords`) used to
+support that statement, with a link to the paper – the basis is the quotation right (e.g. 17 U.S.C. § 107 fair use,
+§ 51 UrhG / Art. 5(3)(d) InfoSoc Directive). Authors who want a quote removed can open a correction issue.
+
 ## Signals and other runtime data
 
 | what | endpoint | use | licence |
