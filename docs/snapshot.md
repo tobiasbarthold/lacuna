@@ -88,6 +88,22 @@ does not document whether it resets the inactivity counter, so the check stays n
 snapshot.yml` (or the Actions tab) and `gh workflow run snapshot.yml` – the next run catches up (crawl, corpus and
 deltas are incremental).
 
+**When GitHub does not fire `schedule` events.** For this repository GitHub fired no `schedule` event at all on
+2026-12-03: not the 04:23 slot, not the fallbacks, not even a `*/5 * * * *` probe workflow – while `workflow_dispatch`
+starts instantly (workflow active, default branch, disable/enable tried; billing shows 0 USD billed). The fallback is
+`scripts/trigger-snapshot.sh` on any machine that is on daily: it starts `snapshot.yml` unless today's snapshot exists or
+a run is already queued/running. launchd (macOS) catches up after sleep:
+
+```xml
+<!-- ~/Library/LaunchAgents/dev.lacuna.trigger-snapshot.plist, then: launchctl load -w <that file> -->
+<plist version="1.0"><dict>
+  <key>Label</key><string>dev.lacuna.trigger-snapshot</string>
+  <key>ProgramArguments</key><array><string>/bin/bash</string><string>-lc</string>
+    <string>~/IdeaProjects/lacuna/scripts/trigger-snapshot.sh >> ~/Library/Logs/lacuna-trigger.log 2>&1</string></array>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>6</integer><key>Minute</key><integer>30</integer></dict>
+</dict></plist>
+```
+
 `link.yml` stays as a manual debug workflow (cold/incremental/full link timings, idea queries).
 
 ### Measurements
