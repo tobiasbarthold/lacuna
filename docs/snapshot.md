@@ -100,7 +100,10 @@ environment's wait timer (120 min; no runner minutes while waiting; set with
 past 04:00 UTC. Runs dispatched with `GITHUB_TOKEN` may start `workflow_dispatch` runs (GitHub's documented exception),
 so the chain keeps itself going; every snapshot run also restarts the chain if no `daily-timer` run is pending.
 Verified 2026-12-03 with a 1-minute timer: runs 47106467920 → 47106673464 → 47106883069 dispatched one another, and the
-check correctly skipped because that day's snapshot existed. Restart by hand: `gh workflow run daily-timer.yml`.
+check correctly skipped because that day's snapshot existed. First autonomous daily snapshot: run
+[47268156342](https://github.com/tobiasbarthold/lacuna/actions/runs/47268156342) on 2026-12-04, dispatched at 04:39 UTC by
+`github-actions[bot]` from the chain (after 8 two-hour cycles), gate + snapshot green in 31 min, `lacuna-20261204T050940Z`
+55.5 MB plus delta. Restart by hand: `gh workflow run daily-timer.yml`.
 
 Last resort, `scripts/trigger-snapshot.sh` on any machine that is on daily: it starts `snapshot.yml` unless today's snapshot exists or
 a run is already queued/running. launchd (macOS) catches up after sleep:
